@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.http import HttpResponse
+from django.db import transaction
 from django.db.models import Count, DecimalField, IntegerField, Max, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
@@ -244,9 +245,9 @@ class CartResponseMixin:
         return response
 
     def build_cart_response(self, request, resolved_cart, *, status_code=status.HTTP_200_OK):
-        cart = get_cart_queryset().get(pk=resolved_cart.cart.pk)
+        cart = get_cart_queryset().get(pk=resolved_cart.cart.pk) if resolved_cart.cart is not None else None
         response = Response(
-            CartSerializer(cart, context={"request": request}).data,
+            CartSerializer(cart, context={"request": request}).data if cart is not None else CartSerializer.empty_payload(),
             status=status_code,
         )
         return self.apply_cart_cookie(response, resolved_cart)
@@ -364,15 +365,18 @@ class OrderPagination(PageNumberPagination):
 
 class CartItemListAPIView(CartResponseMixin, APIView):
     def post(self, request):
-        resolved_cart = resolve_cart(request)
         serializer = CartItemCreateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
 
-        item = add_product_to_cart(
-            cart=resolved_cart.cart,
-            product=serializer.context["product"],
-            quantity=serializer.validated_data["quantity"],
-        )
+        # Validation/stock failure rolls back cart creation and any guest merge.
+        # Analytics is recorded only after the real addition succeeds.
+        with transaction.atomic():
+            resolved_cart = resolve_cart(request, create=True)
+            item = add_product_to_cart(
+                cart=resolved_cart.cart,
+                product=serializer.context["product"],
+                quantity=serializer.validated_data["quantity"],
+            )
         if serializer.validated_data.get("analytics_consent"):
             from business.cart_additions import record_cart_addition
             record_cart_addition(request, item, serializer.validated_data["quantity"],
@@ -383,7 +387,8 @@ class CartItemListAPIView(CartResponseMixin, APIView):
 class CartPriceConfirmationAPIView(CartResponseMixin, APIView):
     def post(self, request):
         resolved_cart = resolve_cart(request)
-        confirm_cart_item_prices(resolved_cart.cart)
+        if resolved_cart.cart is not None:
+            confirm_cart_item_prices(resolved_cart.cart)
         return self.build_cart_response(request, resolved_cart)
 
 
@@ -471,7 +476,7 @@ class CartCardPaymentStartAPIView(CartResponseMixin, APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        resolved_cart = resolve_cart(request)
+        resolved_cart = resolve_cart(request, required=True)
         serializer = CardPaymentCheckoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         idempotency_key = _required_checkout_idempotency_key(request)
@@ -568,7 +573,7 @@ class DeliveryQuoteAPIView(APIView):
                     "product",
                     "product__category",
                 ).order_by("id")
-            )
+            ) if resolved_cart.cart is not None else []
         else:
             try:
                 resolved_session = resolve_buy_now_session(request)
@@ -802,7 +807,7 @@ class OrderCheckoutAPIView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        resolved_cart = resolve_cart(request)
+        resolved_cart = resolve_cart(request, required=True)
         serializer = CheckoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         idempotency_key = parse_checkout_idempotency_key(

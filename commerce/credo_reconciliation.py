@@ -4,7 +4,9 @@ Only GET status requests are made. Callers provide an explicitly configured
 client; this module never creates, retries, cancels or refunds a bank loan.
 """
 
+import logging
 from datetime import timedelta
+from time import monotonic
 from uuid import uuid4
 
 from django.db.models import Q
@@ -13,6 +15,8 @@ from django.utils import timezone
 from .credo_checkout import CredoCheckoutError, apply_credo_observation
 from .credo_payments import CredoConfigurationError, CredoPaymentError
 from .models import CredoApplication
+
+logger = logging.getLogger(__name__)
 
 
 def due_credo_applications(*, created_before, attempted_before):
@@ -42,12 +46,23 @@ def reconcile_credo_application(
     if not claimed:
         return "skipped"
     application = CredoApplication.objects.only("merchant_id", "order_code").get(pk=application_id)
+    started = monotonic()
     try:
         if client.merchant_id != application.merchant_id:
             raise CredoConfigurationError(code="credo_merchant_mismatch")
         result = client.get_status(order_code=application.order_code)
         application = apply_credo_observation(application_id, result.application_status, check_token=token)
     except CredoPaymentError as error:
+        # Diagnostics must never include the signed query, bank response or PII.
+        # Keep the upstream HTTP code distinct from our public refresh HTTP 503.
+        upstream_http_status = error.status_code
+        if type(upstream_http_status) is not int or not 100 <= upstream_http_status <= 599:
+            upstream_http_status = None
+        logger.warning(
+            "Credo status read failed application_id=%s issue=%s upstream_http_status=%s elapsed_ms=%s",
+            application_id, error.code, upstream_http_status,
+            round((monotonic() - started) * 1000),
+        )
         updates = {"last_issue": error.code, "updated_at": timezone.now()}
         if error.code in {"credo_unknown_application_status", "credo_duplicate_application", "credo_merchant_mismatch"}:
             updates["needs_review"] = True

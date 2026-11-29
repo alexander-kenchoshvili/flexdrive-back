@@ -83,14 +83,24 @@ class CartContentsFilter(admin.SimpleListFilter):
         return (
             ("nonempty", "With products — არაცარიელი"),
             ("empty", "Empty — ცარიელი"),
+            ("all", "All — ყველა"),
         )
 
+    def choices(self, changelist):
+        selected = self.value() or "nonempty"
+        # Retain Django's facet counts and URL handling, replacing its implicit
+        # "All" option with our explicit all/nonempty/empty choices.
+        for index, choice in enumerate(super().choices(changelist)):
+            if index:
+                choice["selected"] = selected == self.lookup_choices[index - 1][0]
+                yield choice
+
     def queryset(self, request, queryset):
-        if self.value() == "nonempty":
-            return queryset.filter(admin_item_count__gt=0)
+        if self.value() == "all":
+            return queryset
         if self.value() == "empty":
             return queryset.filter(admin_item_count=0)
-        return queryset
+        return queryset.filter(admin_item_count__gt=0)
 
 
 @admin.register(Cart)

@@ -17,8 +17,8 @@ from .models import CredoApplication
 from .services import CheckoutIdempotencyConflict, release_stock_reservation
 
 
-def configured_credo_client():
-    return CredoPaymentsClient(
+def configured_credo_client(*, browser_status=False):
+    client = CredoPaymentsClient(
         merchant_id=getattr(settings, "CREDO_MERCHANT_ID", ""),
         secret_key=getattr(settings, "CREDO_SECRET_KEY", ""),
         order_url=getattr(settings, "CREDO_ORDER_URL", ""),
@@ -27,6 +27,12 @@ def configured_credo_client():
         connect_timeout=getattr(settings, "CREDO_HTTP_CONNECT_TIMEOUT_SECONDS", 5),
         read_timeout=getattr(settings, "CREDO_HTTP_READ_TIMEOUT_SECONDS", 15),
     )
+    if browser_status:
+        # Interactive status reads must not spend the full cron/create network
+        # timeout behind the storefront proxy. Never increase a configured limit.
+        # Requests connect/read limits are not a total wall-clock deadline.
+        client.timeout = (min(client.timeout[0], 2.0), min(client.timeout[1], 5.0))
+    return client
 
 
 def credo_start_configuration():
@@ -43,12 +49,13 @@ def credo_start_configuration():
 
 def find_credo_replay(*, key, fingerprints, source, validated_data, requested_offer, merchant_id, is_test):
     application = CredoApplication.objects.select_related("checkout_attempt", "order").filter(
-        checkout_attempt__key=key, checkout_attempt__owner_fingerprint__in=fingerprints,
+        checkout_attempt__key=key,
     ).first()
     if application is None:
         return None
     attempt = application.checkout_attempt
-    if (attempt.source != source or application.merchant_id != merchant_id or application.is_test != is_test
+    if (attempt.owner_fingerprint not in fingerprints or attempt.source != source
+            or application.merchant_id != merchant_id or application.is_test != is_test
             or attempt.request_fingerprint != _request_fingerprint(source, validated_data, requested_offer)):
         raise CheckoutIdempotencyConflict()
     return application

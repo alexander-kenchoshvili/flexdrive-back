@@ -465,7 +465,7 @@ class BuyNowSessionStateError(Exception):
 
 @dataclass
 class ResolvedCart:
-    cart: Cart
+    cart: Cart | None
     guest_token: uuid.UUID | None = None
     clear_guest_token: bool = False
 
@@ -533,18 +533,30 @@ def get_wishlist_queryset(*, user=None, guest_token=None):
     )
 
 
-def resolve_cart(request):
+def resolve_cart(request, *, create=False, required=False):
+    """Read an existing cart; only a successful item-add transaction may create.
+
+    Authenticated reads retain the existing one-time guest merge. A target cart
+    is needed only when the guest actually has saved items, never for a visit.
+    """
     user = request.user if request.user.is_authenticated else None
     raw_guest_token = request.COOKIES.get(CART_TOKEN_COOKIE_NAME)
     guest_token = _parse_guest_token(raw_guest_token)
 
     if user:
         with transaction.atomic():
-            cart, _ = Cart.objects.get_or_create(user=user, is_active=True, defaults={"guest_token": None})
-            if guest_token:
+            cart = Cart.objects.filter(user=user, is_active=True).first()
+            guest_has_items = bool(guest_token and Cart.objects.filter(
+                guest_token=guest_token, user__isnull=True, is_active=True, items__isnull=False,
+            ).exists())
+            if cart is None and (create or guest_has_items):
+                cart, _ = Cart.objects.get_or_create(user=user, is_active=True, defaults={"guest_token": None})
+            if cart is not None and guest_token:
                 guest_cart = _claim_guest_cart_for_merge(guest_token=guest_token)
                 if guest_cart and guest_cart.pk != cart.pk:
                     _merge_carts(target_cart=cart, source_cart=guest_cart)
+            if required and cart is None:
+                raise ValidationError({"detail": "Cart is empty."})
             return ResolvedCart(cart=cart, clear_guest_token=bool(raw_guest_token))
 
     if guest_token:
@@ -556,9 +568,13 @@ def resolve_cart(request):
         if cart:
             return ResolvedCart(cart=cart, guest_token=guest_token)
 
-    new_token = uuid.uuid4()
-    cart = Cart.objects.create(guest_token=new_token, is_active=True)
-    return ResolvedCart(cart=cart, guest_token=new_token)
+    if create:
+        new_token = uuid.uuid4()
+        cart = Cart.objects.create(guest_token=new_token, is_active=True)
+        return ResolvedCart(cart=cart, guest_token=new_token)
+    if required:
+        raise ValidationError({"detail": "Cart is empty."})
+    return ResolvedCart(cart=None, clear_guest_token=bool(raw_guest_token))
 
 
 def resolve_wishlist(request):

@@ -1,5 +1,109 @@
 # Project Instructions
 
+## Credo DigitalOcean Production Diagnosis - 2026-11-29
+
+- Production frontend/backend are DO; Vercel is staging. Owner authorized
+  read-only runtime logs, existing admin and nonsecret status URL inspection.
+  Backend source ce6d709/autodeploy Off. App-level CREDO_STATUS_URL matches
+  https://ganvadeba.credo.ge/widget/api.php. No production setting saved.
+- Existing app id3: start201 at09:58:21 UTC, refresh503 next second, cached200
+  later. Submitted, no trusted bank_checked_at/order, last_issue=credo_http_error.
+  That establishes non200 bank HTTP, NOT exact upstream code, normal draft,
+  missing application or precise origin of browser504. Available log buffer
+  search did not expose504/timeout. No new loan/signature/provider request made.
+- Added private central reconciliation log: internal application ID, fixed issue,
+  bounded upstream HTTP code and elapsed_ms; no URL/hash/response/PII. Requires
+  backend deploy for next existing status read, no migration/ENV/new application.
+  Existing prepared quiet-monitoring UI needs frontend deploy. No push/deploy.
+-79 focused backend tests pass in isolated memory SQLite, including exact HTTP
+  code diagnostics/redaction and no order/new-loan creation on failed reads.
+
+## First Successful Add Creates Cart; Admin Defaults To Products - 2026-11-29
+
+- Owner explicitly approved the previously deferred cart lifecycle change.
+  resolve_cart now reads by default; missing carts return normal zero/items[]
+  payload with id:null and no new cart cookie/DB row. Existing empty carts retain
+  real IDs. Only validated add-item calls create=True, inside the same transaction
+  as item insertion/guest merge; failed validation/stock/write leaves no new cart.
+- Login guest/account merge, stock caps and one-time claim remain. Empty guest
+  carts alone cannot create account carts. Empty price confirmation, item changes,
+  delivery quote and COD/BOG/Credo starts do not create carts. Real starts require
+  an existing cart. Credo rejects foreign idempotency replays before cart lookup.
+- Admin defaults With products; explicit contents=all/empty/nonempty, native
+  counts, search/other filters, permissions and empty detail access retained.
+  Frontend nullable ID, queued same-tab mutations establish the first guest cookie
+  before next add; reset invalidates old queued actions/late load results.
+-95 focused backend checks in isolated memory SQLite and64 frontend checks pass;
+  scoped ESLint/strict app vue-tsc/whitespace pass. Additional business report
+  class has4 existing date-period failures (Nov25 cutoff vs current Nov29 fixture
+  rows), unchanged; direct storage/dedup/access cases pass. Not a full-suite pass;
+  PostgreSQL concurrency/browser not verified. Existing CKEditor/static warnings.
+- No existing working/production cart deletion, cleanup command, retention/cron,
+  migration/ENV/provider event/server/browser/full build/commit/push/deploy. BOTH
+  deployments required, no new migration/ENV. docs/ADMIN_CART_CONTENTS.md updated.
+  Earlier Credo quiet-monitoring, button width and Tbilisi changes preserved.
+
+## Credo Quiet Monitoring And Interactive Status Timeouts Prepared - 2026-11-29
+
+- Owner approved quiet automatic checks, stable prolonged-delay copy and automatic
+  return/signature flow. Frontend polls visible active applications every30s;
+  transient failures back off30/60/120s. Focus cannot bypass failure backoff;
+  explicit manual refresh remains. Hidden tabs do not issue new polling requests.
+- Saved application/link stay usable. Short failures have no notice; >=3 failures
+  spanning >=2min show one stable Georgian confirmation-delay message. A cached200
+  with unchanged checked_at NEVER clears failures/notice; newer bank checked_at
+  or settled/review state clears it. Route change resets; late replies ignored.
+- Browser refresh alone caps existing validated Requests connect/read timeouts at
+  2s/5s (never raises smaller settings). Create/cron defaults, flags, ownership,
+  CSRF, shared30s DB lease/cooldown and financial/order rules unchanged. These are
+  network phase limits, NOT a hard total deadline or a proven fix for all504s.
+  Safe backend failure logs contain internal app ID/issue code/duration only.
+-78 backend checks in isolated memory SQLite and40 frontend checks pass, plus
+  scoped ESLint/strict app vue-tsc/whitespace. Runner initially missed Django's
+  sys.argv test flag and hit shared throttling; corrected test baseline passes.
+  Existing CKEditor/staticfiles warnings. No browser/server/full build, working
+  DB/ENV/provider request, migration/cron edit/commit/push/deploy. Deploy BOTH repos;
+  no new ENV/migration/job. Production504 origin remains unverified without logs.
+  Existing button-width/Tbilisi edits preserved; cart redesign still deferred.
+
+## Credo Manual Refresh Button Width Fixed - 2026-11-29
+
+- Frontend Credo status page keeps its refresh label in flow at opacity0 while
+  an absolute centered spinner overlays it; loading no longer widens the button
+  or causes wrapping. Native disabled/aria-busy and manual-only loading retained.
+-34 existing Credo tests, idle/loading actual page+BaseButton SSR, scoped ESLint,
+  strict app vue-tsc and whitespace pass. No browser/server/provider/DB/ENV/deploy.
+  Frontend deploy only. Owner deferred cart-creation/cleanup redesign; no cart
+  behavior or data changed. Backend source remains unchanged for this UI fix.
+
+## Checkout Region Tbilisi First Prepared - 2026-11-29
+
+- Owner requested Tbilisi first in the delivery-region dropdown. Frontend shared
+  useCheckoutForm sorts only mapped display options by exact name თბილისი; other
+  order/IDs, selection, localities and tariffs stay intact in both checkout flows.
+- Actual computed output/input preservation checked;23 existing checkout/draft
+  tests, scoped ESLint, strict app vue-tsc pass. Frontend deploy only; no browser,
+  server, backend behavior/DB/ENV/provider action or deploy. Credo edits preserved.
+
+## Credo Initial Status Error Fixed In Frontend - 2026-11-29
+
+- Owner reported a transient504/error-only screen before the bank continuation
+  link appeared. Paired frontend now first loads the existing owner-bound local
+  GET; a normal new application with a bank link makes NO bank refresh until
+  continuation click or explicit manual refresh. No pre-click polling/focus POST.
+- Native new-tab click/middle-click enables existing8s visible-tab monitoring;
+  a token-only sessionStorage hint resumes it after reload. Return focus refreshes,
+  shared backend30s lease/cooldown and trusted signature/order rules remain.
+  Uncertain submissions without a link still monitor for recovery; never recreate.
+- Transient refresh failures preserve saved state/link with neutral retry notice;
+  access errors clear the link and stop automatic retries. Settled states stop
+  polling/clear the hint. Late route/unmount responses remain ignored.
+-34 focused frontend tests, including actual rendered-link clicks, scoped ESLint,
+  strict app vue-tsc and whitespace checks pass. No browser/server/full build,
+  working DB/ENV/provider request, migration, commit/push/deploy. FRONTEND deploy
+  only. Actual upstream504 cause remains unverified; this removes the unnecessary
+  initial bank dependency and error-only presentation, not the infrastructure fault.
+
 ## Page Visitors And Sources Prepared - 2026-11-27
 
 - Owner requested page visitors/source details in the EXISTING Google / Website

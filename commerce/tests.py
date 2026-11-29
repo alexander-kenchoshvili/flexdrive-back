@@ -308,22 +308,25 @@ class CommerceAPITests(APITestCase):
             "payment_method": OrderPaymentMethod.CASH_ON_DELIVERY,
         }
 
-    def test_guest_get_cart_creates_cookie_and_empty_cart(self):
+    def test_guest_get_cart_returns_empty_without_cookie_or_cart_creation(self):
         response = self.client.get(reverse("commerce-cart"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["item_count"], 0)
         self.assertEqual(response.data["subtotal"], "0.00")
-        self.assertIn(CART_TOKEN_COOKIE_NAME, response.cookies)
-        self.assertEqual(Cart.objects.filter(user__isnull=True, is_active=True).count(), 1)
+        self.assertIsNone(response.data["id"])
+        self.assertNotIn(CART_TOKEN_COOKIE_NAME, response.cookies)
+        self.assertEqual(Cart.objects.filter(user__isnull=True, is_active=True).count(), 0)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
 
     def test_authenticated_get_cart_is_bound_to_user(self):
+        cart = Cart.objects.create(user=self.user)
         self.client.force_authenticate(user=self.user)
 
         response = self.client.get(reverse("commerce-cart"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["id"], cart.pk)
         self.assertTrue(Cart.objects.filter(user=self.user, is_active=True).exists())
         self.assertNotIn(CART_TOKEN_COOKIE_NAME, response.cookies)
 
@@ -359,7 +362,7 @@ class CommerceAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn(CART_TOKEN_COOKIE_NAME, response.cookies)
         self.assertEqual(response.cookies[CART_TOKEN_COOKIE_NAME].value, "")
-        self.assertTrue(Cart.objects.filter(user=self.user, is_active=True).exists())
+        self.assertFalse(Cart.objects.filter(user=self.user, is_active=True).exists())
 
     def test_authenticated_cart_repeated_guest_cookie_requests_remain_safe(self):
         guest_add_response = self.client.post(

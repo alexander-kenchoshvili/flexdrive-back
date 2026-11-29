@@ -405,6 +405,7 @@ class CartItemSerializer(serializers.ModelSerializer):
 
 
 class CartSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(read_only=True, allow_null=True)
     item_count = serializers.IntegerField(read_only=True)
     subtotal = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
     total = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
@@ -412,6 +413,15 @@ class CartSerializer(serializers.ModelSerializer):
     price_change_count = serializers.IntegerField(read_only=True)
     price_change_message = serializers.SerializerMethodField()
     items = CartItemSerializer(many=True, read_only=True)
+
+    @staticmethod
+    def empty_payload():
+        """The normal empty state, without inventing a persisted cart ID."""
+        return {
+            "id": None, "item_count": 0, "subtotal": "0.00", "total": "0.00",
+            "has_price_changes": False, "price_change_count": 0,
+            "price_change_message": None, "items": [],
+        }
 
     class Meta:
         model = Cart

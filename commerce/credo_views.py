@@ -1,6 +1,8 @@
 """Owner-bound local state and gated financing start; no browser bank evidence."""
 
+import logging
 from datetime import timedelta
+from time import monotonic
 
 from django.conf import settings
 from django.db.models import Q
@@ -38,6 +40,8 @@ from .views import (
     CartResponseMixin, BuyNowSessionResponseMixin, _api_cookie_kwargs,
     _required_checkout_idempotency_key, _delivery_quote_error_response,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _owner_fingerprints(request):
@@ -143,14 +147,26 @@ class CredoApplicationRefreshAPIView(CredoReadOnlyAPIView):
         timing = {"created_before": now, "attempted_before": now-timedelta(seconds=30)}
         if not due_credo_applications(**timing).filter(pk=application.pk).exists():
             return Response(credo_application_payload(application))
+        started = monotonic()
+        issue = ""
         try:
-            result = reconcile_credo_application(application.pk, client=configured_credo_client(), **timing)
-        except CredoPaymentError:
+            result = reconcile_credo_application(
+                application.pk, client=configured_credo_client(browser_status=True), **timing,
+            )
+        except CredoPaymentError as error:
             result = "failed"
-        if result == "failed":
-            return Response({"detail": "სტატუსის განახლება დროებით ვერ მოხერხდა. სცადეთ მოგვიანებით."}, status=503)
+            issue = error.code
         # Re-read related order after reconciliation may have created it.
         application = _owned_application(request, public_token)
+        if result == "failed":
+            # Fixed internal issue codes and timings only: no bank URL/query,
+            # merchant identifiers, raw exceptions, customer data or loan code.
+            logger.warning(
+                "Credo browser status refresh failed application_id=%s issue=%s elapsed_ms=%s",
+                application.pk, issue or application.last_issue,
+                round((monotonic() - started) * 1000),
+            )
+            return Response({"detail": "სტატუსის განახლება დროებით ვერ მოხერხდა. სცადეთ მოგვიანებით."}, status=503)
         return Response(credo_application_payload(application))
 
 
@@ -183,7 +199,7 @@ class CredoApplicationStartAPIView(CartResponseMixin, BuyNowSessionResponseMixin
         resolved, created = None, False
         try:
             if application is None:
-                resolved = resolve_cart(request) if self.source == "cart" else resolve_buy_now_session(request)
+                resolved = resolve_cart(request, required=True) if self.source == "cart" else resolve_buy_now_session(request)
                 options = dict(
                     user=request.user if request.user.is_authenticated else None, validated_data=data,
                     terms_acceptance=build_terms_acceptance_snapshot(request=request, accepted_at=timezone_now()),

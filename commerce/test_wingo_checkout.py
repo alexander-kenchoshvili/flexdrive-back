@@ -234,6 +234,11 @@ class WingoQuoteAPITests(TestCase):
     def payload(self, source):
         return {"source": source, "delivery_region_id": self.mapping.region_id, "delivery_city_id": self.mapping.pk}
 
+    def test_quote_without_a_saved_cart_is_rejected_without_creating_an_empty_cart(self):
+        response = self.api.post(reverse("commerce-delivery-quote"), self.payload("cart"), format="json")
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertFalse(Cart.objects.exists())
+
     def test_cart_and_buy_now_quote_endpoints_use_local_standard_prices(self):
         cart = Cart.objects.create(user=self.user)
         CartItem.objects.create(cart=cart, product=self.product, quantity=1)

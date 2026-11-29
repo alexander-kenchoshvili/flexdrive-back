@@ -89,6 +89,27 @@ class CredoReconciliationTests(CredoCheckoutFixture):
         self.assertEqual(application.reservation.status, "active")
         self.assertIsNone(application.bank_check_token)
 
+    def test_upstream_http_diagnostic_is_private_and_keeps_status_unknown(self):
+        application, client = self.pending()
+        for http_status in (403, 404, 504):
+            client.get_status.side_effect = CredoResponseError(
+                code="credo_http_error", status_code=http_status,
+            )
+            with self.assertLogs("commerce.credo_reconciliation", level="WARNING") as logs:
+                self.assertEqual(self.reconcile(application, client), "failed")
+            diagnostic = " ".join(logs.output)
+            self.assertIn(f"upstream_http_status={http_status}", diagnostic)
+            self.assertIn("issue=credo_http_error", diagnostic)
+            self.assertIn("elapsed_ms=", diagnostic)
+            for private in (application.order_code, application.merchant_id,
+                            str(application.public_token), "hash=", "https://"):
+                self.assertNotIn(private, diagnostic)
+            application.refresh_from_db()
+            self.assertIsNone(application.bank_status)
+            self.assertIsNone(application.bank_checked_at)
+            self.assertIsNone(application.order_id)
+        client.create_order.assert_not_called()
+
     def test_not_found_during_ambiguous_creation_never_triggers_a_second_create(self):
         application, client = self.pending()
         client.get_status.side_effect = CredoResponseError(code="credo_application_not_found")

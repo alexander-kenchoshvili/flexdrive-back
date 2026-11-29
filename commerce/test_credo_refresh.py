@@ -3,14 +3,15 @@ from datetime import timedelta
 from unittest.mock import Mock, patch
 
 from django.http import HttpResponse
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .credo_access import credo_access_cookie_name
-from .credo_payments import CredoStatusResult, CredoTransportError
+from .credo_payments import CredoResponseError, CredoStatusResult, CredoTransportError
 from .credo_status import CredoStatus
+from .credo_submission import configured_credo_client
 from .models import CredoApplication, Order, PaymentTransaction
 from .services import CART_TOKEN_COOKIE_NAME
 from .test_credo_checkout import CredoCheckoutFixture
@@ -25,7 +26,7 @@ class CredoOwnerRefreshTests(CredoCheckoutFixture):
         self.application.save(update_fields=["submission_state"])
         self.bank = Mock(merchant_id=self.application.merchant_id)
         self.bank.get_status.return_value = CredoStatusResult(CredoStatus.PROCESSING)
-        patch("commerce.credo_views.configured_credo_client", return_value=self.bank).start()
+        self.client_factory = patch("commerce.credo_views.configured_credo_client", return_value=self.bank).start()
         self.client = APIClient()
         self.client.cookies[CART_TOKEN_COOKIE_NAME] = str(self.cart.guest_token)
         self.url = reverse("commerce-credo-application-refresh", kwargs={"public_token": self.application.public_token})
@@ -37,6 +38,7 @@ class CredoOwnerRefreshTests(CredoCheckoutFixture):
         self.assertEqual(second.status_code, 200)
         self.assertEqual(first.data["stage"], "processing")
         self.bank.get_status.assert_called_once_with(order_code=self.application.order_code)
+        self.client_factory.assert_called_once_with(browser_status=True)
         self.bank.create_order.assert_not_called()
         self.assertFalse(Order.objects.exists())
         self.assertEqual(second["Cache-Control"], "no-store")
@@ -90,12 +92,60 @@ class CredoOwnerRefreshTests(CredoCheckoutFixture):
 
     def test_transport_failure_is_not_denial_and_keeps_hold(self):
         self.bank.get_status.side_effect = CredoTransportError(code="credo_transport_error")
-        response = self.client.post(self.url)
+        with self.assertLogs("commerce.credo_views", level="WARNING") as logs:
+            response = self.client.post(self.url)
         self.assertEqual(response.status_code, 503)
         self.application.refresh_from_db()
         self.assertIsNone(self.application.bank_status)
         self.assertEqual(self.application.reservation.status, "active")
         self.assertNotIn("transport", response.content.decode())
+        diagnostic = " ".join(logs.output)
+        self.assertIn("issue=credo_transport_error", diagnostic)
+        self.assertIn("elapsed_ms=", diagnostic)
+        for private in (self.application.order_code, self.application.merchant_id,
+                        str(self.application.public_token), "00000000001", "buyer@example.test"):
+            self.assertNotIn(private, diagnostic)
+
+    def test_failed_refresh_cooldown_does_not_claim_a_successful_bank_check(self):
+        self.bank.get_status.side_effect = CredoTransportError(code="credo_transport_error")
+        self.assertEqual(self.client.post(self.url).status_code, 503)
+        cached = self.client.post(self.url)
+        self.assertEqual(cached.status_code, 200)
+        self.assertIsNone(cached.data["checked_at"])
+        self.bank.get_status.assert_called_once()
+
+    def test_failed_refresh_preserves_previous_confirmation_time_until_real_bank_success(self):
+        self.client.post(self.url)
+        self.application.refresh_from_db()
+        confirmed_at = self.application.bank_checked_at
+        CredoApplication.objects.filter(pk=self.application.pk).update(
+            bank_check_attempted_at=timezone.now()-timedelta(seconds=31))
+        self.bank.get_status.side_effect = CredoTransportError(code="credo_transport_error")
+        self.assertEqual(self.client.post(self.url).status_code, 503)
+        cached = self.client.post(self.url)
+        self.assertEqual(cached.data["checked_at"], confirmed_at)
+        CredoApplication.objects.filter(pk=self.application.pk).update(
+            bank_check_attempted_at=timezone.now()-timedelta(seconds=31))
+        self.bank.get_status.side_effect = None
+        self.bank.get_status.return_value = CredoStatusResult(CredoStatus.DRAFT)
+        recovered = self.client.post(self.url)
+        self.assertEqual(recovered.data["stage"], "identification")
+        self.assertGreater(recovered.data["checked_at"], confirmed_at)
+
+    def test_bank_not_found_during_filling_cannot_authorize_rejection_restart_or_a_new_loan(self):
+        self.bank.get_status.side_effect = CredoResponseError(code="credo_application_not_found")
+        self.assertEqual(self.client.post(self.url).status_code, 503)
+        saved = self.client.get(reverse("commerce-credo-application-status", kwargs={
+            "public_token": self.application.public_token,
+        }))
+        self.assertFalse(saved.data["can_restart_checkout"])
+        self.assertFalse(saved.data["ready_to_ship"])
+        self.assertIsNone(saved.data["checked_at"])
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.reservation.status, "active")
+        self.assertIsNone(self.application.bank_status)
+        self.bank.create_order.assert_not_called()
+        self.assertFalse(Order.objects.exists())
 
     @override_settings(CREDO_STATUS_CHECK_ENABLED=False)
     def test_status_switch_disables_http_without_preventing_saved_state_read(self):
@@ -120,3 +170,22 @@ class CredoOwnerRefreshTests(CredoCheckoutFixture):
         token = session.cookies["csrftoken"].value
         self.assertEqual(protected.post(self.url, HTTP_X_CSRFTOKEN=token).status_code, 200)
         self.bank.get_status.assert_called_once()
+
+
+@override_settings(
+    CREDO_MERCHANT_ID="999999999999", CREDO_SECRET_KEY="fake-signing-key",
+    CREDO_ORDER_URL="https://bank.example/widget_api/order.php",
+    CREDO_STATUS_URL="https://bank.example/widget/api.php",
+    CREDO_REDIRECT_ORIGIN="https://bank.example",
+)
+class CredoBrowserStatusTimeoutTests(SimpleTestCase):
+    @override_settings(CREDO_HTTP_CONNECT_TIMEOUT_SECONDS=30, CREDO_HTTP_READ_TIMEOUT_SECONDS=90)
+    def test_only_browser_reads_use_shorter_limits_without_changing_create_or_cron(self):
+        with patch("requests.request") as http:
+            self.assertEqual(configured_credo_client(browser_status=True).timeout, (2.0, 5.0))
+            self.assertEqual(configured_credo_client().timeout, (30.0, 90.0))
+        http.assert_not_called()
+
+    @override_settings(CREDO_HTTP_CONNECT_TIMEOUT_SECONDS=0.5, CREDO_HTTP_READ_TIMEOUT_SECONDS=1)
+    def test_browser_never_increases_existing_shorter_limits(self):
+        self.assertEqual(configured_credo_client(browser_status=True).timeout, (0.5, 1.0))

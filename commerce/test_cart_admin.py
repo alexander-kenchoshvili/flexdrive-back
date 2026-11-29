@@ -46,7 +46,8 @@ class CartAdminTests(TestCase):
 
     def test_contents_filters_and_active_filter_keep_counts_exact(self):
         for params, expected in (
-            ({}, {self.empty.pk, self.guest.pk, self.owned.pk, self.inactive.pk}),
+            ({}, {self.guest.pk, self.owned.pk, self.inactive.pk}),
+            ({"contents": "all"}, {self.empty.pk, self.guest.pk, self.owned.pk, self.inactive.pk}),
             ({"contents": "empty"}, {self.empty.pk}),
             ({"contents": "nonempty"}, {self.guest.pk, self.owned.pk, self.inactive.pk}),
             ({"contents": "nonempty", "is_active__exact": "1"}, {self.guest.pk, self.owned.pk}),
@@ -73,11 +74,31 @@ class CartAdminTests(TestCase):
         self.assertContains(page, "სტუმარი — ვინაობა უცნობია")
         self.assertContains(page, str(self.buyer))
 
+    def test_default_filter_and_explicit_all_links_preserve_other_filters_and_direct_empty_access(self):
+        page = self.client.get(self.url, {"is_active__exact": "1", "q": ""})
+        spec = page.context["cl"].filter_specs[0]
+        choices = list(spec.choices(page.context["cl"]))
+        self.assertEqual(len(choices), 3)
+        self.assertTrue(choices[0]["selected"])
+        all_choice = choices[2]
+        self.assertIn("contents=all", all_choice["query_string"])
+        self.assertIn("is_active__exact=1", all_choice["query_string"])
+        all_page = self.client.get(self.url + all_choice["query_string"])
+        self.assertIn(self.empty.pk, {row.pk for row in all_page.context["cl"].result_list})
+        self.assertEqual(self.client.get(reverse("admin:commerce_cart_change", args=[self.empty.pk])).status_code, 200)
+
     def test_empty_preview_and_existing_user_search(self):
         page = self.client.get(self.url, {"contents": "empty"})
         self.assertContains(page, "ცარიელია")
         page = self.client.get(self.url, {"contents": "nonempty", "q": self.buyer.email})
         self.assertEqual([row.pk for row in page.context["cl"].result_list], [self.owned.pk])
+
+    def test_show_counts_retains_django_counts_for_default_empty_and_all_choices(self):
+        page = self.client.get(self.url, {"_facets": "1"})
+        changelist = page.context["cl"]
+        choices = list(changelist.filter_specs[0].choices(changelist))
+        for choice, expected in zip(choices, (3, 1, 4)):
+            self.assertIn(f"({expected})", str(choice["display"]))
 
     def test_preview_is_bounded_per_cart_without_per_row_queries(self):
         request = RequestFactory().get(self.url)

@@ -1130,3 +1130,108 @@ python manage.py reconcile_payments --limit 100 --min-age-minutes 10 --retry-min
 push/deploy და DigitalOcean-ის job-ის ცვლილება ამ კოდურ ეტაპზე არ შესრულებულა.
 შემდეგია backend/frontend deploy, არსებული job-ის ბრძანების/timeout-ის შეცვლა
 და შემოწმება, შემდეგ status და payments flags ჩართვა.
+
+### 2026-11-29 — განაცხადის პირველი ეკრანი ბანკის შემოწმებას აღარ ელოდება
+
+მფლობელის ტესტში პირველ სტატუსის POST-ზე `504 Gateway Timeout` გამოჩნდა და
+გვერდმა გაგრძელების ღილაკის ნაცვლად დროებით მხოლოდ შეცდომა აჩვენა. კონკრეტულად
+რომელმა ინფრასტრუქტურულმა რგოლმა დააყოვნა პასუხი, სქრინით/კოდით არ დასტურდება.
+
+frontend-ის პირველი მოთხოვნა ახლა არსებული owner-bound სტატუსის GET-ია: ის
+მხოლოდ ჩვენს ბაზაში შენახულ განაცხადს კითხულობს და კრედოს არ უკავშირდება.
+ჩვეულებრივ ახალ განაცხადზე, რომელსაც გაგრძელების ბმული აქვს, ბანკის POST არც
+პირველ გახსნაზე, არც ტაიმერით და არც ფოკუსის დაბრუნებით არ იგზავნება მანამ,
+სანამ მომხმარებელი კრედოში გაგრძელებას ან სტატუსის ხელით განახლებას არ აირჩევს.
+
+კრედოს ბმულის ჩვეულებრივი/შუა ღილაკით გახსნა სინქრონულ native new-tab ქცევას
+ინარჩუნებს და რთავს არსებულ8წამიან მონიტორინგს. იმავე ჩანართის sessionStorage-ში
+ინახება მხოლოდ განაცხადის token, რათა გადატვირთვის შემდეგ მონიტორინგი აღდგეს;
+ეს სტატუსის მტკიცებულება ან წვდომის უფლება არ არის. პირველადი ჩატვირთვა ამ
+შემთხვევაშიც GET-ია. დამალული ჩანართი POST-ს არ აგზავნის, დაბრუნება აახლებს.
+
+თუ შექმნის პასუხი გაურკვეველი იყო და გაგრძელების ბმული არ არსებობს, GET-ის შემდეგ
+აღდგენის სტატუსის მონიტორინგი კვლავ ირთვება — ახალი განაცხადი არ იქმნება.
+ბანკის შემდგომ დროებით შეცდომაზე ბოლო შენახული მონაცემები/ბმული რჩება და ჩანს
+ნეიტრალური ავტომატური ხელახალი შემოწმების ტექსტი. წვდომის შეცდომა ბმულს შლის და
+ავტომატურ გამეორებას აჩერებს. საბოლოო/review მდგომარეობა ტაიმერს აჩერებს და
+ჩანართის მონიტორინგის ნიშნულს ასუფთავებს. ხელმოწერიდან შეკვეთის გახსნა უცვლელია.
+
+34 მიზნობრივი frontend ტესტი, scoped ESLint, მკაცრი app vue-tsc და whitespace
+შემოწმება გავიდა. ტესტები მოიცავს GET/POST გამიჯვნას, რეალურად რენდერებული ბმულის
+click/middle-click-ს,504-ის აღდგენას, return/reload-ს, წვდომის დაკარგვას და
+დაგვიანებულ პასუხებს. browser/server/full build, სამუშაო DB/ENV ან ბანკის ნამდვილი
+მოთხოვნა არ შესრულებულა. საჭიროა მხოლოდ FRONTEND deployment; backend კოდი,
+მიგრაცია და არსებული Cron-ის კონფიგურაცია ამ შესწორებისთვის არ იცვლება.
+
+### 2026-11-29 — ჩუმი მონიტორინგი და სტაბილური შეტყობინება ხანგრძლივ შეფერხებაზე
+
+მფლობელმა დაამტკიცა, რომ განაცხადის შევსებისას მომხმარებელს ყოველი დროებითი
+სატრანსპორტო შეცდომა არ უნდა ვაჩვენოთ. ეს არ ნიშნავს ბანკის უცნობი პასუხის
+წარმატებად, უარად ან განაცხადის არარსებობის მტკიცებულებად გადათვლას.
+
+ნორმალური frontend მონიტორინგის შუალედი30წმ გახდა; პირველი/მეორე/შემდგომი
+დროებითი შეცდომები30/60/120წმ ინტერვალს იყენებს. დამალული გვერდი ახალ მოთხოვნებს
+არ აგზავნის; დაბრუნება ამოწმებს აქტიურ განაცხადს და შეცდომის backoff-ს იცავს.
+ხელით განახლება კვლავ ხელმისაწვდომია, სერვერის საერთო30წმ DB cooldown/lease-ით.
+კრედოს გაგრძელების ბმული და ბოლო სანდო მონაცემები დროებით შეცდომაზე რჩება.
+
+ერთჯერადი/მოკლე შეცდომა შეტყობინებას არ აჩენს. სულ მცირე სამი შეცდომა,
+რომლებიც მინიმუმ ორ წუთს მოიცავს, აჩვენებს ერთ ტექსტს:
+„დადასტურების მიღება გვიანდება. ახალი განაცხადის დაწყება საჭირო არ არის.“
+ის აღარ ქრება და ჩნდება ყოველი cooldown-ის პასუხზე: იგივე `checked_at`-ით
+დაბრუნებული შენახული200პასუხი ბანკთან კავშირის აღდგენას არ ამტკიცებს.
+ტექსტი/failure backoff იშლება მხოლოდ უფრო ახალი სანდო ბანკის შემოწმების დროით,
+ან საბოლოო/review მდგომარეობით. განაცხადის შეცვლაზე ლოკალური მოლოდინი იწმინდება;
+ძველი/დემონტაჟებული გვერდის დაგვიანებული პასუხები უგულებელყოფილია.
+
+`12`-ით დადასტურებულ ხელმოწერაზე არსებული ავტომატური შეკვეთის გახსნა რჩება.
+ბანკის draft/იდენტიფიკაცია ჩვეულებრივი მოლოდინია. ბანკის `application_not_found`
+ან HTTP504 უარს/მარაგის გამოშვებას/ახალ განაცხადს არ იწვევს. უცნობი შექმნის
+შედეგი ბმულის გარეშე კვლავ აღდგენის შემოწმებას იყენებს, განმეორებითი POST-ის გარეშე.
+
+ინტერაქტიული backend სტატუსის კლიენტი არსებული ვალიდირებული timeout-ებიდან
+მხოლოდ ამცირებს connect-ს მაქსიმუმ2წმ-მდე და read-ს მაქსიმუმ5წმ-მდე. შექმნა და
+Cron იყენებს არსებულ კონფიგურაციას. Requests-ის ეს ორი ზღვარი სრული მოთხოვნის
+მკაცრ wall-clock ვადას არ უდრის (DNS/რამდენიმე მისამართი/მონაცემების მიღება
+დამატებით დროს მოითხოვს); ყველა504-ის აღმოფხვრის გარანტია არ არის.
+[Requests-ის timeout განმარტება](https://requests.readthedocs.io/en/latest/user/advanced/#timeouts).
+შეცდომის უსაფრთხო backend log-ში მხოლოდ ადგილობრივი განაცხადის ID, issue code
+და elapsed_ms იწერება, ბანკის URL/query/hash/merchant ID/PII/raw პასუხის გარეშე.
+წარმოების504-ის ზუსტი წყარო სქრინიდან ვერ დასტურდება; ეს ლოგი შემდეგ დიაგნოზს
+ემსახურება. ბანკის ავთენტიფიცირებული მოთხოვნა ამ სამუშაოში არ შესრულებულა.
+
+78 backend ტესტი იზოლირებულ memory SQLite-ში და40 frontend ტესტი გავიდა,
+მათ შორის cached200/failure მონაცვლეობა, დროის მიხედვით მდგრადი შეტყობინება,
+backoff, დაბრუნება, რეალური დადასტურების timestamp, signature/CSRF/წვდომა და
+შექმნა/Cron timeout-ების შენარჩუნება. scoped ESLint, მკაცრი app vue-tsc და
+whitespace შემოწმება წარმატებულია. ბრაუზერი/სერვერი/full build/სამუშაო DB/ENV,
+წარმოების ლოგები, provider event, Cron ცვლილება ან deploy არ შესრულებულა.
+**ამ ეტაპისთვის deploy სჭირდება BOTH repository-ს; ახალი ENV/მიგრაცია/job არა.**
+
+### 2026-11-29 — DigitalOcean production read-only diagnosis
+
+- Owner confirmed production frontend/backend are on DigitalOcean; Vercel is
+  staging. Inspected existing Runtime Logs, existing application admin and only
+  the nonsecret status URL in settings. No configuration saved, provider request
+  deliberately triggered, new application created or production data changed.
+- `flexdrive-prod-back` / `flexdrive-back` settings showed source `ce6d709`,
+  autodeploy off. App-level CREDO_STATUS_URL is
+  `https://ganvadeba.credo.ge/widget/api.php`, matching the configured status path.
+  No evidence supports changing that URL blindly.
+- At 09:58:21 UTC (13:58:21 Tbilisi), the existing start returned201. The next
+  refresh at09:58:22 returned503; a subsequent refresh returned cached200.
+  Existing application id3 was submitted, without bank_checked_at/order and with
+  last_issue=credo_http_error. This proves a non200 upstream HTTP reply was
+  observed, not a trusted draft/not-found status. It does not identify the exact
+  upstream HTTP code or prove the source of the browser504. Loaded log searches
+  did not reveal504/timeout; this is limited to the available log buffer.
+- Old reconciliation discarded error.status_code. Added private central warning
+  with internal application_id, issue, bounded numeric upstream_http_status and
+  elapsed_ms for browser AND background reads. No signed query, bank body,
+  merchant/order code, public token or customer data is logged or exposed.
+  No schema/ENV change. Deploy backend to observe the next existing status read;
+  diagnosing that read requires no new financing application or signature.
+  The previously prepared frontend quiet monitoring also requires frontend deploy.
+-79 focused backend tests passed in isolated memory SQLite, including HTTP403/
+  404/504 diagnostics, private-value redaction and unchanged unknown application
+  state/no new order or loan. Whitespace check passed. No live bank test performed.
