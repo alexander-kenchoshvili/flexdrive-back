@@ -176,6 +176,36 @@ class CredoPaymentsClientTests(SimpleTestCase):
         formatted = "".join(traceback.format_exception(caught.exception))
         self.assertNotIn("DO_NOT_LOG", formatted)
 
+    def test_only_documented_no_data_envelope_is_recognized_for_status_http_200_or_404(self):
+        for http_status in (200, 404):
+            with self.subTest(http_status=http_status), self.assertRaises(CredoResponseError) as caught:
+                self.reply({"status": 404, "message": "no data", "data": None}, http_status=http_status)
+                self.client.get_status(order_code="ORDER_001")
+            self.assertEqual(caught.exception.code, "credo_status_no_data")
+            self.assertFalse(caught.exception.outcome_unknown)
+        self.reply({"status": 404, "message": "no data", "data": None}, http_status=404)
+        with self.assertRaises(CredoResponseError) as caught:
+            self.create()
+        self.assertEqual(caught.exception.code, "credo_http_error")
+        self.assertTrue(caught.exception.outcome_unknown)
+
+    def test_other_http_404_bodies_cannot_be_mistaken_for_absent_status_data(self):
+        for body in (None, [], "<html>Not found</html>", {},
+                     {"status": 404, "message": "no data"},
+                     {"status": "404", "message": "no data", "data": None},
+                     {"status": 404, "message": "not found", "data": None},
+                     {"status": 404, "message": "no data", "data": 12},
+                     {"status": 200, "message": "success", "data": 12}):
+            with self.subTest(body=body), self.assertRaises(CredoResponseError) as caught:
+                self.reply(body, http_status=404)
+                self.client.get_status(order_code="ORDER_001")
+            self.assertEqual(caught.exception.code, "credo_http_error")
+            self.assertEqual(caught.exception.status_code, 404)
+        self.reply(None, http_status=404).json.side_effect = ValueError("private HTML")
+        with self.assertRaises(CredoResponseError) as caught:
+            self.client.get_status(order_code="ORDER_001")
+        self.assertEqual(caught.exception.code, "credo_http_error")
+
     def test_status_transport_error_can_be_rechecked_without_claiming_rejection(self):
         self.http.request.side_effect = requests.ConnectionError("secret key and query hash")
         with self.assertRaises(CredoTransportError) as caught:

@@ -24,6 +24,7 @@ from .credo_guards import unresolved_credo_applications
 from .credo_payments import CredoPaymentError, is_allowed_credo_redirect
 from .credo_submission import configured_credo_client, credo_start_configuration, find_credo_replay, submit_credo_application
 from .credo_reconciliation import due_credo_applications, reconcile_credo_application
+from .credo_monitoring import credo_monitoring_paused, credo_no_data_pending
 from .delivery_quotes import DeliveryQuoteError
 from .legal import build_terms_acceptance_snapshot
 from .meta_conversions import has_marketing_consent, build_marketing_context
@@ -61,6 +62,8 @@ def credo_application_payload(application):
         stage, label = "review", "განაცხადის მდგომარეობა მოწმდება."
     elif state is not None:
         stage, label = state.stage, state.label
+    elif credo_no_data_pending(application):
+        stage, label = "not_found", "კრედოში სტატუსი ჯერ არ დასტურდება."
     elif application.submission_state == "failed":
         stage, label = "start_failed", "განაცხადის დაწყება ვერ მოხერხდა."
     else:
@@ -83,6 +86,7 @@ def credo_application_payload(application):
         "order_public_token": str(application.order.public_token) if application.order_id else None,
         "order_number": application.order.order_number if application.order_id else None,
         "checked_at": application.bank_checked_at, "updated_at": application.updated_at,
+        "automatic_check_paused": credo_monitoring_paused(application),
     }
 
 
@@ -144,7 +148,8 @@ class CredoApplicationRefreshAPIView(CredoReadOnlyAPIView):
             or application.needs_review or application.bank_status in (5, 6, 7, 12)):
             return Response(credo_application_payload(application))
         now = timezone_now()
-        timing = {"created_before": now, "attempted_before": now-timedelta(seconds=30)}
+        manual = isinstance(request.data, dict) and request.data.get("manual") is True
+        timing = {"created_before": now, "attempted_before": now-timedelta(seconds=30), "include_paused": manual}
         if not due_credo_applications(**timing).filter(pk=application.pk).exists():
             return Response(credo_application_payload(application))
         started = monotonic()

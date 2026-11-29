@@ -1235,3 +1235,22 @@ whitespace შემოწმება წარმატებულია. ბ
 -79 focused backend tests passed in isolated memory SQLite, including HTTP403/
   404/504 diagnostics, private-value redaction and unchanged unknown application
   state/no new order or loan. Whitespace check passed. No live bank test performed.
+
+### 2026-11-29 — Approved documented no-data monitoring policy prepared
+
+Official open Chrome docs confirm GET status HTTP404/no-data JSON and30min
+waiting guidance. The narrow client now classifies that exact JSON envelope
+before generic HTTP errors. Only submitted handoffs with no previous bank
+observation/order/signature/review can wait quietly and stop automatic checks
+after30min from created_at. Manual owner/CSRF POST keeps the shared30s lease and
+can recover a later real status/signature. Link, restart guards, stock and bank
+lifecycle remain intact; pause is NOT bank cancellation/link expiry. After pause,
+late completion requires the customer to press refresh; the page says so.
+
+No schema/ENV/job change. Existing genericHTTP404 requires a fresh strict-envelope
+match first; other404/network/review failures retain alerts.129 isolated backend
+checks and43 frontend checks, scoped ESLint, strict app vue-tsc and whitespace
+pass. No real bank call/new loan/working DB/provider event/push/deploy performed.
+Deploy BOTH repos and reload the page. Exact policy and limitations are in
+[PAYMENT_RECONCILIATION.md](PAYMENT_RECONCILIATION.md). Bank link TTL/safe restart
+remains owner question;30min is not invented as proof of bank cancellation.

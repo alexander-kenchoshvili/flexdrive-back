@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import requests
 
 from .credo_status import CredoStatus, parse_credo_status
+from .credo_monitoring import NO_DATA_ISSUE
 
 
 MAX_AMOUNT = Decimal("9999999999.99")
@@ -143,6 +144,8 @@ class CredoPaymentsClient:
             "hash": _md5(self._merchant_id + order_code + self._secret_key),
         }
         body = self._request("GET", self._status_url, params=query)
+        if _is_status_no_data(body):
+            raise CredoResponseError(code=NO_DATA_ISSUE)
         code = body.get("status")
         if type(code) is not int or code != 200:
             issue = {
@@ -172,6 +175,15 @@ class CredoPaymentsClient:
         http_code = response.status_code
         if type(http_code) is not int or http_code != 200:
             known_code = http_code if type(http_code) is int else None
+            if not is_create and known_code == 404:
+                try:
+                    body = response.json()
+                except (ValueError, TypeError):
+                    body = None
+                # Only the documented JSON envelope is absence of status data.
+                # HTML 404s, redirects and success data behind HTTP 404 stay errors.
+                if _is_status_no_data(body):
+                    raise CredoResponseError(code=NO_DATA_ISSUE, status_code=404)
             raise CredoResponseError(
                 code="credo_http_error", status_code=known_code, outcome_unknown=is_create,
                 retryable=not is_create and known_code is not None and (known_code == 429 or known_code >= 500),
@@ -186,6 +198,13 @@ class CredoPaymentsClient:
 
     def _valid_redirect(self, value):
         return _redirect_matches_origin(value, self._redirect_origin)
+
+
+def _is_status_no_data(body):
+    return (
+        isinstance(body, dict) and type(body.get("status")) is int and body["status"] == 404
+        and body.get("message") == "no data" and "data" in body and body["data"] is None
+    )
 
 
 def is_allowed_credo_redirect(value, *, origin):

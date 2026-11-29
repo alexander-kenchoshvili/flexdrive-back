@@ -1,5 +1,31 @@
 # Project Instructions
 
+## Credo Documented No Data And Bounded Monitoring Prepared - 2026-11-29
+
+- Owner approved strict documented JSON404/no data handling and30min automatic
+  monitoring window from created_at. Reviewed official docs in open Chrome:
+  GET/widget/api.php documents HTTP404 {status:404,message:"no data",data:null};
+ 30min recommendation is NOT bank cancellation/link expiry. Bank TTL/restart
+  rules remain owner question for tomorrow. Browser read-only, no API calls.
+- New credo_monitoring helper derives quiet waiting/pause from existing fields:
+  submitted only, no bank/last-observed status, bank_checked/signature/funding,
+  order or review. Strictly parsed no-data marker only; HTML404/bad/missing JSON,
+  prior bank statuses, ambiguous creates/review retain failure alerts. No schema.
+- Cron/browser/local watcher exclude paused cases. Local owner GET stays pure;
+  public payload adds not_found stage/automatic_check_paused. Manual true POST
+  can read after pause with same CSRF/owner/flags/cooldown/lease. Valid status
+  resumes; late12 still creates one order, no repeat bank create. Existing legacy
+  http_error must get one freshly classified response before any pause.
+- UI stops timers/focus/reload automatic refresh when paused; link/manual button
+  remain with explicit instruction to refresh after later completion. AFTER PAUSE
+  late signature detection requires manual refresh. No auto-cancel/stock release/
+  new-checkout permission/loan/link expiry inferred. Admin labels pause accurately.
+-129 backend tests (81 client/refresh/status/submission/reconcile +48 no-data,
+  combined cron, BOG and operations) and43 frontend checks pass. No working DB,
+  ENV/job changes, bank requests, new application, migration, push/deploy. Deploy
+  BOTH repos and refresh page. docs/PAYMENT_RECONCILIATION.md records exact scope.
+- Scoped frontend ESLint, strict app vue-tsc and both whitespace checks pass.
+
 ## Credo DigitalOcean Production Diagnosis - 2026-11-29
 
 - Production frontend/backend are DO; Vercel is staging. Owner authorized

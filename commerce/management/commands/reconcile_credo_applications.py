@@ -53,7 +53,7 @@ class Command(BaseCommand):
             )
         except CredoPaymentError:
             raise CommandError("Credo status client is not configured correctly.") from None
-        counts = dict.fromkeys(("resolved", "ready", "pending", "review", "failed", "skipped"), 0)
+        counts = dict.fromkeys(("resolved", "ready", "pending", "not_found", "paused", "review", "failed", "skipped"), 0)
         started = monotonic()
         for application_id in ids:
             if monotonic()-started >= options["max_seconds"]:

@@ -12,6 +12,7 @@ from django.utils.html import format_html
 
 from .credo_status import describe_credo_status
 from .models import CredoApplication, CredoStatementSettlement
+from .credo_monitoring import credo_monitoring_paused, credo_no_data_pending
 from .credo_finance import expected_credo_amounts, confirm_credo_statement
 
 
@@ -25,6 +26,10 @@ class CredoStatementForm(forms.Form):
 
 
 def credo_bank_state(application):
+    if credo_monitoring_paused(application):
+        return "ბანკის ჩანაწერი ვერ მოიძებნა — ავტომატური შემოწმება შეჩერებულია"
+    if credo_no_data_pending(application):
+        return "ბანკის სტატუსი ჯერ არ მოიძებნა — მოლოდინი"
     if application.bank_status is None:
         return application.get_submission_state_display()
     return f"{application.bank_status} — {describe_credo_status(application.bank_status).label}"
@@ -33,6 +38,8 @@ def credo_bank_state(application):
 def credo_next_action(application):
     if application.needs_review:
         return "საჭიროა გადამოწმება. არ გაგზავნოთ და არ შექმნათ ახალი განაცხადი."
+    if credo_monitoring_paused(application):
+        return "30-წუთიანი მონიტორინგი დასრულდა. არსებული ბმული და ხელით შემოწმება რჩება; ბანკში გაუქმება არ დასტურდება."
     if application.bank_status in (6, 7) or application.submission_state == "failed":
         return "ამ განაცხადით შეძენა არ დასრულდა."
     if application.bank_status == 5:
