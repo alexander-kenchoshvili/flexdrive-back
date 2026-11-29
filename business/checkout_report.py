@@ -12,6 +12,7 @@ from catalog.models import Product
 from commerce.models import PaymentTransaction
 
 from .checkout_progress import SOURCES, STAGE_LABELS, basket_key
+from .checkout_device import DEVICE_TYPES
 from .models import CheckoutProgress
 from .payment_attempts import DELIVERY_LABELS, WINDOW, _amount, _dict, _identity, checkout_summary, failure_reason
 
@@ -107,6 +108,7 @@ def _outcome(case, now):
 def _timeline(case):
     steps = [{"at": row.created_at, "label": STAGE_LABELS.get(row.stage, "გაფორმების ნაბიჯი"),
               "kind": "issue" if row.stage in ERROR_STAGES else "step",
+              "device_type": row.device_type if row.device_type in DEVICE_TYPES else "unknown",
               "delivery": _amount(row.delivery_amount), "service": DELIVERY_LABELS.get(row.delivery_service)}
              for row in case.observed]
     for payment in case.attempts:
@@ -123,6 +125,8 @@ def _case_payload(entry, product_id):
     steps, limited = _timeline(case)
     item = next(item for item in case.items if item[0] == product_id)
     return {"started_at": case.started_at.isoformat(), "source": SOURCES.get(case.source, "გზა უცნობია"),
+            "devices": sorted({row.device_type if row.device_type in DEVICE_TYPES else "unknown"
+                               for row in case.observed}) or ["unknown"],
             "quantity": item[1], "unit_price": item[2], "result": result, "label": RESULT_LABELS[result],
             "reason": reason, "steps": steps, "steps_limited": limited, "payment_attempts": len(case.attempts),
             "has_checkout_steps": bool(case.observed),

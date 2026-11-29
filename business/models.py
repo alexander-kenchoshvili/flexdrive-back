@@ -1,5 +1,7 @@
 from django.db import models
 
+from .checkout_device import DEVICE_CHOICES
+
 
 class DashboardAccess(models.Model):
     """Permission anchor only; no business table or report data is created."""
@@ -42,6 +44,7 @@ class CheckoutProgress(models.Model):
     items = models.JSONField()
     delivery_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True)
     delivery_service = models.CharField(max_length=8, blank=True)
+    device_type = models.CharField(max_length=8, choices=DEVICE_CHOICES, default="unknown")
 
 
 class CartAddition(models.Model):

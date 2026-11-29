@@ -16,6 +16,7 @@ from commerce.services import (
 from commerce.wingo_quotes import QUOTE_SIGNING_SALT
 
 from .models import CheckoutProgress
+from .checkout_device import checkout_device_type
 from .payment_attempts import DELIVERY_LABELS, _amount
 
 
@@ -92,8 +93,10 @@ def record_checkout_progress(request, values):
         amount, service = _quote(values["quote_token"], source, rows)
     # Exact repeat observations shortly after a refresh are stored once.
     slot = int(timezone.now().timestamp()) // 600
-    event_key = _digest("business.checkout.event.v1", (key, stage, amount, service, slot))
+    device_type = checkout_device_type(request)
+    event_key = _digest("business.checkout.event.v1", (key, stage, amount, service, slot, device_type))
     CheckoutProgress.objects.get_or_create(event_key=event_key, defaults={
         "basket_key": key, "items": items, "source": source, "stage": stage,
         "delivery_amount": amount, "delivery_service": service,
+        "device_type": device_type,
     })

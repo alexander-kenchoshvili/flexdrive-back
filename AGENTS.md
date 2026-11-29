@@ -1,5 +1,25 @@
 # Project Instructions
 
+## Checkout Observation Times And Devices Prepared - 2026-11-29
+
+- Owner requested clear checkout start times and device type in existing Started
+  purchases. Frontend labels first recorded action, preserves last recorded step,
+  and uses 24-hour Asia/Tbilisi times with seconds. Observation time is not exact
+  click/exit time or proof of the reason for stopping. Existing outcomes unchanged.
+- New business0005 adds coarse CheckoutProgress.device_type, default unknown for
+  historical rows. Bounded request User-Agent classification only; raw UA/IP/model
+  and new browser payload are not stored. Phone/tablet/computer/unknown; laptop
+  versus desktop cannot be reliably separated. Cases expose distinct observed
+  types and each browser step's type, never infer device for bank-only records.
+  Existing consent/staff/internal/CSRF/owner/report guards remain. Same-slot repeat
+  dedup includes category; multiple categories do not split an existing case.
+-15 backend checks in isolated memory SQLite with external Requests HTTP blocked,
+  32 frontend checks including actual Vue SSR, scoped ESLint, strict app vue-tsc,
+  migration drift and whitespace pass. No browser/full build/working DB/ENV/
+  provider request/migration apply/push/deploy. Deploy BOTH repos; apply
+  business0005 before new backend starts. No new ENV/job. See
+  docs/BUSINESS_CHECKOUT_TIMES_AND_DEVICES.md.
+
 ## Credo Documented No Data And Bounded Monitoring Prepared - 2026-11-29
 
 - Owner approved strict documented JSON404/no data handling and30min automatic

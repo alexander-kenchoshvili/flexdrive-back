@@ -1,10 +1,12 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import signing
 from django.urls import reverse
+from django.test import RequestFactory, SimpleTestCase
 from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
@@ -16,6 +18,7 @@ from commerce.wingo_quotes import QUOTE_SIGNING_SALT
 
 from .authentication import BUSINESS_COOKIE, SESSION_KIND, session_store
 from .models import CheckoutProgress
+from .checkout_device import checkout_device_type
 from .reports import TBILISI
 
 
@@ -132,3 +135,68 @@ class CheckoutReportTests(APITestCase):
         case = self.report_for_product()["detail"]["cases"][0]
         self.assertEqual(case["result"], "bank_pending")
         self.assertIn("ბანკის პასუხი ჯერ ვერ დადასტურდა", [step["label"] for step in case["steps"]])
+
+    def test_devices_are_coarse_consented_and_deduplicated_per_device_without_raw_agent(self):
+        self.client.credentials(HTTP_USER_AGENT="Mozilla/5.0 (iPhone) PRIVATE-AGENT Mobile/15")
+        self.observe(analytics_consent=False)
+        self.assertFalse(CheckoutProgress.objects.exists())
+        with patch("business.checkout_progress.timezone.now", return_value=self.start):
+            self.observe()
+            self.observe()
+            self.client.credentials(HTTP_USER_AGENT="Mozilla/5.0 (Windows NT 10.0) PRIVATE-DESKTOP")
+            self.observe()
+        self.assertEqual(list(CheckoutProgress.objects.order_by("pk").values_list("device_type", flat=True)),
+                         ["mobile", "desktop"])
+        self.assertNotIn("PRIVATE", str(list(CheckoutProgress.objects.values())))
+        self.enable_report()
+        case = self.report_for_product()["detail"]["cases"][0]
+        self.assertEqual(case["devices"], ["desktop", "mobile"])
+        self.assertEqual(datetime.fromisoformat(case["started_at"]), self.start)
+        self.assertEqual([step["device_type"] for step in case["steps"]], ["mobile", "desktop"])
+        self.assertEqual(case["payment_attempts"], 0)
+
+    def test_missing_devices_and_bank_only_cases_remain_unknown(self):
+        self.observe()
+        CheckoutProgress.objects.update(created_at=self.start)
+        self.enable_report()
+        case = self.report_for_product()["detail"]["cases"][0]
+        self.assertEqual(case["devices"], ["unknown"])
+        self.assertEqual(case["steps"][0]["device_type"], "unknown")
+        CheckoutProgress.objects.all().delete()
+        self.payment(1)
+        case = self.report_for_product()["detail"]["cases"][0]
+        self.assertEqual(case["devices"], ["unknown"])
+        self.assertFalse(case["has_checkout_steps"])
+        self.assertNotIn("device_type", case["steps"][0])
+
+    def test_staff_and_client_supplied_device_cannot_create_device_observations(self):
+        self.assertEqual(self.observe(device_type="desktop").status_code, 400)
+        staff = get_user_model().objects.create_user("staff-checkout", is_staff=True)
+        self.client.force_authenticate(staff)
+        self.client.credentials(HTTP_USER_AGENT="Mozilla/5.0 (iPhone)")
+        self.assertEqual(self.observe().status_code, 204)
+        self.assertFalse(CheckoutProgress.objects.exists())
+
+
+class CheckoutDeviceTests(SimpleTestCase):
+    def test_device_hints_cover_phones_tablets_computers_and_unknown_agents(self):
+        for agent, expected in (
+            ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15 Safari/604", "mobile"),
+            ("Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/130 Mobile Safari/537", "mobile"),
+            ("Mozilla/5.0 (Windows Phone 10.0; Android 6.0) Mobile", "mobile"),
+            ("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) Mobile/15", "tablet"),
+            ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Mobile/15", "tablet"),
+            ("Mozilla/5.0 (Linux; Android 14; SM-X610) Chrome/130 Safari/537", "tablet"),
+            ("Mozilla/5.0 (Linux) Silk/80", "tablet"),
+            ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130", "desktop"),
+            ("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Safari/605", "desktop"),
+            ("Mozilla/5.0 (X11; Linux x86_64) Firefox/130", "desktop"),
+            ("Mozilla/5.0 (X11; CrOS x86_64) Chrome/130", "desktop"),
+            ("Googlebot (Linux; Android 6.0) Mobile", "unknown"),
+            ("Mozilla/5.0 (Windows NT 10.0) HeadlessChrome/130", "unknown"),
+            ("Mozilla/5.0 (Linux; Android TV 12) Chrome/130", "unknown"),
+            ("PRIVATE-UNKNOWN", "unknown"), ("", "unknown"),
+        ):
+            with self.subTest(agent=agent):
+                request = RequestFactory().get("/", HTTP_USER_AGENT=agent)
+                self.assertEqual(checkout_device_type(request), expected)
