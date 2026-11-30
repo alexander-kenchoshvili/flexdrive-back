@@ -1124,8 +1124,6 @@ def _bulk_replace_fitments(rows, *, products, makes, models, now, batch_size):
     product_ids = [products[row.values["sku"]].id for row in rows]
     if not product_ids:
         return 0
-    ProductFitment.objects.filter(product_id__in=product_ids).delete()
-
     fitments = []
     for row in rows:
         values = row.values
@@ -1153,8 +1151,19 @@ def _bulk_replace_fitments(rows, *, products, makes, models, now, batch_size):
             )
         )
 
-    if fitments:
-        ProductFitment.objects.bulk_create(fitments, batch_size=batch_size)
+    # Keep identities and timestamps when the supplier's fitment is unchanged:
+    # an open admin inline still references these IDs during its next Save.
+    existing = {product_id: [] for product_id in product_ids}
+    for fitment in ProductFitment.objects.filter(product_id__in=product_ids):
+        existing[fitment.product_id].append(_supplier_fitment_identity(fitment))
+    desired = {fitment.product_id: fitment for fitment in fitments}
+    changed_ids = {product_id for product_id in product_ids
+                   if existing[product_id] != ([_supplier_fitment_identity(desired[product_id])]
+                                              if product_id in desired else [])}
+    ProductFitment.objects.filter(product_id__in=changed_ids).delete()
+    replacements = [fitment for fitment in fitments if fitment.product_id in changed_ids]
+    if replacements:
+        ProductFitment.objects.bulk_create(replacements, batch_size=batch_size)
     return len(fitments)
 
 
@@ -1619,14 +1628,17 @@ def _upsert_specs(product, values):
     return {"created": created_count, "updated": updated_count}
 
 
+def _supplier_fitment_identity(fitment):
+    return (fitment.vehicle_model_id, fitment.engine_id, fitment.year_from, fitment.year_to, fitment.notes)
+
+
 def _replace_fitment(product, values, *, make_sort_orders):
     make_name = values.get("vehicle_make")
     model_name = values.get("vehicle_model")
     year_from = values.get("year_from")
     year_to = values.get("year_to")
-    product.fitments.all().delete()
-
     if not (make_name and model_name and year_from and year_to):
+        product.fitments.all().delete()
         return {}
 
     counters = {}
@@ -1639,13 +1651,18 @@ def _replace_fitment(product, values, *, make_sort_orders):
     model, model_created = _get_or_create_vehicle_model(make, model_name)
     counters["vehicle_models"] = model_created
 
-    ProductFitment.objects.create(
+    desired = ProductFitment(
         product=product,
         vehicle_model=model,
         year_from=year_from,
         year_to=year_to,
         notes=values.get("generation_raw", ""),
     )
+    if [_supplier_fitment_identity(fitment) for fitment in product.fitments.all()] != [
+        _supplier_fitment_identity(desired)
+    ]:
+        product.fitments.all().delete()
+        desired.save()
     counters["fitments"] = True
 
     return counters

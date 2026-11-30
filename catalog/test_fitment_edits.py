@@ -157,6 +157,51 @@ class AdminFitmentEditTests(TestCase):
         self.product.refresh_from_db()
         self.assertFalse(self.product.preserve_manual_fitment_content)
 
+    def test_stock_switch_save_after_fitment_replacement(self):
+        data = self.data(crossmotors_safety_reserve_disabled="on")
+        values = {field: getattr(self.fitment, field) for field in
+                  ("product_id", "vehicle_model_id", "engine_id", "year_from", "year_to", "notes")}
+        self.fitment.delete()
+        replacement = ProductFitment.objects.create(**values)
+        response = self.client.post(self.url, data)
+        self.assertEqual(response.status_code, 200)
+        inline = next(inline for inline in response.context["inline_admin_formsets"]
+                      if inline.formset.prefix == "fitments")
+        self.assertIn("მონაცემები განახლდა", str(inline.formset.forms[0].non_field_errors()))
+        self.assertNotIn("catalog_unique_generic_product_fitment", str(inline.formset.errors))
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.crossmotors_safety_reserve_disabled)
+        self.assertEqual(self.product.fitments.get().pk, replacement.pk)
+        self.save(crossmotors_safety_reserve_disabled="on")
+        self.assertTrue(self.product.crossmotors_safety_reserve_disabled)
+
+    def test_both_importers_keep_unchanged_fitment_identity_for_open_admin_forms(self):
+        self.save({0: {"year_from": 2018, "year_to": 2018, "notes": "XV 18-"}})
+        Product.objects.filter(pk=self.product.pk).update(preserve_manual_fitment_content=False)
+        item = feed_item(qty=18)
+        item.update(name="Supplier lamp", generation="XV 18-", dealer_price=110)
+        for importer in (import_crossmotors_report, import_crossmotors_report_bulk):
+            with self.subTest(importer=importer.__name__):
+                importer(build_crossmotors_report([item]))
+                before = list(self.product.fitments.values())
+                data = self.data(crossmotors_safety_reserve_disabled="on")
+                importer(build_crossmotors_report([item]))
+                self.assertEqual(list(self.product.fitments.values()), before)
+                response = self.client.post(self.url, data)
+                self.assertEqual(response.status_code, 302)
+
+    def test_stock_switch_cannot_bypass_real_duplicate_fitment_validation(self):
+        response = self.client.post(self.url, self.data({1: {
+            "vehicle_model": self.model.pk, "year_from": 2017, "year_to": 2023,
+        }}, crossmotors_safety_reserve_disabled="on"))
+        self.assertEqual(response.status_code, 200)
+        inline = next(inline for inline in response.context["inline_admin_formsets"]
+                      if inline.formset.prefix == "fitments")
+        self.assertIn("catalog_unique_generic_product_fitment", str(inline.formset.errors))
+        self.assertEqual(self.product.fitments.count(), 1)
+        self.product.refresh_from_db()
+        self.assertFalse(self.product.crossmotors_safety_reserve_disabled)
+
     def test_stale_generation_notes_are_aligned_without_losing_chassis_and_engine_text(self):
         self.fitment.notes = "XV W212 12-16, 2.0 only"
         self.fitment.save()

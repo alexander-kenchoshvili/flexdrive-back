@@ -74,3 +74,18 @@ migration's forward and reverse paths preserve an existing product and its
 indexes/triggers in a separate memory database. Migration drift and whitespace
 checks pass. PostgreSQL concurrency and live browser/payment behavior were not
 tested. Existing CKEditor/staticfiles warnings remain.
+
+## Saving an admin page opened before supplier synchronization
+
+The December 1 fix keeps unchanged supplier fitment rows, including their IDs
+and timestamps, in both import paths. Previously each sync deleted/recreated
+these rows; an already open Product admin form could then fail with
+`catalog_unique_generic_product_fitment` while saving an unrelated checkbox.
+Reopen the product page and retry to use current inline IDs.
+
+If a fitment actually changes or is removed while the form is open, Save rejects
+the stale initial row with a Georgian instruction to reopen the page. No stale
+fitment is restored and genuine duplicate fitments remain rejected. Supplier
+fitment changes/removals and manually preserved compatibility still work.
+105 focused checks pass in isolated memory SQLite, with external HTTP blocked.
+This fix needs only backend deployment; no additional migration is required.

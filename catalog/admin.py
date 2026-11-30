@@ -265,6 +265,14 @@ class ProductFitmentInlineFormSet(BaseInlineFormSet):
 
 
 class ProductFitmentAdminForm(forms.ModelForm):
+    def validate_constraints(self):
+        if self.instance._state.adding and self.data.get(self.add_prefix("id")):
+            # An initial row removed by a concurrent sync must not be validated
+            # as a new duplicate, nor silently restored from a stale admin page.
+            self.add_error(None, "მონაცემები განახლდა. თავიდან გახსენით პროდუქტის გვერდი და ხელახლა შეინახეთ ცვლილება.")
+            return
+        super().validate_constraints()
+
     class Meta:
         model = ProductFitment
         fields = "__all__"

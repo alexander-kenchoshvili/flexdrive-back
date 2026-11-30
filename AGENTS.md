@@ -1,5 +1,22 @@
 # Project Instructions
 
+## Product Admin Save After Supplier Sync Fixed - 2026-12-01
+
+- Owner reported `catalog_unique_generic_product_fitment` when saving the stock
+  checkbox. Production READ ONLY inspection finds FD-04-0328's current fitment
+  valid. Both supplier import paths previously deleted/recreated even unchanged
+  fitments, invalidating IDs in open admin forms; stale-row regression reproduces
+  blocked Save. Imports now retain unchanged fitment IDs/timestamps and still
+  replace changed/remove missing supplier fitments; manual preservation remains.
+- Admin rejects removed initial rows with a clear Georgian reopen-page message;
+  never restores stale rows or skips genuine new-duplicate validation. Actual
+  checkbox saves with existing fitments across unchanged syncs pass.105 focused
+  admin/fitment/sync/report/stock checks pass in isolated memory SQLite; external
+  HTTP forbidden. Existing CKEditor/staticfiles warnings only.
+- No production writes, product toggle, working DB/schema/migration, provider
+  HTTP, push or deploy. Owner backend push/deploy required; reopening the product
+  page is the immediate workaround for a stale form. No frontend deploy needed.
+
 ## Cross Motors Stock Switch PRODUCTION Migration Applied - 2026-11-30
 
 - Owner explicitly authorized production catalog0033 before their backend push/

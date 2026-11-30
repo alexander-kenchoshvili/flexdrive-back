@@ -56,6 +56,20 @@ class SupplierPublicationTests(TestCase):
         self.assertEqual(product.status, ProductStatus.PUBLISHED)
         self.assertEqual(product.stock_qty, 8)
 
+    def test_fitment_changes_and_removal_still_follow_supplier(self):
+        self.sync([feed_item()])
+        product = Product.objects.get(sku="CM-000015")
+        original = product.fitments.get()
+        changed = feed_item()
+        changed["generation"] = "XV 18-20"
+        self.sync([changed])
+        current = product.fitments.get()
+        self.assertNotEqual(current.pk, original.pk)
+        self.assertEqual((current.year_from, current.year_to, current.notes), (2018, 2020, "XV 18-20"))
+        changed["generation"] = ""
+        self.sync([changed])
+        self.assertFalse(product.fitments.exists())
+
     def test_missing_archive_return_and_manual_hidden_states(self):
         missing = self.product("missing")
         draft = self.product("draft", ProductStatus.DRAFT)
