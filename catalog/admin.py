@@ -26,7 +26,6 @@ from .fitment_content import corrected_notes, fitment_spec_values, replace_years
 from .oem import is_oem_key, oem_search_patterns, sync_oem_specs
 
 from .models import (
-    CUSTOMER_STOCK_RESERVE_QTY,
     Brand,
     ArchivedProduct,
     Category,
@@ -45,6 +44,7 @@ from .models import (
     VehicleEngine,
     VehicleMake,
     VehicleModel,
+    customer_in_stock_q,
 )
 from commerce.models import SupplierStockHold, SupplierStockHoldStatus
 
@@ -401,9 +401,9 @@ class InStockListFilter(admin.SimpleListFilter):
     def queryset(self, request, queryset):
         value = self.value()
         if value == "yes":
-            return queryset.filter(Q(owned_stock_qty__gt=0) | Q(stock_qty__gt=CUSTOMER_STOCK_RESERVE_QTY))
+            return queryset.filter(customer_in_stock_q())
         if value == "no":
-            return queryset.filter(owned_stock_qty=0, stock_qty__lte=CUSTOMER_STOCK_RESERVE_QTY)
+            return queryset.exclude(customer_in_stock_q())
         return queryset
 
 
@@ -819,6 +819,7 @@ class ProductAdmin(admin.ModelAdmin):
         "is_featured",
         "is_universal_fitment",
         "supplier_source",
+        "crossmotors_safety_reserve_disabled",
         ActiveSupplierHoldListFilter,
         OnSaleListFilter,
         InStockListFilter,
@@ -989,6 +990,7 @@ class ProductAdmin(admin.ModelAdmin):
                     "supplier_stock_qty",
                     "temporary_hold_readonly",
                     "stock_qty",
+                    "crossmotors_safety_reserve_disabled",
                     "site_sellable_stock_readonly",
                     "supplier_stock_synced_at",
                     "in_stock_readonly",
@@ -1130,6 +1132,8 @@ class ProductAdmin(admin.ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
         readonly_fields = list(super().get_readonly_fields(request, obj))
         readonly_fields.append("internal_sku")
+        if not obj or obj.supplier_source != ProductSupplierSource.CROSS_MOTORS:
+            readonly_fields.append("crossmotors_safety_reserve_disabled")
         if (
             obj
             and obj.supplier_source == ProductSupplierSource.CROSS_MOTORS
@@ -1153,7 +1157,17 @@ class ProductAdmin(admin.ModelAdmin):
                     "name", "preserve_manual_name", "seo_title",
                     "manufacturer_part_number", "preserve_manual_oem",
                     "preserve_manual_fitment_content",
+                    "supplier_source", "supplier_stock_qty", "supplier_stock_synced_at", "stock_qty",
+                    "crossmotors_safety_reserve_disabled",
                 ).get(pk=obj.pk)
+                # Preserve live supplier/checkout stock when saving an older admin form.
+                for field in ("supplier_source", "supplier_stock_qty", "supplier_stock_synced_at"):
+                    setattr(obj, field, current[field])
+                if current["supplier_source"] == ProductSupplierSource.CROSS_MOTORS:
+                    obj.stock_qty = current["stock_qty"]
+                if ("crossmotors_safety_reserve_disabled" not in form.changed_data
+                        or current["supplier_source"] != ProductSupplierSource.CROSS_MOTORS):
+                    obj.crossmotors_safety_reserve_disabled = current["crossmotors_safety_reserve_disabled"]
                 obj.preserve_manual_fitment_content = current["preserve_manual_fitment_content"]
                 if not oem_changed:
                     obj.manufacturer_part_number = current["manufacturer_part_number"]

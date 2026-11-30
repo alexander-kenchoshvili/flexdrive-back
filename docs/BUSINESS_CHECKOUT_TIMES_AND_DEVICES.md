@@ -36,6 +36,18 @@ Device information starts accumulating after the new backend is live and the
 existing consented observations arrive. No working/production migration, provider
 request, push or deployment was performed while preparing this change.
 
+Production follow-up, 2026-11-29: owner explicitly authorized and the agent applied
+only business0005 to the supplied production DB, with a verified affected-row /
+schema / metadata backup in ignored
+`tmp/business-panel-20261125/checkout-device-production-6a4da82ea2/`. Fresh independent
+READ ONLY verification confirms the migration, exact field schema, preservation
+of historical observations and other schema/metadata. Historical devices remain
+unknown. Two earlier attempts rolled back fully because the guard initially did
+not account for PostgreSQL's explicit NOT NULL constraint; the final transaction
+committed and verified successfully. Owner reported backend deployment completed.
+Agent made no provider request, push or deployment. This supersedes the earlier
+production-migration-pending rollout note.
+
 ## Validation
 
 15 backend checks pass on isolated in-memory SQLite with external Requests HTTP

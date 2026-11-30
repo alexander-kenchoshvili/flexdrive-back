@@ -359,6 +359,29 @@ class BogCallbackFlowTests(APITransactionTestCase):
         self.assertEqual(payment.order.carrier_delivery_cost, Decimal(frozen["carrier_delivery_cost"]))
         self.assertEqual(payment.order.total, payment.amount)
 
+    def test_crossmotors_stock_exception_and_later_reset_keep_paid_callback_idempotent(self):
+        self.stock_reserve_patcher.stop()
+        self.product.supplier_source = "cross_motors"
+        self.product.supplier_stock_qty = 3
+        self.product.crossmotors_safety_reserve_disabled = True
+        self.product.save()
+        _, response, payment = self._start_cart_payment()
+        self.assertEqual(response.status_code, 201, response.data)
+        Product.objects.filter(pk=self.product.pk).update(crossmotors_safety_reserve_disabled=False)
+        for _ in range(2):
+            response = self._signed_callback_request(self._callback_payload(payment))
+            self.assertEqual(response.status_code, 200, response.data)
+        payment.refresh_from_db()
+        self.product.refresh_from_db()
+        self.assertIsNotNone(payment.order_id)
+        self.assertEqual(payment.status, "paid")
+        self.assertEqual(self.product.stock_qty, 2)
+        self.assertEqual(self.product.customer_available_stock_qty, 0)
+        self.assertEqual(payment.order.items.get().inventory.external_quantity, 1)
+        self.assertEqual(payment.order.items.get().supplier_stock_hold.quantity, 1)
+        self.assertEqual(Order.objects.count(), 1)
+        self.assertEqual(self.provider_client.create_order.call_count, 1)
+
     def test_fast_service_and_amount_survive_a_late_bank_confirmation_without_requote(self):
         from .models import WingoReferenceData
         from .test_wingo_services import moment

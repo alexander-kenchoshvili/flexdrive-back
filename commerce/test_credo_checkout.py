@@ -88,6 +88,39 @@ class CredoCheckoutFixture(TestCase):
 
 
 class CredoCheckoutTests(CredoCheckoutFixture):
+    def test_crossmotors_low_stock_exception_creates_one_signed_order_and_can_be_reset(self):
+        Product.objects.filter(pk=self.product.pk).update(
+            stock_qty=3, supplier_stock_qty=3, supplier_source="cross_motors",
+            crossmotors_safety_reserve_disabled=True,
+        )
+        with patch("catalog.models.CUSTOMER_STOCK_RESERVE_QTY", 5):
+            application = self.prepare().application
+            first = apply_credo_observation(application.pk, 12)
+            second = apply_credo_observation(application.pk, 12)
+            self.assertEqual(first.order_id, second.order_id)
+            self.assertEqual(Order.objects.count(), 1)
+            self.assertEqual(first.order.items.get().supplier_stock_hold.quantity, 1)
+            Product.objects.filter(pk=self.product.pk).update(crossmotors_safety_reserve_disabled=False)
+            self.product.refresh_from_db()
+            self.assertEqual(self.product.stock_qty, 2)
+            self.assertEqual(self.product.customer_available_stock_qty, 0)
+            self.assertIsNotNone(apply_credo_observation(application.pk, 12).order_id)
+
+    def test_reset_before_credo_signature_preserves_existing_stock_review_guard(self):
+        Product.objects.filter(pk=self.product.pk).update(
+            stock_qty=3, supplier_stock_qty=3, supplier_source="cross_motors",
+            crossmotors_safety_reserve_disabled=True,
+        )
+        with patch("catalog.models.CUSTOMER_STOCK_RESERVE_QTY", 5):
+            application = self.prepare().application
+            Product.objects.filter(pk=self.product.pk).update(crossmotors_safety_reserve_disabled=False)
+            application = apply_credo_observation(application.pk, 12)
+            self.assertTrue(application.needs_review)
+            self.assertIsNone(application.order_id)
+            self.assertFalse(Order.objects.exists())
+            self.product.refresh_from_db()
+            self.assertEqual(self.product.stock_qty, 3)
+
     def test_preparation_reserves_and_freezes_one_total_without_charging_or_creating_order(self):
         first = self.prepare()
         second = self.prepare()

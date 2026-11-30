@@ -13,7 +13,6 @@ from rest_framework.response import Response
 
 from common.cache_utils import CACHE_GROUP_CATALOG_CATEGORIES, cache_api_response
 from .models import (
-    CUSTOMER_STOCK_RESERVE_QTY,
     Brand,
     Category,
     Product,
@@ -26,6 +25,7 @@ from .models import (
     VehicleEngine,
     VehicleMake,
     VehicleModel,
+    customer_in_stock_q,
 )
 from .serializers import (
     CategorySerializer,
@@ -421,7 +421,7 @@ def _name_boundary_whens(search_terms, score):
 
 def _in_stock_order_annotation():
     return Case(
-        When(Q(owned_stock_qty__gt=0) | Q(stock_qty__gt=CUSTOMER_STOCK_RESERVE_QTY), then=1),
+        When(customer_in_stock_q(), then=1),
         default=0,
         output_field=IntegerField(),
     )
@@ -1142,9 +1142,9 @@ class ProductListAPIView(generics.ListAPIView):
 
         in_stock = _parse_bool(params.get("in_stock"), "in_stock")
         if in_stock is True:
-            queryset = queryset.filter(Q(owned_stock_qty__gt=0) | Q(stock_qty__gt=CUSTOMER_STOCK_RESERVE_QTY))
+            queryset = queryset.filter(customer_in_stock_q())
         elif in_stock is False:
-            queryset = queryset.filter(owned_stock_qty=0, stock_qty__lte=CUSTOMER_STOCK_RESERVE_QTY)
+            queryset = queryset.exclude(customer_in_stock_q())
 
         on_sale = _parse_bool(params.get("on_sale"), "on_sale")
         if on_sale is True:

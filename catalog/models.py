@@ -427,6 +427,21 @@ class ProductSupplierSource(models.TextChoices):
     CROSS_MOTORS = "cross_motors", "Cross Motors"
 
 
+def customer_available_stock_quantity(*, stock_qty, owned_stock_qty=0,
+                                      supplier_source=ProductSupplierSource.MANUAL,
+                                      crossmotors_safety_reserve_disabled=False):
+    reserve = (0 if supplier_source == ProductSupplierSource.CROSS_MOTORS
+               and crossmotors_safety_reserve_disabled else CUSTOMER_STOCK_RESERVE_QTY)
+    return owned_stock_qty + max(stock_qty - reserve, 0)
+
+
+def customer_in_stock_q():
+    """SQL equivalent of customer_available_stock_quantity() > 0."""
+    return (Q(owned_stock_qty__gt=0) | Q(stock_qty__gt=CUSTOMER_STOCK_RESERVE_QTY)
+            | Q(supplier_source=ProductSupplierSource.CROSS_MOTORS,
+                crossmotors_safety_reserve_disabled=True, stock_qty__gt=0))
+
+
 class Product(TimeStampedModel):
     category = models.ForeignKey(
         Category,
@@ -571,6 +586,15 @@ class Product(TimeStampedModel):
         "ბოლო სინქრონიზაცია",
         null=True,
         blank=True,
+    )
+    crossmotors_safety_reserve_disabled = models.BooleanField(
+        "Cross Motors-ის −5 შეზღუდვის გამორთვა", default=False, db_default=False,
+        help_text=(
+            "მოქმედებს მხოლოდ ამ Cross Motors-ის პროდუქტზე. მონიშვნისას მომწოდებლის "
+            "ხელმისაწვდომ ნაშთს 5 აღარ აკლდება; შეკვეთების ჯავშნები ძალაში რჩება. "
+            "მოქმედებს ყველა მყიდველისთვის. ავტომატურად არ გამოირთვება — შეკვეთის "
+            "დადასტურების შემდეგ მოხსენით მონიშვნა და შეინახეთ."
+        ),
     )
     is_new = models.BooleanField(default=False, db_index=True)
     is_featured = models.BooleanField(default=False, db_index=True)
@@ -732,7 +756,11 @@ class Product(TimeStampedModel):
 
     @property
     def customer_available_stock_qty(self):
-        return self.owned_stock_qty + max(self.stock_qty - CUSTOMER_STOCK_RESERVE_QTY, 0)
+        return customer_available_stock_quantity(
+            stock_qty=self.stock_qty, owned_stock_qty=self.owned_stock_qty,
+            supplier_source=self.supplier_source,
+            crossmotors_safety_reserve_disabled=self.crossmotors_safety_reserve_disabled,
+        )
 
     @property
     def is_cross_motors_product(self):

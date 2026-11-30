@@ -1,5 +1,133 @@
 # Project Instructions
 
+## Cross Motors Stock Switch PRODUCTION Migration Applied - 2026-11-30
+
+- Owner explicitly authorized production catalog0033 before their backend push/
+  deploy. TLS/DB-enforced READ ONLY preflight verified intended DO defaultdb,
+  catalog0032 and absence of the new field; exact forward plan only catalog0033.
+  Applied atomically with5s lock/30s statement timeouts and normal Django metadata.
+- Verified affected-data backup at ignored tmp/business-panel-20261125/
+  stock-override-production-689079b078/. Locked before/after comparison preserves
+  all2214 product rows, original schema/indexes/constraints/content types/permissions;
+  only the new boolean/default-false field and migration record were added.
+  PostgreSQL18's added NOT NULL constraint was explicitly accounted for.
+- Fresh independent READ ONLY verification confirms migration/exact boolean
+  schema/default false and zero enabled overrides. No product was opted out of
+  the minus-five rule. Password only hidden input/in-memory connection settings,
+  never file/ENV/command line; no bank/supplier HTTP, deployment or push by agent.
+  Ready for owner BACKEND push/deploy; no frontend/ENV/job change required.
+  Supersedes production-migration-pending notes for catalog0033 below.
+
+## Per-Product Cross Motors Minus-Five Switch Prepared - 2026-11-30
+
+- Owner approved a simple manually controlled admin checkbox, no automatic TTL.
+  New Product.crossmotors_safety_reserve_disabled defaults false at app/DB level;
+  only Cross Motors products can waive the5-unit external reserve. Inventory
+  checkbox and list filter reuse existing admin permissions/CSRF/change history.
+  Non-Cross/add forms read-only. Flag affects all buyers; no fake stock/owned lots.
+- One shared quantity helper/SQL predicate covers public availability/filtering,
+  search/recommendation ordering, admin and supplier reports. Existing active
+  checkout reservations, supplier sale holds, own-first inventory, price/review/
+  status gates and financial rules remain. Both import paths preserve the flag.
+  Admin refreshes authoritative supplier stock under the product lock and keeps
+  a newer flag if this form did not edit it. Public responses expose no control.
+- Reset AFTER order confirmation. Existing BOG verified-paid handling remains
+  idempotent after reset; resetting before a Credo signature keeps its existing
+  stock-review guard rather than forcing fulfillment. UI help explains the timing.
+-13 focused checks and279 broader catalog/import/admin/search/inventory/payment
+  checks pass in isolated memory SQLite (one existing PostgreSQL concurrency skip).
+  Isolated forward/reverse migration probe preserves existing product values and
+  indexes/triggers, defaults all flags false; drift/whitespace clean. Existing
+  CKEditor/staticfiles warnings; no live browser/PostgreSQL concurrency claim.
+- New catalog0033 adds only one boolean in place, following existing flag migration
+  pattern. Apply before new backend starts; backend deploy only, no frontend/ENV/
+  job change. NO working/local/production migration, actual product toggle,
+  supplier/bank HTTP, push or deploy. Earlier category/checkout notes preserved.
+  docs/CROSSMOTORS_STOCK_RESERVE_OVERRIDE.md records operation and rollout.
+
+## Exterior Moldings Moved To Visual Parts In Production - 2026-11-30
+
+- Owner requested misplaced moldings moved from Body Parts8 to Visual Parts9.
+  Fresh READ ONLY inspection reviewed117 Published products:
+  door/fender/rocker/hood/trunk moldings, including typo მოლდნგი and2 exterior
+  molding end caps. Moved exactly the reviewed117 IDs; supports/brackets/liners
+  and other accessories untouched. Only category_id changed; full locked-row
+  comparison preserves SKUs/prices/stock/status/timestamps and every other field.
+- Fresh separate READ ONLY verification confirms all117 assignments/original
+  SKUs, no reviewed molding matches remain in8, and category identities unchanged.
+  Affected-row backup/result in ignored tmp/business-panel-20261125/
+  molding-category-production-25b57fc7aa/. No code/schema/migration/deployment/local
+  DB/provider action. Category-count cache retains existing TTL.
+
+## Fender Panels Moved To Visual Parts In Production - 2026-11-30
+
+- Owner requested fenders from Body Parts8 moved to Visual Parts9. Fresh READ
+  ONLY preflight identified actual კრილო panels (including front/rear, aluminum,
+  coupe and Wilderness variants); moved133 products (123 Published,10 Archived).
+  Liners/padkrilniks, moldings, brackets, supports and other accessories untouched.
+  Only category_id changed; full locked-row comparison preserves original SKUs,
+  prices/stock/status/timestamps and every other field. Fresh independent READ
+  ONLY verification confirms assignments/original SKUs and category identities.
+- Affected-row backup/result in ignored tmp/business-panel-20261125/
+  fender-category-production-dfbedb39fc/. No code/schema/migration/deployment/local
+  DB/provider action. Category-count cache retains existing TTL.
+
+## Single Front Bumper Moved To Visual Parts In Production - 2026-11-30
+
+- Owner requested the one bumper in Body Parts8 moved to Visual Parts9. Fresh
+  READ ONLY preflight found exactly one Published წინა ბამპერი; moved product2201.
+  Only category_id changed; full locked-row comparison preserves all other
+  fields including SKU/prices/stock/status/timestamps. Bumper supports/brackets,
+  protectors and other accessories untouched. Fresh independent READ ONLY
+  verification confirms destination/category identities and original SKU.
+- Affected-row backup/result in ignored tmp/business-panel-20261125/
+  bumper-category-production-9241e1215d/. No code/schema/migration/deployment/local
+  DB/provider action. Category-count cache retains existing TTL.
+
+## Door Panels Moved To Visual Parts In Production - 2026-11-30
+
+- Owner requested doors moved from Body Parts8 to Visual Parts9. Fresh READ ONLY
+  preflight found8 Published front/rear LH/RH door panels; moved exactly IDs1124,
+  1125,1126,1127,1128,1129,1308,1309. Only category_id changed; full locked-row
+  verification preserves prices/stock/SKUs/status/timestamps/all other fields.
+  Door moldings and other accessories unchanged. Fresh separate READ ONLY
+  verification confirms assignments and original SKUs, categories unchanged.
+- Affected-row backup/result in ignored tmp/business-panel-20261125/
+  door-category-production-d4115f9923/. No code/schema/migration/deployment/local
+  DB/provider action. Category-count cache retains existing TTL.
+
+## Hood Panels Moved To Visual Parts In Production - 2026-11-30
+
+- Owner explicitly requested moving hoods from Body Parts to Visual Parts.
+  Verified existing active categories8/9 and actual hood-panel names, then moved
+  74 products (71 Published,3 Archived) from8 to9. Hood hinges, locks, rods,
+  moldings and other accessories stayed unchanged, as did hoods already in9 and
+  Draft inbox products. Only category_id changed; full locked-row comparison
+  confirms original SKUs, prices, stock, status, timestamps and other fields kept.
+- Transaction used TLS and bounded lock/statement timeouts; fresh independent
+  READ ONLY verification confirms all74 destination assignments/original SKUs,
+  no actual hood panels remain in8, categories unchanged. Affected-row backup and
+  result in ignored tmp/business-panel-20261125/hood-category-production-9d1d4fbbeb/.
+  No code/schema/migration/deployment/local DB/provider action. Category-count
+  cache may retain prior TTL; no production Redis credentials or invalidation.
+
+## Checkout Device PRODUCTION Migration Applied - 2026-11-29
+
+- Owner supplied production connection access and explicitly authorized only
+  business0005_checkoutprogress_device_type; owner deployed backend during work.
+  TLS/DB-enforced READ ONLY preflight verified intended DO defaultdb, predecessor
+  business0004 and exact one-migration forward plan. Applied in one transaction
+  with 5s lock/30s statement timeouts and affected-row/schema/metadata backup in
+  ignored tmp/business-panel-20261125/checkout-device-production-6a4da82ea2/.
+- Fresh independent READ ONLY verification confirms migration and varchar(8)
+  nonnull device_type without persistent DB default. Historical observations and
+  existing schema/constraints/content types/permissions preserved; historical
+  devices unknown. PostgreSQL exposes this column's NOT NULL as a constraint;
+  two earlier guarded attempts rolled back fully before final verified commit.
+- Password entered via hidden input/in-memory settings only; no secret file,
+  ENV binding, command-line credential or provider request. No deployment/push
+  by agent. Supersedes production-migration-pending notes for business0005 below.
+
 ## Checkout Observation Times And Devices Prepared - 2026-11-29
 
 - Owner requested clear checkout start times and device type in existing Started

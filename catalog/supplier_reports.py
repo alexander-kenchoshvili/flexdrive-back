@@ -3,7 +3,7 @@
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
-from catalog.models import CUSTOMER_STOCK_RESERVE_QTY, Product, ProductImage, ProductStatus, SupplierSyncReport
+from catalog.models import Product, ProductImage, ProductStatus, SupplierSyncReport, customer_available_stock_quantity
 
 
 CHANGE_LABELS = {
@@ -36,6 +36,7 @@ def supplier_snapshot(*, lock=False):
         for row in products.values(
             "sku", "internal_sku", "name", "status", "stock_qty", "supplier_price",
             "manufacturer_part_number", "has_image",
+            "owned_stock_qty", "supplier_source", "crossmotors_safety_reserve_disabled",
         )
     }
 
@@ -59,8 +60,8 @@ def create_success_report(*, started_at, before, after):
             add("archived", row)
         if old["status"] == ProductStatus.ARCHIVED and row["status"] == ProductStatus.PUBLISHED:
             add("restored", row)
-        was_available = old["status"] == ProductStatus.PUBLISHED and old["stock_qty"] > CUSTOMER_STOCK_RESERVE_QTY
-        available = row["status"] == ProductStatus.PUBLISHED and row["stock_qty"] > CUSTOMER_STOCK_RESERVE_QTY
+        was_available = _available(old)
+        available = _available(row)
         if not was_available and available and row.get("has_image") is False:
             add("back_in_stock_without_image", row)
         if old["status"] == row["status"] == ProductStatus.PUBLISHED:
@@ -88,3 +89,11 @@ def create_success_report(*, started_at, before, after):
         started_at=started_at, finished_at=timezone.now(),
         status=SupplierSyncReport.Status.SUCCESS, summary=summary, changes=changes,
     )
+
+
+def _available(row):
+    return row["status"] == ProductStatus.PUBLISHED and customer_available_stock_quantity(
+        stock_qty=row["stock_qty"], owned_stock_qty=row.get("owned_stock_qty", 0),
+        supplier_source=row.get("supplier_source"),
+        crossmotors_safety_reserve_disabled=row.get("crossmotors_safety_reserve_disabled", False),
+    ) > 0

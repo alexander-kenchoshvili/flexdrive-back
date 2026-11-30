@@ -3,10 +3,10 @@
 import re
 from collections import defaultdict
 
-from django.db.models import BooleanField, Case, CharField, F, IntegerField, Q, Value, When, Window
+from django.db.models import BooleanField, Case, CharField, F, IntegerField, Value, When, Window
 from django.db.models.functions import Cast, DenseRank, Lower, MD5, Trim
 
-from .models import CUSTOMER_STOCK_RESERVE_QTY, ProductFitment, ProductSide
+from .models import ProductFitment, ProductSide, customer_in_stock_q
 
 
 # Match whole part nouns, not their Georgian possessive accessory forms:
@@ -98,7 +98,7 @@ def recommended_products(queryset):
     """
     queryset = queryset.annotate(merch_name=Lower(Trim("name"))).annotate(
         merch_stock=Case(
-            When(Q(owned_stock_qty__gt=0) | Q(stock_qty__gt=CUSTOMER_STOCK_RESERVE_QTY), then=Value(1)),
+            When(customer_in_stock_q(), then=Value(1)),
             default=Value(0), output_field=IntegerField(),
         ),
         merch_family=Case(
