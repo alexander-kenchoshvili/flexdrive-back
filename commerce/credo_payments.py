@@ -15,6 +15,7 @@ import requests
 
 from .credo_status import CredoStatus, parse_credo_status
 from .credo_monitoring import NO_DATA_ISSUE
+from .credo_policy import CREDO_MINIMUM_AMOUNT
 
 
 MAX_AMOUNT = Decimal("9999999999.99")
@@ -102,6 +103,8 @@ class CredoPaymentsClient:
         if currency != "GEL":
             raise CredoValidationError(code="credo_invalid_currency")
         amount = _tetri(total_amount)
+        if amount < int(CREDO_MINIMUM_AMOUNT * 100):
+            raise CredoValidationError(code="credo_minimum_amount")
         if not isinstance(products, (list, tuple)) or not products:
             raise CredoValidationError(code="credo_empty_products")
         basket = [_product_payload(product) for product in products]

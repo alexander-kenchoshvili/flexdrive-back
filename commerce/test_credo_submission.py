@@ -1,9 +1,10 @@
 import uuid
+from decimal import Decimal
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from django.db import connection
+from django.db import connection, transaction
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -12,7 +13,7 @@ from rest_framework.test import APIClient
 from .credo_checkout import apply_credo_observation
 from .credo_payments import CredoCreateOrderResult, CredoTransportError, CredoValidationError
 from .credo_submission import submit_credo_application
-from .models import BuyNowSession, CredoApplication, Order, StockReservation
+from .models import BuyNowSession, Cart, CartItem, CredoApplication, Order, StockReservation, CheckoutAttempt
 from .services import CART_TOKEN_COOKIE_NAME, BUY_NOW_TOKEN_COOKIE_NAME
 from .test_credo_checkout import CredoCheckoutFixture
 
@@ -37,14 +38,68 @@ class CredoSubmissionTests(CredoCheckoutFixture):
     def post(self, **overrides):
         return self.api.post(self.url, {**self.payload, **overrides}, format="json", HTTP_IDEMPOTENCY_KEY=str(self.key))
 
+    def test_minimum_uses_authoritative_final_total_for_both_sources_offers_and_owners(self):
+        for source in ("cart", "buy-now"):
+            for offer in ("dayavi", "installment"):
+                for registered in (False, True):
+                    with self.subTest(source=source, offer=offer, registered=registered), transaction.atomic():
+                        self.key = uuid.uuid4()
+                        self.url = reverse(f"commerce-{source}-credo-start")
+                        self.bank.reset_mock()
+                        self.api.force_authenticate(user=self.user if registered else None)
+                        self.api.cookies.pop(CART_TOKEN_COOKIE_NAME, None)
+                        if not registered:
+                            self.api.cookies[CART_TOKEN_COOKIE_NAME] = str(self.cart.guest_token)
+                        session = BuyNowSession.objects.create(
+                            guest_token=None if registered else uuid.uuid4(), product=self.product, quantity=1,
+                            unit_price_snapshot="140.99", user=self.user if registered else None,
+                        )
+                        self.api.cookies[BUY_NOW_TOKEN_COOKIE_NAME] = str(session.guest_token)
+                        cart = Cart.objects.create(user=self.user) if registered else self.cart
+                        item = (CartItem.objects.create(cart=cart, product=self.product, quantity=1,
+                                unit_price_snapshot="140.99") if registered else self.item)
+                        item.unit_price_snapshot = Decimal("140.99")
+                        item.save(update_fields=["unit_price_snapshot"])
+                        self.product.price = Decimal("140.99")
+                        self.product.save(update_fields=["price"])
+                        # 140.99 + validated delivery 9 = 149.99. Browser cannot
+                        # bypass this rule with a forged claimed final amount.
+                        before = (CredoApplication.objects.count(), StockReservation.objects.count(), CheckoutAttempt.objects.count())
+                        response = self.post(requested_offer=offer, amount="150.00", total="999.00")
+                        self.assertEqual(response.status_code, 400, response.data)
+                        self.assertIn("code", response.data, response.data)
+                        self.assertEqual(str(response.data["code"]), "credo_minimum_amount")
+                        self.assertEqual(before, (CredoApplication.objects.count(), StockReservation.objects.count(), CheckoutAttempt.objects.count()))
+                        self.bank.create_order.assert_not_called()
+                        # The same idempotency key can succeed after correction.
+                        self.product.price = Decimal("141.00")
+                        self.product.save(update_fields=["price"])
+                        item.unit_price_snapshot = self.product.price
+                        item.save(update_fields=["unit_price_snapshot"])
+                        session.unit_price_snapshot = self.product.price
+                        session.save(update_fields=["unit_price_snapshot"])
+                        response = self.post(requested_offer=offer)
+                        self.assertEqual(response.status_code, 201, response.data)
+                        self.assertEqual(response.data["amount"], "150.00")
+                        self.bank.create_order.assert_called_once()
+                        application = CredoApplication.objects.get(public_token=response.data["application_token"])
+                        # Close this synthetic fixture before the next combination.
+                        apply_credo_observation(application.pk, 7)
+                        transaction.set_rollback(True)
+
+    def test_availability_publishes_one_minimum_for_both_offers(self):
+        response = self.api.get(reverse("commerce-credo-availability"))
+        self.assertEqual(response.data["minimum_amount"], "150.00")
+        self.assertEqual(response.data["offers"], ["installment", "dayavi"])
+
     def test_both_offers_share_one_bank_contract_with_exact_delivery_included(self):
         response = self.post()
         self.assertEqual(response.status_code, 201, response.data)
-        self.assertEqual(response.data["amount"], "69.00")
+        self.assertEqual(response.data["amount"], "159.00")
         self.assertEqual(response.data["requested_offer"], "dayavi")
         self.assertEqual(response["Cache-Control"], "no-store")
         call = self.bank.create_order.call_args.kwargs
-        self.assertEqual(str(call["total_amount"]), "69.00")
+        self.assertEqual(str(call["total_amount"]), "159.00")
         self.assertEqual(str(call["delivery_amount"]), "9.00")
         self.assertNotIn("requested_offer", call)
         self.assertNotIn("personal_number", str(call))
@@ -141,7 +196,7 @@ class CredoSubmissionTests(CredoCheckoutFixture):
 
     def test_forged_amount_cannot_change_server_total(self):
         response = self.post(amount="0.01", is_test=False, merchant_id="123")
-        self.assertEqual(response.data["amount"], "69.00")
+        self.assertEqual(response.data["amount"], "159.00")
         application = CredoApplication.objects.get()
         self.assertEqual(application.merchant_id, self.bank.merchant_id)
         self.assertTrue(application.is_test)
@@ -190,7 +245,7 @@ class CredoSubmissionTests(CredoCheckoutFixture):
     def test_buy_now_consumption_replays_original_application(self):
         token = uuid.uuid4()
         BuyNowSession.objects.create(guest_token=token, product=self.product, quantity=1,
-            unit_price_snapshot="60.00")
+            unit_price_snapshot="150.00")
         self.api.cookies[BUY_NOW_TOKEN_COOKIE_NAME] = str(token)
         self.url = reverse("commerce-buy-now-credo-start")
         first = self.post()

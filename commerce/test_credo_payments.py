@@ -60,14 +60,14 @@ class CredoPaymentsClientTests(SimpleTestCase):
 
     def test_unicode_quantity_and_tetri_preserve_exact_cart_without_surcharge(self):
         self.create(
-            products=[CredoProduct("FD-00-0001", "საცდელი ავტონაწილი", 2, Decimal("3.11"))],
-            total_amount=Decimal("6.22"),
+            products=[CredoProduct("FD-00-0001", "საცდელი ავტონაწილი", 2, Decimal("78.11"))],
+            total_amount=Decimal("156.22"),
         )
         payload = self.http.request.call_args.kwargs["json"]
         self.assertEqual(payload["products"], [{
-            "id": "FD-00-0001", "title": "საცდელი ავტონაწილი", "amount": 2, "price": 311, "type": "0",
+            "id": "FD-00-0001", "title": "საცდელი ავტონაწილი", "amount": 2, "price": 7811, "type": "0",
         }])
-        expected = hashlib.md5("FD-00-0001საცდელი ავტონაწილი23110secret!@#".encode()).hexdigest()
+        expected = hashlib.md5("FD-00-0001საცდელი ავტონაწილი278110secret!@#".encode()).hexdigest()
         self.assertEqual(payload["check"], expected)
 
     def test_invalid_amounts_and_mismatched_totals_never_reach_bank(self):
@@ -76,20 +76,31 @@ class CredoPaymentsClientTests(SimpleTestCase):
                 self.create(total_amount=amount)
         self.http.request.assert_not_called()
 
+    def test_minimum_boundary_including_delivery_is_checked_before_http(self):
+        for total, delivery in (("149.99", "9.00"), ("149.99", "0.00"), ("0.01", "0.00")):
+            with self.subTest(total=total, delivery=delivery), self.assertRaises(CredoValidationError) as error:
+                self.create(products=[CredoProduct("part", "Part", 1, Decimal(total)-Decimal(delivery))],
+                            total_amount=Decimal(total), delivery_amount=Decimal(delivery))
+            self.assertEqual(error.exception.code, "credo_minimum_amount")
+        self.http.request.assert_not_called()
+        self.create(products=[CredoProduct("part", "Part", 1, Decimal("141.00"))],
+                    total_amount=Decimal("150.00"), delivery_amount=Decimal("9.00"))
+        self.http.request.assert_called_once()
+
     def test_delivery_is_in_the_same_financed_total_without_changing_product_prices(self):
-        products = [CredoProduct("FD-00-0001", "საცდელი ავტონაწილი", 2, Decimal("30.00"))]
-        self.create(products=products, delivery_amount=Decimal("9.00"), total_amount=Decimal("69.00"))
+        products = [CredoProduct("FD-00-0001", "საცდელი ავტონაწილი", 2, Decimal("75.00"))]
+        self.create(products=products, delivery_amount=Decimal("9.00"), total_amount=Decimal("159.00"))
         payload = self.http.request.call_args.kwargs["json"]
         self.assertEqual(payload["products"], [
-            {"id": "FD-00-0001", "title": "საცდელი ავტონაწილი", "amount": 2, "price": 3000, "type": "0"},
+            {"id": "FD-00-0001", "title": "საცდელი ავტონაწილი", "amount": 2, "price": 7500, "type": "0"},
             {"id": DELIVERY_PRODUCT_ID, "title": "მიწოდება", "amount": 1, "price": 900, "type": "0"},
         ])
-        self.assertEqual(sum(row["amount"] * row["price"] for row in payload["products"]), 6900)
+        self.assertEqual(sum(row["amount"] * row["price"] for row in payload["products"]), 15900)
         expected = hashlib.md5(
-            ("FD-00-0001საცდელი ავტონაწილი230000" + DELIVERY_PRODUCT_ID + "მიწოდება19000secret!@#").encode()
+            ("FD-00-0001საცდელი ავტონაწილი275000" + DELIVERY_PRODUCT_ID + "მიწოდება19000secret!@#").encode()
         ).hexdigest()
         self.assertEqual(payload["check"], expected)
-        self.assertEqual(products[0].unit_price, Decimal("30.00"))
+        self.assertEqual(products[0].unit_price, Decimal("75.00"))
 
     def test_zero_delivery_omits_line_and_preserves_official_example(self):
         self.create(delivery_amount=Decimal("0.00"))

@@ -1,5 +1,27 @@
 # Project Instructions
 
+## Credo Minimum Financed Total Prepared - 2026-12-01
+
+- Owner confirmed both Credo installment/Dayavi require final total >=150 GEL,
+  including delivery. Shared server policy guards authoritative frozen checkout
+  totals in both atomic preparations; below-minimum requests roll back attempts
+  and stock holds before any bank request. Bank client also rejects <150 before
+  HTTP, including old never-submitted preparations. Existing submitted/signed
+  application readback/order/settlement paths are not retroactively restricted.
+- Availability adds minimum_amount="150.00". Paired frontend uses integer tetri,
+  quoted final totals and conservative150 fallback. Both choices remain visible
+  with compact disabled minimum copy; one shortfall hint. A fresh valid quote
+  below150 resets selected financing to default card with explanation; temporary
+  quote reloads preserve selection. Submit guards both checkout paths as well.
+- Existing font sizes/layout/CSS remain; new hint uses text-xs/18px and existing
+  checkout-copy mobile12px/18px rule. Native disabled radios/theme tokens retained.
+ 178 backend and71 frontend checks pass, scoped ESLint/strict app vue-tsc pass.
+  Tests cover149.99/150/above, shipping inclusion, forged totals, both offers,
+  sources and guest/account owners, rollback/retry, actual Vue SSR and watchers.
+- No browser/server/full build, working/production DB/ENV, provider HTTP, migration,
+  push/deploy. Deploy BOTH repos, preferably backend first; no new ENV/job/schema.
+  Existing unrelated supplier/admin work preserved.
+
 ## Product Admin Save After Supplier Sync Fixed - 2026-12-01
 
 - Owner reported `catalog_unique_generic_product_fitment` when saving the stock

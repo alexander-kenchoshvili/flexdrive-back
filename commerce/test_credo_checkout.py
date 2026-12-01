@@ -44,7 +44,7 @@ class CredoCheckoutFixture(TestCase):
         category = Category.objects.create(name="Credo parts", slug="credo-parts")
         cls.product = Product.objects.create(
             category=category, name="საცდელი ავტონაწილი", slug="credo-test-part", sku="CP-1",
-            internal_sku="FD-10-0001", price=Decimal("60.00"), supplier_price=Decimal("40.00"),
+            internal_sku="FD-10-0001", price=Decimal("150.00"), supplier_price=Decimal("40.00"),
             stock_qty=10, status=ProductStatus.PUBLISHED,
         )
 
@@ -63,7 +63,7 @@ class CredoCheckoutFixture(TestCase):
         # This boundary supplies an already validated local delivery quote.
         patch("commerce.checkout_snapshots.resolve_checkout_delivery", return_value=self.quote).start()
         self.cart = Cart.objects.create(guest_token=uuid.uuid4())
-        self.item = CartItem.objects.create(cart=self.cart, product=self.product, quantity=1, unit_price_snapshot=Decimal("60.00"))
+        self.item = CartItem.objects.create(cart=self.cart, product=self.product, quantity=1, unit_price_snapshot=Decimal("150.00"))
         self.data = {
             "buyer_type": "individual", "first_name": "Test", "last_name": "Buyer",
             "personal_number": "00000000001", "phone": "555000001", "email": "buyer@example.test",
@@ -129,7 +129,7 @@ class CredoCheckoutTests(CredoCheckoutFixture):
         self.assertEqual(first.application.pk, second.application.pk)
         self.assertEqual(CredoApplication.objects.count(), 1)
         self.assertEqual(StockReservation.objects.count(), 1)
-        self.assertEqual(first.application.requested_amount, Decimal("69.00"))
+        self.assertEqual(first.application.requested_amount, Decimal("159.00"))
         self.assertIsNone(first.application.checkout_snapshot["provider_order_expires_at"])
         self.assertEqual(get_reserved_stock_quantities(product_ids=[self.product.pk]), {self.product.pk: 1})
         self.assertFalse(Order.objects.exists())
@@ -175,7 +175,7 @@ class CredoCheckoutTests(CredoCheckoutFixture):
 
     def test_pending_bog_attempt_blocks_credo_preparation(self):
         reservation = create_stock_reservation_from_cart(cart=self.cart, guest_token=self.cart.guest_token)
-        PaymentTransaction.objects.create(reservation=reservation, provider="bog", action="sale", status="pending", amount=Decimal("69.00"))
+        PaymentTransaction.objects.create(reservation=reservation, provider="bog", action="sale", status="pending", amount=Decimal("159.00"))
         with self.assertRaises(CheckoutPaymentInProgress):
             self.prepare()
         self.assertFalse(CredoApplication.objects.exists())
@@ -196,7 +196,7 @@ class CredoCheckoutTests(CredoCheckoutFixture):
         self.assertEqual(first.order_id, second.order_id)
         self.assertEqual(Order.objects.count(), 1)
         self.assertEqual(OrderItemInventory.objects.count(), 1)
-        self.assertEqual(first.order.total, Decimal("69.00"))
+        self.assertEqual(first.order.total, Decimal("159.00"))
         self.assertEqual(first.order.payment_method, OrderPaymentMethod.CREDO)
         self.assertEqual(first.order.payment_status, "pending")
         self.assertTrue(can_transition_order_status(first.order, "processing"))
@@ -257,7 +257,7 @@ class CredoCheckoutTests(CredoCheckoutFixture):
         application = self.prepare().application
         StockReservation.objects.filter(pk=application.reservation_id).update(expires_at=timezone.now()-timedelta(seconds=1), status="expired")
         other = Cart.objects.create(guest_token=uuid.uuid4())
-        CartItem.objects.create(cart=other, product=self.product, quantity=1, unit_price_snapshot=Decimal("60.00"))
+        CartItem.objects.create(cart=other, product=self.product, quantity=1, unit_price_snapshot=Decimal("150.00"))
         create_stock_reservation_from_cart(cart=other, guest_token=other.guest_token)
         result = apply_credo_observation(application.pk, 12)
         self.assertTrue(result.needs_review)
@@ -270,9 +270,9 @@ class CredoCheckoutTests(CredoCheckoutFixture):
         Product.objects.filter(pk=self.product.pk).update(price=Decimal("80.00"), supplier_price=Decimal("50.00"))
         result = apply_credo_observation(application.pk, 12)
         item = result.order.items.get()
-        self.assertEqual(item.unit_price, Decimal("60.00"))
+        self.assertEqual(item.unit_price, Decimal("150.00"))
         self.assertEqual(item.purchase_unit_gross, Decimal("40.00"))
-        self.assertEqual(result.order.total, Decimal("69.00"))
+        self.assertEqual(result.order.total, Decimal("159.00"))
 
     def test_corrupt_snapshot_or_changed_reservation_cannot_create_order(self):
         application = self.prepare().application
@@ -298,11 +298,11 @@ class CredoCheckoutTests(CredoCheckoutFixture):
         self.assertEqual(self.product.stock_qty, 10)
 
     def test_buy_now_consumption_and_replay_are_idempotent(self):
-        session = BuyNowSession.objects.create(guest_token=uuid.uuid4(), product=self.product, quantity=2, unit_price_snapshot=Decimal("60.00"))
+        session = BuyNowSession.objects.create(guest_token=uuid.uuid4(), product=self.product, quantity=2, unit_price_snapshot=Decimal("150.00"))
         options = dict(session=session, user=None, validated_data=self.data, terms_acceptance=self.terms,
                        idempotency_key=self.key, requested_offer="installment", merchant_id="999999999999", reservation_ttl_seconds=1200)
         application = prepare_buy_now_credo_application(**options).application
-        self.assertEqual(application.requested_amount, Decimal("129.00"))
+        self.assertEqual(application.requested_amount, Decimal("309.00"))
         result = apply_credo_observation(application.pk, 12)
         self.assertFalse(BuyNowSession.objects.filter(pk=session.pk).exists())
         replay = prepare_buy_now_credo_application(**options)
@@ -321,7 +321,7 @@ class CredoCheckoutTests(CredoCheckoutFixture):
 
     def test_deleted_account_cannot_be_reconstructed_from_later_bank_success(self):
         cart = Cart.objects.create(user=self.user)
-        CartItem.objects.create(cart=cart, product=self.product, quantity=1, unit_price_snapshot=Decimal("60.00"))
+        CartItem.objects.create(cart=cart, product=self.product, quantity=1, unit_price_snapshot=Decimal("150.00"))
         application = self.prepare(cart=cart, user=self.user).application
         delete_user_account(self.user)
         application.refresh_from_db()
@@ -344,14 +344,14 @@ class CredoCheckoutTests(CredoCheckoutFixture):
     def test_another_guest_context_is_not_mistaken_for_the_same_checkout(self):
         first = self.prepare().application
         cart = Cart.objects.create(guest_token=uuid.uuid4())
-        CartItem.objects.create(cart=cart, product=self.product, quantity=1, unit_price_snapshot=Decimal("60.00"))
+        CartItem.objects.create(cart=cart, product=self.product, quantity=1, unit_price_snapshot=Decimal("150.00"))
         second = self.prepare(cart=cart, idempotency_key=uuid.uuid4()).application
         self.assertNotEqual(first.reservation.guest_token, second.reservation.guest_token)
         self.assertEqual(CredoApplication.objects.count(), 2)
 
     def test_a_new_purchase_after_order_creation_is_not_blocked_by_funding_wait(self):
         apply_credo_observation(self.prepare().application.pk, 12)
-        CartItem.objects.create(cart=self.cart, product=self.product, quantity=1, unit_price_snapshot=Decimal("60.00"))
+        CartItem.objects.create(cart=self.cart, product=self.product, quantity=1, unit_price_snapshot=Decimal("150.00"))
         next_purchase = self.prepare(idempotency_key=uuid.uuid4())
         self.assertTrue(next_purchase.created)
         self.assertEqual(CredoApplication.objects.count(), 2)
@@ -400,7 +400,7 @@ class CredoCheckoutTests(CredoCheckoutFixture):
 
     def test_account_erasure_failure_rolls_back_the_new_snapshot_erasure_too(self):
         cart = Cart.objects.create(user=self.user)
-        CartItem.objects.create(cart=cart, product=self.product, quantity=1, unit_price_snapshot=Decimal("60.00"))
+        CartItem.objects.create(cart=cart, product=self.product, quantity=1, unit_price_snapshot=Decimal("150.00"))
         application = self.prepare(cart=cart, user=self.user).application
         original = copy.deepcopy(application.checkout_snapshot)
         with patch.object(type(self.user), "delete", side_effect=RuntimeError("delete failed")):

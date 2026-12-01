@@ -1254,3 +1254,29 @@ pass. No real bank call/new loan/working DB/provider event/push/deploy performed
 Deploy BOTH repos and reload the page. Exact policy and limitations are in
 [PAYMENT_RECONCILIATION.md](PAYMENT_RECONCILIATION.md). Bank link TTL/safe restart
 remains owner question;30min is not invented as proof of bank cancellation.
+## Minimum financed total — 2026-12-01
+
+Both `installment` and `dayavi` require **at least 150 GEL**, including the
+validated delivery price. Exactly 150 is eligible. The merchant's 3% fee is
+absorbed by the business and does not change this total or add a customer fee.
+
+`commerce/credo_policy.py` is the shared backend source. Checkout checks the
+authoritative snapshot inside its existing transaction, before saving an
+application or calling the bank. A rejection returns400/`credo_minimum_amount`
+and rolls back the checkout attempt/reservation. The bank client independently
+rejects an under-minimum create before HTTP. Already-submitted/signed application
+status recovery and accounting are unchanged.
+
+Availability publishes `minimum_amount`; both checkout pages compare integer
+tetri and include the current validated delivery quote. Until that quote is ready,
+financing choices cannot start. Under 150, the choices show
+“ხელმისაწვდომია 150 ₾-დან” and one compact remaining-amount hint. A selected
+financing method is reset to card only when a new ready quote proves ineligibility;
+temporary quote refreshes alone do not reset it. Customer copy explains the reset.
+Existing mobile 12px/18px helper typography and payment-card layout are retained.
+
+Validation: 178 backend checks with network blocked and an isolated memory DB;
+71 frontend tests including actual submit, SSR and reactive reset cases;
+scoped ESLint and strict app vue-tsc. Browser visual inspection was not run under
+the project's no-unsolicited-browser rule. Deploy backend then frontend; no
+migration, ENV or scheduler change is needed.

@@ -20,6 +20,7 @@ from .credo_access import (
     has_credo_access_cookie as _has_access_cookie,
 )
 from .credo_status import describe_credo_status
+from .credo_policy import CREDO_MINIMUM_AMOUNT
 from .credo_guards import unresolved_credo_applications
 from .credo_payments import CredoPaymentError, is_allowed_credo_redirect
 from .credo_submission import configured_credo_client, credo_start_configuration, find_credo_replay, submit_credo_application
@@ -111,6 +112,7 @@ class CredoAvailabilityAPIView(CredoReadOnlyAPIView):
         return Response({
             "enabled": enabled, "provider": "credo", "currency": "GEL",
             "offers": ["installment", "dayavi"], "redirect_checkout": True,
+            "minimum_amount": format(CREDO_MINIMUM_AMOUNT, ".2f"),
         })
 
 

@@ -29,7 +29,7 @@ class CredoStatusAPITests(CredoCheckoutFixture):
         self.client.cookies[CART_TOKEN_COOKIE_NAME] = str(self.cart.guest_token)
         response = self.client.get(self.url(application))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["amount"], "69.00")
+        self.assertEqual(response.data["amount"], "159.00")
         self.assertFalse(response.data["ready_to_ship"])
 
     def test_logged_in_account_can_read_only_its_own_application(self):

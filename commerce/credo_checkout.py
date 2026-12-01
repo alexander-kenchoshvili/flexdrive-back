@@ -22,6 +22,7 @@ from catalog.models import Product
 from .accounting_snapshots import purchase_snapshot_fields
 from .checkout_snapshots import build_checkout_snapshot, is_checkout_snapshot_intact, snapshot_hash
 from .credo_status import CredoStatus, evaluate_credo_observation, parse_credo_status
+from .credo_policy import CREDO_MINIMUM_AMOUNT
 from .delivery_quotes import delivery_order_fields
 from .inventory import consume_order_inventory
 from .models import (
@@ -193,6 +194,14 @@ def _create_application(
         provider_expires_at=None, marketing_consent=marketing_consent and not is_test,
         marketing_context={} if is_test else marketing_context,
     )
+    total = Decimal(snapshot["totals"]["total"])
+    if total < CREDO_MINIMUM_AMOUNT:
+        # The server's validated product prices + delivery quote are authoritative.
+        # Both preparation callers are atomic: no attempt/stock hold survives.
+        raise ValidationError({
+            "code": "credo_minimum_amount",
+            "detail": "განვადება და დაყავი ხელმისაწვდომია 150 ₾-დან, მიწოდების ჩათვლით.",
+        })
     snapshot.pop("integrity_hash")
     snapshot["financing"] = {
         "provider": "credo", "merchant_id": merchant_id, "requested_offer": requested_offer, "is_test": is_test,
@@ -202,7 +211,7 @@ def _create_application(
     application = CredoApplication(
         checkout_attempt=attempt, reservation=reservation, merchant_id=merchant_id,
         order_code="FD" + attempt.key.hex, requested_offer=requested_offer,
-        requested_amount=Decimal(snapshot["totals"]["total"]), currency="GEL",
+        requested_amount=total, currency="GEL",
         checkout_snapshot=snapshot, snapshot_digest=snapshot["integrity_hash"], is_test=is_test,
     )
     application.full_clean()

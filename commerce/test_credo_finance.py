@@ -35,7 +35,7 @@ class CredoFinanceTests(CredoCheckoutFixture):
         self.application = self.prepare().application
         today = timezone.localdate(timezone=TBILISI)
         self.period = ReportPeriod(today-timedelta(days=1), today+timedelta(days=1))
-        self.statement_data = dict(application_id=self.application.pk, fee_amount="2.07", net_amount="66.93",
+        self.statement_data = dict(application_id=self.application.pk, fee_amount="4.77", net_amount="154.23",
             received_on=today, statement_reference="statement-line-test", actor=self.user, confirmed=True)
 
     def complete(self):
@@ -48,13 +48,13 @@ class CredoFinanceTests(CredoCheckoutFixture):
 
     def test_customer_total_and_bank_basket_unchanged_for_both_offers(self):
         amounts = expected_credo_amounts(self.application)
-        self.assertEqual(amounts, {"gross": Decimal("69.00"), "fee": Decimal("2.07"), "net": Decimal("66.93")})
+        self.assertEqual(amounts, {"gross": Decimal("159.00"), "fee": Decimal("4.77"), "net": Decimal("154.23")})
         financing = self.application.checkout_snapshot["financing"]
         self.assertEqual(financing["fee_payer"], "merchant")
         self.assertEqual(financing["customer_surcharge"], "0.00")
         self.complete()
-        self.assertEqual(self.application.order.total, Decimal("69.00"))
-        self.assertEqual(self.application.order.subtotal, Decimal("60.00"))
+        self.assertEqual(self.application.order.total, Decimal("159.00"))
+        self.assertEqual(self.application.order.subtotal, Decimal("150.00"))
         self.assertEqual(self.application.order.delivery_price, Decimal("9.00"))
 
     def test_completed_status_is_not_cash_receipt_or_paid_order(self):
@@ -75,7 +75,7 @@ class CredoFinanceTests(CredoCheckoutFixture):
         first, repeated = self.settle(), self.settle()
         self.assertEqual(first.pk, repeated.pk)
         self.assertEqual(PaymentTransaction.objects.count(), 1)
-        self.assertEqual(first.payment.amount, Decimal("69.00"))
+        self.assertEqual(first.payment.amount, Decimal("159.00"))
         self.assertEqual(first.fee_amount+first.net_amount, first.gross_amount)
         self.application.order.refresh_from_db()
         self.assertEqual(self.application.order.payment_status, "paid")
@@ -87,20 +87,20 @@ class CredoFinanceTests(CredoCheckoutFixture):
         self.complete(); self.settle()
         report = build_cash_report(self.period)
         totals = report["currencies"]["GEL"]
-        self.assertEqual(totals["received"], Decimal("66.93"))
-        self.assertEqual(totals["gross_received"], Decimal("69.00"))
-        self.assertEqual(totals["merchant_fee"], Decimal("2.07"))
+        self.assertEqual(totals["received"], Decimal("154.23"))
+        self.assertEqual(totals["gross_received"], Decimal("159.00"))
+        self.assertEqual(totals["merchant_fee"], Decimal("4.77"))
         self.assertEqual(report["events"][0]["date_precision"], "date")
 
     def test_ledger_subtracts_fee_once_without_changing_product_revenue_or_purchase_cost(self):
         self.complete(); self.settle()
         report = build_ledger(self.period, "paid")
         row = report["rows"][0]
-        self.assertEqual(row[8], Decimal("60.00"))
+        self.assertEqual(row[8], Decimal("150.00"))
         self.assertEqual(row[7], Decimal("40.00"))
-        self.assertEqual(row[14], Decimal("69.00"))
-        self.assertEqual(row[23:25], [Decimal("2.07"), Decimal("66.93")])
-        self.assertEqual(row[25], row[10]-Decimal("2.07"))
+        self.assertEqual(row[14], Decimal("159.00"))
+        self.assertEqual(row[23:25], [Decimal("4.77"), Decimal("154.23")])
+        self.assertEqual(row[25], row[10]-Decimal("4.77"))
         self.assertEqual(report["totals"][23:25], row[23:25])
         filtered = build_ledger(self.period, "paid", sku="FD-10")
         self.assertIsNone(filtered["rows"][0][23])
@@ -126,9 +126,9 @@ class CredoFinanceTests(CredoCheckoutFixture):
 
     def test_actual_fee_can_differ_from_forecast_but_still_reconcile_to_full_total(self):
         self.complete()
-        settlement = self.settle(fee_amount="2.06", net_amount="66.94")
-        self.assertEqual(settlement.fee_amount, Decimal("2.06"))
-        self.assertEqual(expected_credo_amounts(self.application)["fee"], Decimal("2.07"))
+        settlement = self.settle(fee_amount="4.76", net_amount="154.24")
+        self.assertEqual(settlement.fee_amount, Decimal("4.76"))
+        self.assertEqual(expected_credo_amounts(self.application)["fee"], Decimal("4.77"))
 
     def test_confirmed_allocations_are_immutable_and_protected_from_bulk_edits(self):
         self.complete(); settlement = self.settle()
@@ -155,7 +155,7 @@ class CredoFinanceTests(CredoCheckoutFixture):
             apply_credo_observation(application.pk, 5)
         self.assertEqual(len(callbacks), 1)
         self.purchase_event.assert_called_once()
-        self.assertEqual(self.purchase_event.call_args.kwargs["order"].total, Decimal("69.00"))
+        self.assertEqual(self.purchase_event.call_args.kwargs["order"].total, Decimal("159.00"))
         with self.captureOnCommitCallbacks(execute=True) as repeated:
             apply_credo_observation(application.pk, 5)
         self.assertEqual(repeated, [])
@@ -171,8 +171,8 @@ class CredoFinanceTests(CredoCheckoutFixture):
             index = next(i+1 for i, sheet in enumerate(sheets) if sheet.attrib["name"] == "კრედოს დაფინანსება")
             sheet = ET.fromstring(archive.read(f"xl/worksheets/sheet{index}.xml"))
             values = {cell.attrib["r"]: cell.find("s:v", ns) for cell in sheet.findall(".//s:c", ns)}
-            self.assertEqual(values["D8"].text, "69.00")
-            self.assertEqual(values["E8"].text, "2.07")
+            self.assertEqual(values["D8"].text, "159.00")
+            self.assertEqual(values["E8"].text, "4.77")
             self.assertIsNone(values.get("H8"))
 
     def test_admin_statement_get_is_read_only_and_post_requires_permission_and_confirmation(self):
@@ -208,7 +208,7 @@ class CredoFinanceTests(CredoCheckoutFixture):
         receipt = get_or_create_order_receipt(self.application.order)
         authorize_receipt_request(request, receipt)
         self.assertEqual(receipt.document_snapshot["payment"]["method"], "credo")
-        self.assertEqual(receipt.document_snapshot["payment"]["amount"], "69.00")
+        self.assertEqual(receipt.document_snapshot["payment"]["amount"], "159.00")
         request.COOKIES[name] = str(self.application.public_token)
         with self.assertRaises(ReceiptAccessError): authorize_receipt_request(request, receipt)
 
@@ -218,6 +218,6 @@ class CredoFinanceTests(CredoCheckoutFixture):
         self.client.force_login(self.user)
         response = self.client.get(reverse("accounting-report"), {"start": self.period.start.isoformat(), "end": self.period.end.isoformat()})
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "66.93")
+        self.assertContains(response, "154.23")
         self.assertContains(response, "მოსალოდნელი")
         self.assertFalse(PaymentTransaction.objects.exists())
