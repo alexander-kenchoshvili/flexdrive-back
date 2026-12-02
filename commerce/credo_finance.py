@@ -123,16 +123,18 @@ def confirm_credo_statement(*, application_id, fee_amount, net_amount, received_
 def credo_financing_report(period, search=""):
     lower, upper = period.bounds
     qs = CredoApplication.objects.filter(created_at__gte=lower, created_at__lt=upper, is_test=False,
-        order__isnull=False).select_related("order", "statement_settlement").order_by("created_at", "pk")
+        order__isnull=False).select_related("order", "statement_settlement").prefetch_related("order__items").order_by("created_at", "pk")
     if search:
         qs = qs.filter(Q(order__items__internal_sku__icontains=search) | Q(order__items__product_name__icontains=search)
                        | Q(order__items__sku__icontains=search)).distinct()
     from .accounting_reports import _bounded, MAX_REPORT_ROWS
+    from .accounting_buyers import order_waybill_details
     rows = []
     for app in _bounded(qs, MAX_REPORT_ROWS):
         expected = expected_credo_amounts(app)
         settlement = getattr(app, "statement_settlement", None)
         rows.append({"created_at": app.created_at, "order_number": app.order.order_number,
+            "order_details": order_waybill_details(app.order),
             "order_code": app.order_code, "offer": app.get_requested_offer_display(),
             "gross": expected["gross"], "expected_fee": expected["fee"], "expected_net": expected["net"],
             "bank_completed": app.bank_status == 5, "needs_review": app.needs_review,

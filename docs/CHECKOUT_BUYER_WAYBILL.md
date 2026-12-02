@@ -1,5 +1,48 @@
 # Checkout buyer details for transport waybills
 
+## Credo orders before cash confirmation — 2026-12-02
+
+Owner requested complete waybill preparation data for the existing accountant's
+Credo section even before statement-confirmed cash. Previously this section only
+showed financing amounts; the buyer sheet was sourced from cash events, so such
+orders lacked visible buyer/product details despite having an accepted order.
+
+The existing real, order-linked Credo report now includes saved order buyer data
+and every saved order item (name, historical display SKU, quantity, unit price,
+line total), plus order subtotal, delivery and full total. Items are prefetched;
+current catalog prices/names and account profiles are not substituted. Individual
+buyers show personal number; companies show company name/code and contact names.
+Missing historical data stays unknown. The HTML uses existing responsive order
+cards with buyer fields and product tables, keeping unconfirmed/confirmed cash
+and review state explicit. First20 orders are shown as before, all exported.
+
+XLSX keeps the existing financial sheets/calculations and adds **კრედოს შეკვეთები**:
+one row per product with buyer details, and order totals only on the first product.
+Its IDs/phone/address stay literal text; quantity/amounts remain numeric. The
+**მყიდველები** sheet also includes financing orders, deduplicated by unique order
+number when an order appears in both cash and financing. Each sheet's header count
+reflects its own records, not a potentially zero count of received-cash orders.
+SKU search selects matching orders; their full contents are shown/exported for
+waybill preparation, explicitly labeled. Existing cash-report SKU semantics stay.
+
+This exposes existing data to the existing read/export accountant role only.
+It does not create/issue a waybill, create an order, confirm funding/receipt or
+add expected financing to received cash. Credo applications without orders and
+test applications remain excluded. Existing period/permission/no-store guards,
+settlement requirements and financial calculations are unchanged. No public API,
+frontend application, schema, bank/courier request or production data change.
+
+82 focused Credo finance/accountant HTML/XLSX/access/Wingo regressions pass in
+isolated in-memory SQLite with external Requests HTTP blocked. New checks cover
+actual trusted signature before status5/cash, both checkout sources/offers,
+historical values, individual/company identity, complete multi-item SKU search,
+numeric Excel amounts/text leading-zero IDs, escaping, read-only GET and buyer
+deduplication after settlement. One old marketing test now asserts its one-time
+event rather than assuming there can be only one unrelated post-commit callback.
+Migration drift and whitespace pass. Existing CKEditor/staticfiles warnings.
+No browser/dev server/full-suite/live PostgreSQL claim. Backend deployment only;
+no new migration/ENV/job or frontend deployment. No push/deploy by agent.
+
 Prepared 2026-11-20. Both migrations have now been applied to the verified local
 workspace SQLite database. At the user's explicit request, both were also applied
 to the supplied production PostgreSQL database in one transaction with bounded

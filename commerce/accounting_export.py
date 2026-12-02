@@ -191,6 +191,7 @@ def export_response(report):
     introductions = {"უკუმიტანის ხარჯი": cost_introduction}
     financing = report.get("credo_financing")
     if financing and financing["rows"]:
+        financing_period = f"პერიოდი: {period.start:%d.%m.%Y} — {period.end:%d.%m.%Y} | კრედოს {len(financing['rows'])} შეკვეთა"
         financing_rows = [[r["created_at"].astimezone(TBILISI).strftime("%d.%m.%Y"), r["order_number"], r["offer"],
             r["gross"], r["expected_fee"], r["expected_net"], "კი" if r["bank_completed"] else "არა",
             r["actual_fee"], r["actual_net"], r["received_on"].isoformat() if r["received_on"] else None,
@@ -198,16 +199,36 @@ def export_response(report):
         sheets.append(("კრედოს დაფინანსება", ["შექმნა", "შეკვეთა", "საწყისი შეთავაზება", "სრული დაფინანსება ₾",
             "მოსალოდნელი 3% ₾", "მოსალოდნელი ჩარიცხვა ₾", "ბანკში დასრულებული", "ამონაწერის საკომისიო ₾",
             "ამონაწერის ჩარიცხვა ₾", "ამონაწერის თარიღი", "გადასამოწმებელი"], financing_rows))
-        introductions["კრედოს დაფინანსება"] = ["FlexDrive — კრედოს დაფინანსება", introduction[1],
+        introductions["კრედოს დაფინანსება"] = ["FlexDrive — კრედოს დაფინანსება", financing_period,
             "განაცხადის შექმნის თარიღით, მიმდინარე მდგომარეობა; მთავარ ფულადი მოძრაობის ჯამს არ ემატება.",
             "3% ბიზნესის ხარჯია, მომხმარებლის დამატება 0. მოსალოდნელი თანხა ამონაწერით დადასტურებულ ჩარიცხვას არ ნიშნავს.",
             "ფაქტობრივი უცნობი თანხა ცარიელია. საკომისიოს დღგ/საგადასახადო მოპყრობა აქ არ განისაზღვრება."]
-    buyers = report.get("buyers", [])
+        detail_rows = []
+        for row in financing["rows"]:
+            details = row["order_details"]
+            buyer_values = [details["buyer"][key] or None for key, _, _ in BUYER_COLUMNS]
+            for index, item in enumerate(details["items"]):
+                detail_rows.append([*buyer_values, item["name"], item["sku"], item["quantity"],
+                    item["unit_price"], item["line_total"],
+                    *([details["subtotal"], details["delivery_price"], details["total"]] if index == 0 else [None] * 3)])
+        sheets.append(("კრედოს შეკვეთები", [label for _, label, _ in BUYER_COLUMNS] + [
+            "პროდუქტი", "SKU", "რაოდენობა", "ერთეულის ფასი ₾", "პროდუქტის ჯამი ₾",
+            "შეკვეთის პროდუქტების ჯამი ₾", "მიწოდების თანხა ₾", "შეკვეთის სრული თანხა ₾"], detail_rows))
+        introductions["კრედოს შეკვეთები"] = ["FlexDrive — კრედოს შეკვეთები ზედნადებისთვის", financing_period,
+            "განაცხადის შექმნის პერიოდით; შეკვეთაზე შენახული მყიდველი და ყველა პროდუქტი, ჩარიცხვის დადასტურებამდეც.",
+            "შეკვეთის თანხები პირველ პროდუქტზე ერთხელაა; მიღებული ფულის ჯამს არ ემატება.",
+            "ძიება არჩევს შეკვეთებს; ამ ფურცელზე მათი სრული შემადგენლობაა. ცარიელი მონაცემი უცნობია ან არ ეხება მყიდველს."]
+    buyers_by_order = {buyer["order_number"]: buyer for buyer in report.get("buyers", [])}
+    for row in financing["rows"] if financing else []:
+        buyer = row["order_details"]["buyer"]
+        buyers_by_order.setdefault(buyer["order_number"], buyer)
+    buyers = list(buyers_by_order.values())
     sheets.append(("მყიდველები", [label for _, label, _ in BUYER_COLUMNS],
                    [[buyer[key] or None for key, _, _ in BUYER_COLUMNS] for buyer in buyers]))
-    introductions["მყიდველები"] = ["FlexDrive — მყიდველის მონაცემები", introduction[1], introduction[2],
+    introductions["მყიდველები"] = ["FlexDrive — მყიდველის მონაცემები",
+        f"პერიოდი: {period.start:%d.%m.%Y} — {period.end:%d.%m.%Y} | {len(buyers)} შეკვეთის მყიდველი", introduction[2],
         "შეკვეთაზე შენახული მონაცემები ზედნადების მოსამზადებლად; თითო შეკვეთაზე ერთი ჩანაწერია.",
-        "ცარიელი ველი ნიშნავს, რომ მონაცემი არ არის შენახული ან ამ ტიპის მყიდველს არ ეხება."]
+        "მოიცავს კრედოს შეკვეთებსაც ჩარიცხვის დადასტურებამდე. ცარიელი ველი უცნობია ან მყიდველს არ ეხება."]
     bookings = report.get("courier_bookings")
     if bookings is not None and bookings["rows"]:
         booking_rows = [[row["date"], row["order_number"], row["stage_label"], Decimal(row["customer_delivery"]),
@@ -221,7 +242,7 @@ def export_response(report):
             "გაუქმებული გზავნილები ჯამში არ შედის; შესაძლო საკურიერო ხარჯი ცალკე შესაჯერებელია.",
             "უცნობი ფასი ცარიელია და სრულ ჯამს უცნობს ტოვებს."]
     response = HttpResponse(workbook_bytes(sheets, introduction=introduction, bands=bands,
-                            introductions=introductions, detail_sheets={"მყიდველები", "კრედოს დაფინანსება"}),
+                            introductions=introductions, detail_sheets={"მყიდველები", "კრედოს დაფინანსება", "კრედოს შეკვეთები"}),
                             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     response["Content-Disposition"] = f'attachment; filename="FlexDrive-{report["status"]}-{period.start}-{period.end}.xlsx"'
     return response

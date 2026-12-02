@@ -1,5 +1,29 @@
 # Project Instructions
 
+## Accountant Credo Waybill Details Prepared - 2026-12-02
+
+- Owner needs buyer and product details before Credo statement-confirmed cash.
+  Existing real/order-linked financing rows now carry saved order buyer names,
+  type-appropriate IDs, address/phone and all saved product names/display SKUs,
+  quantities/unit prices/line totals plus delivery/order totals. No live catalog
+  or profile substitution. HTML uses existing responsive order cards; cash status
+  and needs-review remain explicit. No order-less/test application inclusion.
+- XLSX adds კრედოს შეკვეთები with numeric items/amounts, text IDs/phone/address,
+  order totals once. მყიდველები also includes financing orders, deduplicated when
+  in the main cash ledger too; sheet metadata uses own count. SKU search selects
+  orders but waybill details retain full contents, explicitly labeled. Existing
+  main cash totals/filters/settlement/permissions/no-store remain unchanged.
+-82 focused finance/accountant HTML/export/access/Wingo checks pass in isolated
+  memory SQLite with Requests HTTP blocked, plus migration drift/whitespace.
+  Actual trusted signature (before bank5/cash), cart/BuyNow, both offers, historical
+  values, company/individual, multi-item/filter/numeric/text/XSS/read-only/dedup
+  covered. Old marketing test asserts once-only event, not count of all callbacks.
+  Existing CKEditor/staticfiles warnings only. No browser/live PG/full-suite claim.
+- BACKEND deploy only; no new migration/ENV/job/frontend change. No working/prod
+  DB write, provider request, actual purchase, push or deploy. This prepares data
+  for the accountant; it does not issue a waybill or confirm cash. Details in
+  docs/CHECKOUT_BUYER_WAYBILL.md. Specific screenshot order was not accessed.
+
 ## Checkout Report Unfinished Only - 2026-12-02
 
 - Owner explicitly overrides earlier recovered-success display: Started purchases

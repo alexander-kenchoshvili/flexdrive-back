@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO
 from unittest.mock import patch
+from uuid import uuid4
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 
@@ -17,9 +18,9 @@ from .accounting_calculations import calculate_product_line
 from .accounting_export import export_response
 from .accounting_ledger import build_ledger
 from .accounting_reports import ReportPeriod, build_cash_report
-from .credo_checkout import apply_credo_observation
+from .credo_checkout import apply_credo_observation, prepare_buy_now_credo_application
 from .credo_finance import confirm_credo_statement, expected_credo_amounts, is_credo_purchase_eligible, TBILISI
-from .models import CredoApplication, CredoStatementSettlement, Order, PaymentTransaction
+from .models import BuyNowSession, CredoApplication, CredoStatementSettlement, Order, OrderItem, PaymentTransaction
 from .serializers import PublicOrderSummarySerializer
 from .test_credo_checkout import CredoCheckoutFixture
 
@@ -151,14 +152,15 @@ class CredoFinanceTests(CredoCheckoutFixture):
     def test_consented_purchase_is_queued_after_completion_once_with_original_gross_value(self):
         application = apply_credo_observation(self.application.pk, 12)
         Order.objects.filter(pk=application.order_id).update(marketing_consent=True)
-        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+        # Other post-commit bookkeeping (checkout support cleanup) is independent
+        # of the one-time marketing event under test.
+        with self.captureOnCommitCallbacks(execute=True):
             apply_credo_observation(application.pk, 5)
-        self.assertEqual(len(callbacks), 1)
         self.purchase_event.assert_called_once()
         self.assertEqual(self.purchase_event.call_args.kwargs["order"].total, Decimal("159.00"))
-        with self.captureOnCommitCallbacks(execute=True) as repeated:
+        with self.captureOnCommitCallbacks(execute=True):
             apply_credo_observation(application.pk, 5)
-        self.assertEqual(repeated, [])
+        self.purchase_event.assert_called_once()
 
     def test_excel_has_numeric_expected_and_actual_columns_without_inventing_unknown_zeroes(self):
         self.complete()
@@ -221,3 +223,104 @@ class CredoFinanceTests(CredoCheckoutFixture):
         self.assertContains(response, "154.23")
         self.assertContains(response, "მოსალოდნელი")
         self.assertFalse(PaymentTransaction.objects.exists())
+
+    def signed_waybill(self, source="cart"):
+        if source == "buy_now":
+            session = BuyNowSession.objects.create(guest_token=uuid4(), product=self.product,
+                                                   quantity=2, unit_price_snapshot="150.00")
+            self.application = prepare_buy_now_credo_application(session=session, user=None, validated_data=self.data,
+                terms_acceptance=self.terms, idempotency_key=uuid4(), requested_offer="installment",
+                merchant_id="999999999999", reservation_ttl_seconds=1200).application
+        self.application = apply_credo_observation(self.application.pk, 12)
+        Order.objects.filter(pk=self.application.order_id).update(first_name="ანა <მყიდველი>", last_name="ტესტი",
+            personal_number="00000000001", phone="555000001", city="თბილისი", address_line='=HYPERLINK("address")')
+        self.user.user_permissions.add(Permission.objects.get(codename="view_accounting_report", content_type__app_label="commerce"))
+        self.client.force_login(self.user)
+        return self.application.order
+
+    def waybill_get(self, **params):
+        return self.client.get(reverse("accounting-report"), {
+            "start": self.period.start.isoformat(), "end": self.period.end.isoformat(), **params})
+
+    def sheet(self, data, name):
+        ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+        with ZipFile(BytesIO(data)) as archive:
+            book = ET.fromstring(archive.read("xl/workbook.xml"))
+            sheet_id = next(sheet.get("sheetId") for sheet in book.findall("s:sheets/s:sheet", ns) if sheet.get("name") == name)
+            sheet = ET.fromstring(archive.read(f"xl/worksheets/sheet{sheet_id}.xml"))
+        return sheet, ns
+
+    def test_signed_cart_order_shows_waybill_before_bank_completion_or_cash_confirmation(self):
+        order = self.signed_waybill()
+        # Current catalog/account profile is not the source of historical data.
+        type(self.product).objects.filter(pk=self.product.pk).update(name="CHANGED-CATALOG-NAME", price="999.00")
+        before = list(Order.objects.values())
+        page = self.waybill_get()
+        self.assertEqual(page.status_code, 200)
+        for value in ("ანა &lt;მყიდველი&gt;", "ტესტი", "00000000001", "555000001", "თბილისი",
+                      "FD-10-0001", "საცდელი ავტონაწილი", "150.00", "159.00", "9.00", "ჩარიცხვა ჯერ დაუდასტურებელია"):
+            self.assertContains(page, value)
+        self.assertNotContains(page, "ანა <მყიდველი>")
+        self.assertNotContains(page, "CHANGED-CATALOG-NAME")
+        self.assertEqual(page.context["rows"], [])
+        self.assertEqual(page.context["totals"][14], "0.00")
+        details = page.context["credo_financing"]["rows"][0]["order_details"]
+        self.assertEqual(details["items"][0]["unit_price"], Decimal("150.00"))
+        self.assertEqual(details["total"], order.total)
+        self.assertEqual(before, list(Order.objects.values()))
+        self.assertFalse(PaymentTransaction.objects.exists())
+        self.assertFalse(CredoStatementSettlement.objects.exists())
+        self.assertIn("no-store", page["Cache-Control"])
+
+    def test_buy_now_waybill_exports_numeric_quantity_amounts_and_text_identity_before_settlement(self):
+        self.signed_waybill("buy_now")
+        response = self.waybill_get(export="xlsx")
+        self.assertEqual(response.status_code, 200)
+        sheet, ns = self.sheet(response.content, "კრედოს შეკვეთები")
+        self.assertIn("კრედოს 1 შეკვეთა", sheet.find('.//s:c[@r="A2"]/s:is/s:t', ns).text)
+        headers = [c.find("s:is/s:t", ns).text for c in sheet.findall('.//s:row[@r="7"]/s:c', ns)]
+        cells = sheet.findall('.//s:row[@r="8"]/s:c', ns)
+        text = lambda header: cells[headers.index(header)].find("s:is/s:t", ns).text
+        number = lambda header: cells[headers.index(header)].find("s:v", ns).text
+        self.assertEqual(text("ფიზიკური პირის პირადი ნომერი"), "00000000001")
+        self.assertEqual(text("მიწოდების მისამართი"), 'თბილისი, =HYPERLINK("address")')
+        self.assertEqual(text("SKU"), "FD-10-0001")
+        for header, value in (("რაოდენობა", "2"), ("ერთეულის ფასი ₾", "150.00"),
+                              ("პროდუქტის ჯამი ₾", "300.00"), ("მიწოდების თანხა ₾", "9.00"),
+                              ("შეკვეთის სრული თანხა ₾", "309.00")):
+            self.assertEqual(number(header), value)
+        self.assertFalse(sheet.findall(".//s:f", ns))
+        buyers, ns = self.sheet(response.content, "მყიდველები")
+        self.assertEqual(buyers.find('.//s:c[@r="G8"]/s:is/s:t', ns).text, "00000000001")
+        self.assertEqual(len(buyers.findall('.//s:row[@r="8"]', ns)), 1)
+        self.assertFalse(PaymentTransaction.objects.exists())
+
+    def test_search_keeps_full_order_contents_and_order_amounts_once_in_waybill_export(self):
+        order = self.signed_waybill()
+        OrderItem.objects.create(order=order, product_name="უფასო კომპლექტი", sku="SUP-FREE", internal_sku="FD-FREE",
+                                 quantity=3, unit_price=0, line_total=0)
+        page = self.waybill_get(sku="FD-FREE")
+        self.assertContains(page, "FD-10-0001")
+        self.assertContains(page, "FD-FREE")
+        details = page.context["credo_financing"]["rows"][0]["order_details"]
+        self.assertEqual(len(details["items"]), 2)
+        sheet, ns = self.sheet(self.waybill_get(sku="FD-FREE", export="xlsx").content, "კრედოს შეკვეთები")
+        totals = [node.text for node in sheet.findall('.//s:c[@r="Q8"]/s:v', ns)]
+        self.assertEqual(totals, ["159.00"])
+        self.assertIsNone(sheet.find('.//s:c[@r="Q9"]/s:v', ns))
+        self.assertEqual(len(sheet.findall('.//s:row', ns)), 9)
+
+    def test_company_details_replace_personal_id_and_settled_buyer_is_not_duplicated(self):
+        order = self.signed_waybill()
+        Order.objects.filter(pk=order.pk).update(buyer_type="legal_entity", company_name="სატესტო კომპანია",
+                                                company_identification_code="012345678")
+        self.complete(); self.settle()
+        page = self.waybill_get()
+        self.assertContains(page, "სატესტო კომპანია")
+        self.assertContains(page, "012345678")
+        self.assertNotContains(page, "00000000001")
+        self.assertEqual(page.context["totals"][14], "159.00")
+        buyers, ns = self.sheet(self.waybill_get(export="xlsx").content, "მყიდველები")
+        self.assertEqual(len(buyers.findall('.//s:row', ns)), 8)
+        self.assertEqual(buyers.find('.//s:c[@r="D8"]/s:is/s:t', ns).text, "012345678")
+        self.assertIsNone(buyers.find('.//s:c[@r="G8"]/s:is/s:t', ns))

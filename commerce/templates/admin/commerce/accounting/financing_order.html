@@ -1,0 +1,33 @@
+<article class="accounting-order" aria-label="კრედოს შეკვეთა {{ row.order_number }}">
+  <header class="accounting-order-heading">
+    <div><span class="accounting-order-kicker">კრედო · {{ row.offer }}</span><h3>{{ row.order_number }}</h3></div>
+    <div class="accounting-order-meta">
+      <span>{{ row.created_at|date:"d.m.Y H:i" }}</span><span>{{ row.order_details.buyer.buyer_type }}</span>
+      <strong class="accounting-order-status">{% if row.actual_net != None %}ჩარიცხვა დადასტურებულია{% else %}ჩარიცხვა ჯერ დაუდასტურებელია{% endif %}</strong>
+      {% if row.needs_review %}<strong>გადასამოწმებელია</strong>{% endif %}
+    </div>
+  </header>
+  <dl class="accounting-buyer" aria-label="მყიდველის მონაცემები ზედნადებისთვის">
+    {% for label,value in row.order_details.buyer_fields %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+  <div class="accounting-table" role="region" aria-label="{{ row.order_number }} — სრული შემადგენლობა" tabindex="0">
+    <table>
+      <thead><tr><th scope="col">პროდუქტი</th><th scope="col">SKU</th><th scope="col">რაოდენობა</th><th scope="col">ერთეულის ფასი ₾</th><th scope="col">პროდუქტის ჯამი ₾</th></tr></thead>
+      <tbody>{% for item in row.order_details.items %}<tr><td>{{ item.name }}</td><td>{{ item.sku|default:"—" }}</td><td>{{ item.quantity }}</td><td>{{ item.unit_price }}</td><td>{{ item.line_total }}</td></tr>{% empty %}<tr><td colspan="5">პროდუქტების მონაცემები არ არის შენახული.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="accounting-order-delivery">
+    <div><span>პროდუქტების ჯამი</span><strong>{{ row.order_details.subtotal }} ₾</strong></div>
+    <div><span>მიწოდების თანხა</span><strong>{{ row.order_details.delivery_price }} ₾</strong></div>
+    <div><span>შეკვეთის სრული თანხა</span><strong>{{ row.order_details.total }} ₾</strong></div>
+  </div>
+  <div class="accounting-order-delivery">
+    <div><span>დაფინანსება</span><strong>{{ row.gross }} ₾</strong></div>
+    <div><span>მოსალოდნელი 3%</span><strong>{{ row.expected_fee }} ₾</strong></div>
+    <div><span>მოსალოდნელი ჩარიცხვა</span><strong>{{ row.expected_net }} ₾</strong></div>
+    <div><span>ბანკში დასრულებულია</span><strong>{{ row.bank_completed|yesno:"კი,არა" }}</strong></div>
+    <div><span>დადასტურებული საკომისიო</span><strong>{{ row.actual_fee|default_if_none:"—" }} ₾</strong></div>
+    <div><span>დადასტურებული ჩარიცხვა</span><strong>{{ row.actual_net|default_if_none:"—" }} ₾</strong></div>
+    <div><span>ამონაწერის თარიღი</span><strong>{{ row.received_on|date:"d.m.Y"|default:"—" }}</strong></div>
+  </div>
+</article>

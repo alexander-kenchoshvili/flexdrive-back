@@ -33,3 +33,13 @@ def buyer_fields(buyer):
     excluded.update({"personal_number"} if buyer["buyer_type"] == "იურიდიული პირი"
                     else {"company_name", "company_identification_code"})
     return [(label, buyer[key] or "—") for key, label, _ in BUYER_COLUMNS if key not in excluded]
+
+
+def order_waybill_details(order):
+    """Saved order values for preparation, independent of cash confirmation."""
+    buyer = order_buyer(order)
+    items = [{"name": item.product_name, "sku": item.display_sku, "quantity": item.quantity,
+              "unit_price": item.unit_price, "line_total": item.line_total}
+             for item in order.items.all()]
+    return {"buyer": buyer, "buyer_fields": buyer_fields(buyer), "items": items,
+            "subtotal": order.subtotal, "delivery_price": order.delivery_price, "total": order.total}
