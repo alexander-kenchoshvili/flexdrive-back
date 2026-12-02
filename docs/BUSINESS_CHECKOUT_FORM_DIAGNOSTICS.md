@@ -1,5 +1,24 @@
 # Checkout support history and form details
 
+## Unfinished purchases only — owner override 2026-12-02
+
+Owner now wants every successfully completed purchase removed from this support
+list, including error-then-success. Both `paid` and `paid_later` cases are excluded
+before product grouping, counts, sorting and pagination. A product with only
+completed cases disappears; unfinished cases retain contact/errors/steps. Legacy
+completed-only result filters return an empty report. The frontend removes both
+completed filter options, success counts/copy and defensively hides completed
+cases/products from older responses too.
+
+Completion is still established only by the existing trusted server order/payment
+hooks (including accepted COD and trusted Credo order completion), never a browser
+claim. It is reflected after the report refreshes. This is a report visibility
+change, not deletion of orders, payment records or internal completion history.
+Existing success PII erasure, late-write protection and new-purchase handling are
+unchanged. Supersedes earlier instructions to display recovered success history.
+Deploy backend then frontend; no migration, ENV or job change. No push/deploy,
+working/production DB write or provider operation by agent.
+
 ## Contact-first report correction — 2026-12-02
 
 The report now prioritizes two blocks: captured phone/first/last name, and the

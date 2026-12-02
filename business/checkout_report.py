@@ -227,7 +227,7 @@ def build_checkout_report(period, options):
     for case in _cases(observations[:MAX_RECORDS], payments[:MAX_RECORDS]):
         if lower <= case.started_at < upper:
             result, reason = _outcome(case, now)
-            if result == "paid":
+            if result in {"paid", "paid_later"}:
                 continue
             for product_id in {item[0] for item in case.items}:
                 products[product_id].append((case, result, reason))

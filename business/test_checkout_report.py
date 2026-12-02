@@ -53,6 +53,17 @@ class CheckoutReportTests(APITestCase):
         self.assertEqual(response["Cache-Control"], "no-store")
         return response.data
 
+    def completed_case(self):
+        # Completion metadata/redaction remains intact internally, but the
+        # operational report must never expose any successful case.
+        from .checkout_report import _cases, _case_payload, _outcome
+        report = self.report_for_product()
+        self.assertEqual(report["products"], [])
+        self.assertIsNone(report["detail"])
+        case = next(case for case in _cases(list(CheckoutProgress.objects.all()), list(PaymentTransaction.objects.all())) if case.paid_at)
+        result, reason = _outcome(case, timezone.now())
+        return _case_payload((case, result, reason), self.product.pk)
+
     def payment(self, minute, status="failed", with_provider=True):
         order = (Order.objects.create(order_number=f"CHECKOUT-{minute}", subtotal=60, total=69, payment_status="paid")
                  if status == "paid" else None)
@@ -112,9 +123,9 @@ class CheckoutReportTests(APITestCase):
         self.payment(3, status="paid")
         self.enable_report()
         report = self.report_for_product(q="FD-TEST-1", result="paid_later")
-        self.assertEqual(report["products"][0]["started"], 1)
-        self.assertEqual(report["products"][0]["unfinished"], 0)
-        case = report["detail"]["cases"][0]
+        self.assertEqual(report["products"], [])
+        self.assertIsNone(report["detail"])
+        case = self.completed_case()
         self.assertEqual(case["result"], "paid_later")
         self.assertEqual(case["payment_attempts"], 3)
         self.assertEqual(case["steps"][0]["label"], "გაფორმების გვერდი გაიხსნა")
@@ -284,7 +295,7 @@ class CheckoutReportTests(APITestCase):
         CheckoutProgress.objects.update(created_at=self.start)
         self.payment(2, status="paid")
         self.enable_report()
-        case = self.report_for_product()["detail"]["cases"][0]
+        case = self.completed_case()
         self.assertEqual(case["result"], "paid_later")
         self.assertEqual(case["payment_attempts"], 1)
 
@@ -426,7 +437,7 @@ class CheckoutReportTests(APITestCase):
             self.payment(2, status="paid")
         self.assertFalse(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
         self.enable_report()
-        case = self.report_for_product()["detail"]["cases"][0]
+        case = self.completed_case()
         self.assertEqual(case["result"], "paid_later")
         self.assertIsNone(case["form_snapshot"])
         self.assertIsNone(case["steps"][0]["form_snapshot"])
@@ -477,7 +488,7 @@ class CheckoutReportTests(APITestCase):
                     payment = self.payment(2, status="paid")
         self.assertNotIn("PRIVATE", str(logs.output))
         self.enable_report()
-        case = self.report_for_product()["detail"]["cases"][0]
+        case = self.completed_case()
         self.assertEqual(case["result"], "paid_later")
         self.assertIsNone(case["form_snapshot"])
         self.assertIsNone(case["steps"][0]["form_snapshot"])
@@ -515,10 +526,8 @@ class CheckoutReportTests(APITestCase):
         self.assertFalse(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
         self.assertEqual(CheckoutProgress.objects.filter(stage="completed").count(), 1)
         self.enable_report()
-        cases = self.report_for_product()["detail"]["cases"]
-        self.assertEqual(len(cases), 1)
-        self.assertEqual(cases[0]["result"], "paid_later")
-        self.assertIsNone(cases[0]["form_snapshot"])
+        self.assertEqual(self.report_for_product()["products"], [])
+        self.assertIsNone(self.report_for_product()["detail"])
 
 
     def test_contact_is_visible_two_hours_after_capture_without_payment_or_consent(self):
@@ -577,7 +586,7 @@ class CheckoutReportTests(APITestCase):
         CheckoutProgress.objects.update(created_at=self.start)
         self.payment(2, status="paid")
         self.enable_report()
-        case = self.report_for_product()["detail"]["cases"][0]
+        case = self.completed_case()
         self.assertEqual(case["result"], "paid_later")
         self.assertEqual(case["contact"], [])
         self.assertIsNotNone(case["last_issue"])
@@ -663,8 +672,10 @@ class CheckoutOrderingTests(APITestCase):
         self.observation(product, "completed", self.start + timedelta(minutes=1), "form_invalid")
         self.observation(product, "completed", self.start + timedelta(minutes=2), "completed", completed_at=completion)
         report = self.report(product_id=product.pk)
-        self.assertEqual(report["detail"]["cases"][0]["result"], "paid_later")
-        self.assertEqual(datetime.fromisoformat(report["detail"]["cases"][0]["last_activity_at"]), completion)
+        self.assertEqual(report["products"][0]["started"], 1)
+        self.assertEqual(len(report["detail"]["cases"]), 1)
+        self.assertEqual(datetime.fromisoformat(report["detail"]["cases"][0]["last_activity_at"]), self.start)
+        self.assertEqual(report["products"][0]["counts"]["paid_later"], 0)
         filtered = self.report(product_id=product.pk, result="before_bank")
         self.assertEqual(datetime.fromisoformat(filtered["products"][0]["last_activity_at"]), self.start)
         self.assertEqual(len(filtered["detail"]["cases"]), 1)

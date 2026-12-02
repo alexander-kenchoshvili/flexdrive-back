@@ -1,5 +1,19 @@
 # Project Instructions
 
+## Checkout Report Unfinished Only - 2026-12-02
+
+- Owner explicitly overrides earlier recovered-success display: Started purchases
+  now excludes BOTH paid and paid_later BEFORE grouping/counts/pagination. Product
+  groups containing only successes disappear; unfinished contact/error/steps stay.
+  Frontend removes success filters/count/copy and also hides successful cases/
+  products defensively in older mixed API responses. Legacy success-only filters
+  return empty. Trusted completion hooks/PII erasure/tombstones remain unchanged;
+  this hides cases, never deletes actual orders/payment/completion history.
+- Refresh report after trusted completion to see removal. Deploy BOTH repos,
+  backend first; no migration/ENV/job. No working/production DB/provider/server/
+  browser/push/deploy action. Supersedes recovered-success visibility instructions
+  below; docs/BUSINESS_CHECKOUT_FORM_DIAGNOSTICS.md records final behavior.
+
 ## Checkout Contact And Error Report Simplified - 2026-12-02
 
 - Owner wants phone/name and exact error first, without repeated autosave rows.

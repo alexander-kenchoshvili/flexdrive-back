@@ -44,8 +44,8 @@ class CheckoutCompletionTests(CredoCheckoutFixture):
                 self.assertEqual(result.order.payment_status, "pending")
                 self.assertFalse(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
                 report = self.report()
-                self.assertTrue(report["detail"]["cases"])
-                self.assertTrue(all(case["result"] == "paid_later" and case["form_snapshot"] is None for case in report["detail"]["cases"]))
+                self.assertEqual(report["products"], [])
+                self.assertIsNone(report["detail"])
 
     def test_unsigned_credo_approval_keeps_support_fields(self):
         application = self.prepare().application
@@ -56,7 +56,7 @@ class CheckoutCompletionTests(CredoCheckoutFixture):
         self.assertTrue(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
 
     @override_settings(CASH_ON_DELIVERY_ENABLED=True)
-    def test_cod_success_clears_values_and_keeps_only_prior_problem_cases(self):
+    def test_cod_success_clears_values_and_hides_both_clean_and_prior_problem_cases(self):
         for source in ("cart", "buy_now"):
             with self.subTest(source=source):
                 if source == "cart":
@@ -72,10 +72,8 @@ class CheckoutCompletionTests(CredoCheckoutFixture):
                 self.assertEqual(result.order.payment_status, "pending")
                 self.assertFalse(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
                 report = self.report()
-                if source == "cart":
-                    self.assertEqual(report["products"], [])
-                else:
-                    self.assertEqual(report["detail"]["cases"][0]["result"], "paid_later")
+                self.assertEqual(report["products"], [])
+                self.assertIsNone(report["detail"])
 
     def test_credo_completed_status_without_separate_signature_event_also_erases_fields(self):
         application = self.prepare().application
