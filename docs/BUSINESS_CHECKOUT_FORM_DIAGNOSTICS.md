@@ -1,0 +1,142 @@
+# Checkout support history and form details
+
+Prepared 2026-12-02 for the existing Business panel / Carts / Started purchases.
+Owner explicitly requested checkout field capture before submission and on errors,
+independent of analytics/cookie consent, without additional customer-facing copy
+or a new consent control. This supersedes the earlier diagnostics-only plan which
+stored no entered values and required analytics consent.
+
+## Recorded information
+
+Both cart and Buy Now report operational observations to the existing protected
+`/api/business/checkout-progress/` endpoint with `operational_checkout=true`.
+The real analytics preference is sent unchanged; it does not gate this operational
+history. Legacy observations without the operational marker keep their existing
+analytics-consent behavior. Other analytics/marketing events and cookie choices
+are unchanged. No third-party analytics service receives these snapshots.
+
+An explicit bounded allowlist covers the checkout form: buyer type, first/last
+name, personal number, email, phone, company details/VAT choice, selected region
+and locality with names, street address, delivery service, note, payment choice
+and terms checkbox state. Partial, invalid and blank values are retained, including
+corrections which clear a previously entered field. This is entered data, not
+verified identity/contact ownership or a legal acceptance record. Bank/card
+credentials, tokens and arbitrary application state are outside the allowlist.
+Oversized text is clipped at explicit limits and marked as partial in the report.
+
+The existing form values are observed reactively. Autosaves are coalesced (first
+save after 600ms, subsequent autosaves at least five seconds apart). Focus loss,
+pagehide, hidden document and scope disposal attempt to flush the latest values.
+Error and submit observations capture their own immutable snapshot immediately;
+later edits cannot alter what was recorded for that error. Changed snapshot data
+survives short-window deduplication. Requests are serialized, use keepalive and
+are detached from purchase execution; failures never block or retry a payment.
+Queued data is discarded if its basket/account context has changed.
+Snapshot observations carry opaque event IDs: returning to a prior value (A → B
+→ A) still records the final correction, while replaying an identical request
+does not duplicate it. Consecutive unchanged autosaves are suppressed locally.
+
+The case shows the latest captured fields, including the actual plain phone
+number. Each form-error step additionally offers the values at that moment.
+Field diagnostic codes distinguish browser validation from server-response field
+errors, identify the payment method and include a bounded HTTP status if known.
+Unknown reasons are explicitly unknown. Historical rows have no reconstructed
+names/contact values or error details. Non-field/provider errors keep their
+existing presentation. Bank transaction aggregation remains BOG-only; trusted
+completion markers additionally cover Credo and accepted COD orders.
+
+## Completed purchases
+
+The support report excludes clean successful cases entirely. A successful case
+with earlier validation/quote/stock/price/submit errors or failed payment attempts
+remains as `paid_later`, presented as "შეფერხების შემდეგ წარმატებით დასრულდა".
+Its non-personal steps, issue codes and observation times remain. All support
+`form_snapshot` copies and their owner FK are cleared, including error-moment
+copies. Authoritative order/payment/Credo checkout records are untouched.
+The private response also suppresses completed-case snapshots defensively;
+the frontend never renders them for a completed case, even with an older payload.
+
+Completion comes only from committed server facts: BOG sale with order/capture,
+Credo signed/completed state with an actual fulfilled order and trusted bank check,
+or accepted COD order creation. A Credo approval without an order, an uncertain
+bank read, a pending card start, or a rolled-back transaction cannot erase data.
+The generic completion label does not claim merchant cash receipt for COD/Credo.
+
+After-commit callbacks perform support-only cleanup. Per Django's transaction
+contract this cannot roll back the completed purchase. Callback failure logs only
+the fixed `checkout_support_completion_unavailable` code; a later trusted model
+save retries it. An unavailable support store can delay physical erasure and
+completion bookkeeping; this is not a guarantee of cleanup during database outages.
+The existing BOG report independently recognizes verified paid order/capture and
+redacts completed data even if support bookkeeping failed. No financial/provider
+requests or financial writes are made by cleanup or private report reads.
+
+Source-row locks serialize collection and cleanup; opaque context tombstones
+reject delayed saves from the completed page. Client basket contents are compared
+to authoritative owner-bound contents so stale values cannot attach to a changed
+basket. A server HMAC journey key links price/quantity versions of the same
+owner/source/reference/product set for cleanup and recovery history. Different
+product sets are not inferred to have been purchased. Completion cutoffs stay
+fixed on replay so a later new purchase retains its own support data. Context and
+completion markers contain no entered values and cannot be posted by the browser.
+Normal report refresh is still required to see newly completed cases disappear.
+
+## Access and boundaries
+
+The existing staff/internal-traffic and production-host client exclusions remain.
+Server CSRF, throttling, staff exclusion and authoritative nonempty basket/owner
+resolution remain mandatory. The client cannot nominate another account/basket
+or an owner foreign key. Public collection responses contain no entered data.
+Snapshots are exposed only in selected case details through the existing private
+business-session/dashboard permission and no-store GET, never product list rows
+or public checkout responses. Nested unknown keys/types and invalid sizes are
+rejected; stored snapshot/diagnostic JSON is revalidated before presentation.
+Vue renders entered text through escaped interpolation, including phone numbers.
+Raw values are not added to logs, URLs, sessionStorage or third-party tracking.
+
+Authenticated snapshot observations reference their actual request owner with
+`form_owner`; account deletion cascades these observations so their captured
+personal data is not retained. Guest observations remain scoped to the existing
+guest basket rather than being inferred to belong to an account.
+
+Capture is best-effort, not a guarantee of every keystroke or every exit: offline
+connections, browser termination, blocked essential cookies, throttling or HTTP
+failure can still prevent a save. The panel describes recorded data/times, not
+the exact departure time or proof of why a purchase stopped.
+
+## Rollout
+
+Deploy **both repositories**, backend first. Apply prepared
+`business.0006_checkoutprogress_form_diagnostics` (if not already present) and
+new `business.0007_checkoutprogress_form_snapshot` **before starting new backend
+code**, plus `business.0008_checkoutprogress_completion`, through the normal
+migration deployment workflow. 0007 adds a JSON field
+with empty historical snapshots and a nullable owner foreign key; it does not
+backfill entered data. 0008 adds nullable completion/context fields and indexed
+basket/journey keys for support cleanup. Then deploy the frontend. Older frontend observations
+remain accepted. No new ENV, credentials, job or customer-facing consent UI.
+
+No working/production migration, provider request, actual purchase, push or
+deployment was performed while preparing this change.
+
+## Validation
+
+67 focused backend checks pass in isolated in-memory SQLite with external Requests
+HTTP forbidden. They cover both sources and guest/account owners, collection with
+analytics consent false, partial/invalid/cleared values, snapshot/error history,
+private selected-detail visibility, strict bounds/allowlists, CSRF/owner/staff
+guards, account deletion and unchanged verified payment outcomes. Completion
+checks execute actual after-commit hooks for card/Credo/COD on both sources,
+clean-success exclusion, error-then-success history without PII, rollback,
+forged terminal events, delayed saves, new purchases and price-version cleanup.
+Card-start
+checks use current fixtures and mocked bank responses; unrelated obsolete legacy
+card fixture tests are not part of this passing targeted run.
+
+98 frontend checks pass, including actual form schema/callbacks, the reactive
+collector/timers/focus/exit hooks, changed owner/basket guards, exact phone display,
+Unicode limits and actual Vue SSR escaping/legacy compatibility. Scoped ESLint
+and strict app vue-tsc pass. Migration drift is clean; isolated forward/reverse
+migration checks preserve original observation fields and verify empty defaults.
+Existing CKEditor/staticfiles warnings remain. No browser/device or full-build
+coverage is claimed. PostgreSQL concurrency has not been tested live.

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 from .checkout_device import DEVICE_CHOICES
@@ -34,10 +35,10 @@ class VehicleInterest(models.Model):
 
 
 class CheckoutProgress(models.Model):
-    """Small, consented observations from a customer's existing checkout."""
+    """Owner-bound checkout support history; legacy analytics observations remain."""
 
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
-    basket_key = models.CharField(max_length=64)
+    basket_key = models.CharField(max_length=64, db_index=True)
     event_key = models.CharField(max_length=64, unique=True)
     source = models.CharField(max_length=8)
     stage = models.CharField(max_length=24)
@@ -45,6 +46,14 @@ class CheckoutProgress(models.Model):
     delivery_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True)
     delivery_service = models.CharField(max_length=8, blank=True)
     device_type = models.CharField(max_length=8, choices=DEVICE_CHOICES, default="unknown")
+    form_diagnostics = models.JSONField(blank=True, default=dict)
+    form_snapshot = models.JSONField(blank=True, default=dict)
+    form_owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.CASCADE, related_name="+")
+    completed_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    context_id = models.UUIDField(null=True, blank=True, db_index=True)
+    journey_key = models.CharField(max_length=64, blank=True, default="", db_index=True)
 
 
 class CartAddition(models.Model):

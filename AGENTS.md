@@ -1,5 +1,78 @@
 # Project Instructions
 
+## Checkout Support Success Retention Corrected - 2026-12-02
+
+- Owner clarified clean successes must disappear from support report, while an
+  error-then-success remains with reasons/times but NO entered-data copies. Both
+  cases erase support form_snapshot/owner FK; order/bank snapshots remain intact.
+  Unfinished/abandoned/error cases keep their captured values as requested below.
+- Trusted post-commit BOG order/capture and Credo signed/completed + actual order
+  hooks, plus accepted COD creation, close support history. No browser success
+  claim; unsigned approval/pending/review/rollback cannot clear it. Generic
+  successful-completion copy does not claim COD/Credo cash receipt. Existing BOG
+  report also redacts success data independently; frontend defensively hides it.
+- Internal context tombstones + source locks prevent late snapshot restoration;
+  client contents must match authoritative basket. HMAC journey groups changed
+  price/quantity versions. Fixed replay cutoffs preserve later new purchases.
+  Support-store callback failures log a fixed non-PII code and cannot roll back
+  payment/order; later trusted saves retry (outages can delay physical erasure).
+-67 backend checks on memory SQLite with Requests HTTP blocked and98 frontend
+  checks pass; actual lifecycle hooks/callbacks/SSR, cleanup/replay/rollback, both
+  sources and Credo/COD covered. Scoped ESLint/strict app vue-tsc, migration drift,
+  whitespace and isolated forward/reverse migrations pass. No browser/live PG
+  concurrency/full-suite claim. Existing CKEditor/staticfiles warnings only.
+- Deploy BOTH repos backend first, apply prepared business0006/0007 if pending
+  AND new0008 BEFORE new backend starts. No new ENV/job. No working/production
+  DB migration, provider request, actual purchase, push/deploy. Final behavior:
+  docs/BUSINESS_CHECKOUT_FORM_DIAGNOSTICS.md. Supersedes unconditional success
+  display/retention in the prior capture note; consent independence remains.
+
+## Checkout Entered Fields And Assistance Capture Prepared - 2026-12-02
+
+- Owner explicitly requested all existing checkout fields before submit/on errors,
+  actual plain phone display, no new customer copy/checkbox, and collection even
+  when analytics/cookie consent is absent. Supersedes earlier diagnostics-only /
+  no-PII / consent-required plan below. Operational marker bypasses only checkout
+  support collection's analytics gate; actual preference/other analytics unchanged.
+- Both sources observe bounded form snapshots, coalesce autosaves and flush on
+  blur/hidden/pagehide/disposal; error/submit capture immutable moment values.
+  Same private Started purchases shows latest data plus error-moment details.
+  Empty/invalid values retained, oversized text flagged, unknown diagnostics stay
+  unknown. Host/internal/staff/CSRF/owner/permission guards retained; no public
+  data echo/list-row exposure/logging/third-party tracking. New request-owner FK
+  cascades authenticated captured rows on account deletion. Guest data stays guest.
+-55 focused backend memory-SQLite checks with Requests HTTP blocked and96 frontend
+  checks pass, including actual reactive collector/callbacks/SSR. Scoped ESLint /
+  strict app vue-tsc, drift/whitespace and isolated forward/reverse migrations pass.
+  Existing CKEditor/staticfiles warnings; no full-suite/browser/device claim.
+- Deploy BOTH repos backend first. Apply business0006 if pending AND new0007 before
+  new backend starts. No new ENV/job. No working/production migration, provider
+  request, real checkout, push/deploy. Capture remains best-effort on network/page
+  termination; docs/BUSINESS_CHECKOUT_FORM_DIAGNOSTICS.md records final behavior.
+
+## Checkout Form Error Details Prepared - 2026-12-02
+
+- Owner requested concrete future form errors in existing Business / Carts /
+  Started purchases. Both checkout paths now report allowlisted field/reason
+  codes, browser-validation versus server-response origin, selected payment
+  method and bounded HTTP error status when available. Timeline renders Georgian
+  specifics; old/missing details remain explicitly unknown. Browser observations
+  are not independent server/bank evidence or proof of why a customer stopped.
+- No entered values/raw messages/response bodies/PII collected. Nested strict
+  validation rejects unknown fields/codes/keys, duplicate/oversized lists and
+  wrong stages; stored JSON revalidated for output. Changed field/reason/origin/
+  method survives dedup. Consent/host/internal/staff/CSRF/owner/private report
+  guards and payment flow remain. Optional telemetry failures cannot block/pay.
+-46 focused backend checks pass in memory SQLite with external Requests HTTP
+  forbidden;89 frontend checks include actual schema/callbacks/collector/SSR.
+  Scoped ESLint/strict app vue-tsc, drift/whitespace pass; isolated forward/reverse
+  migration preserves historical fields and verifies empty diagnostic defaults.
+  Existing CKEditor/staticfiles warnings; no full-suite/browser/device claim.
+- Deploy BOTH repos, backend first; apply new business0006 BEFORE new backend
+  starts. No new ENV/job. No working/production migration, provider request,
+  actual checkout, push or deploy. docs/BUSINESS_CHECKOUT_FORM_DIAGNOSTICS.md has
+  rollout/coverage limits. Existing BOG-only bank aggregation is unchanged.
+
 ## Credo Minimum Financed Total Prepared - 2026-12-01
 
 - Owner confirmed both Credo installment/Dayavi require final total >=150 GEL,

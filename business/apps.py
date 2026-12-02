@@ -5,3 +5,6 @@ class BusinessConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "business"
     verbose_name = "ბიზნესპანელი"
+
+    def ready(self):
+        from . import signals  # noqa: F401

@@ -11,19 +11,55 @@ from commerce.delivery_quote_data import DeliveryQuoteError
 from common.throttling import CachedScopedRateThrottle
 
 from .checkout_progress import SOURCES, STAGE_LABELS, record_checkout_progress
+from .checkout_diagnostics import FormDiagnosticsInput
+from .checkout_snapshot import CheckoutSnapshotInput
+from .payment_attempts import _amount
 from .checkout_report import RESULT_LABELS, build_checkout_report
 from .views import BusinessAnalyticsView, BusinessReportInput
 
 
 class CheckoutProgressInput(serializers.Serializer):
     source = serializers.ChoiceField(choices=tuple(SOURCES))
-    stage = serializers.ChoiceField(choices=tuple(STAGE_LABELS))
-    analytics_consent = serializers.BooleanField()
+    stage = serializers.ChoiceField(choices=tuple(key for key in STAGE_LABELS if key != "completed"))
+    analytics_consent = serializers.BooleanField(required=False, default=False)
+    operational_checkout = serializers.BooleanField(required=False, default=False)
     quote_token = serializers.CharField(max_length=4096, required=False)
+    form_diagnostics = FormDiagnosticsInput(required=False)
+    form_snapshot = CheckoutSnapshotInput(required=False)
+    observation_id = serializers.UUIDField(required=False)
+    context_id = serializers.UUIDField(required=False)
+    basket_contents = serializers.JSONField(required=False)
+
+    def validate_basket_contents(self, value):
+        if not isinstance(value, list) or not 1 <= len(value) <= 1000:
+            raise serializers.ValidationError("Invalid basket contents.")
+        result = []
+        for item in value:
+            if (not isinstance(item, list) or len(item) != 3 or type(item[0]) is not int or item[0] <= 0
+                    or type(item[2]) is not int or not 1 <= item[2] <= 10000
+                    or not isinstance(item[1], (str, int, float)) or len(str(item[1])) > 24):
+                raise serializers.ValidationError("Invalid basket item.")
+            amount = _amount(item[1])
+            if amount is None:
+                raise serializers.ValidationError("Invalid basket price.")
+            result.append((item[0], item[2], amount))
+        if len({item[0] for item in result}) != len(result):
+            raise serializers.ValidationError("Duplicate basket item.")
+        return tuple(sorted(result))
 
     def validate(self, attrs):
         if ("quote_token" in attrs) != (attrs["stage"] == "quoted"):
             raise serializers.ValidationError("Invalid quote fields.")
+        if "form_diagnostics" in attrs and attrs["stage"] != "form_invalid":
+            raise serializers.ValidationError("Invalid diagnostic stage.")
+        if "form_snapshot" in attrs and (not attrs["operational_checkout"] or attrs["stage"] not in {
+            "form_updated", "form_invalid", "submitted",
+        }):
+            raise serializers.ValidationError("Invalid snapshot stage.")
+        if attrs["stage"] == "form_updated" and "form_snapshot" not in attrs:
+            raise serializers.ValidationError("Missing checkout snapshot.")
+        if "observation_id" in attrs and "form_snapshot" not in attrs:
+            raise serializers.ValidationError("Observation ID requires a snapshot.")
         return attrs
 
 
@@ -41,7 +77,7 @@ class CheckoutProgressView(APIView):
         if not payload.is_valid():
             return Response(status=400)
         values = payload.validated_data
-        if not values["analytics_consent"]:
+        if not values["analytics_consent"] and not values["operational_checkout"]:
             return Response(status=204)
         try:
             record_checkout_progress(request, values)
@@ -50,7 +86,9 @@ class CheckoutProgressView(APIView):
         except DatabaseError:
             logging.getLogger(__name__).warning("checkout_progress_storage_unavailable")
             return Response(status=503)
-        return Response(status=204)
+        response = Response(status=204)
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class BusinessCheckoutInput(BusinessReportInput):

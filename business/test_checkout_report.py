@@ -177,6 +177,349 @@ class CheckoutReportTests(APITestCase):
         self.assertEqual(self.observe().status_code, 204)
         self.assertFalse(CheckoutProgress.objects.exists())
 
+    def test_form_diagnostics_are_fixed_codes_and_distinct_retry_fields_survive_dedup(self):
+        diagnostic = {"origin": "browser", "payment_method": "card", "fields": [
+            {"field": "phone", "code": "invalid_format"}, {"field": "personal_number", "code": "invalid_format"},
+        ]}
+        self.assertEqual(self.observe("form_invalid", form_diagnostics=diagnostic).status_code, 204)
+        diagnostic["fields"].reverse()
+        self.assertEqual(self.observe("form_invalid", form_diagnostics=diagnostic).status_code, 204)
+        self.assertEqual(CheckoutProgress.objects.count(), 1)
+        for changed in (
+            {**diagnostic, "fields": [{"field": "terms_accepted", "code": "acceptance_required"}]},
+            {**diagnostic, "origin": "server", "http_status": 400},
+            {**diagnostic, "payment_method": "credo_dayavi"},
+            {**diagnostic, "fields": [{"field": "phone", "code": "required"}]},
+        ):
+            self.assertEqual(self.observe("form_invalid", form_diagnostics=changed).status_code, 204)
+        self.assertEqual(CheckoutProgress.objects.count(), 5)
+        row = CheckoutProgress.objects.first()
+        self.assertEqual([issue["field"] for issue in row.form_diagnostics["fields"]], ["personal_number", "phone"])
+
+    def test_form_diagnostics_reject_raw_values_messages_unknown_keys_and_unbounded_lists(self):
+        diagnostic = {"origin": "browser", "payment_method": "card", "fields": [{"field": "phone", "code": "invalid_format"}]}
+        for changed in (
+            {**diagnostic, "value": "PRIVATE-PHONE"}, {**diagnostic, "message": "PRIVATE-MESSAGE"},
+            {**diagnostic, "fields": [{"field": "phone", "code": "invalid", "value": "PRIVATE"}]},
+            {**diagnostic, "fields": [{"field": "PRIVATE", "code": "invalid"}]},
+            {**diagnostic, "fields": [{"field": "phone", "code": "PRIVATE"}]},
+            {**diagnostic, "origin": "PRIVATE"}, {**diagnostic, "payment_method": "PRIVATE"},
+            {**diagnostic, "fields": []}, {**diagnostic, "fields": diagnostic["fields"] * 18},
+            {**diagnostic, "fields": diagnostic["fields"] * 2}, {**diagnostic, "http_status": 400},
+            {**diagnostic, "origin": "server", "http_status": 200},
+            {**diagnostic, "origin": "server", "http_status": 600},
+        ):
+            with self.subTest(changed=changed):
+                self.assertEqual(self.observe("form_invalid", form_diagnostics=changed).status_code, 400)
+        self.assertEqual(self.observe("opened", form_diagnostics=diagnostic).status_code, 400)
+        self.assertFalse(CheckoutProgress.objects.exists())
+
+    def test_diagnostic_collection_keeps_consent_owner_staff_and_csrf_guards(self):
+        diagnostic = {"origin": "browser", "payment_method": "card", "fields": [{"field": "phone", "code": "required"}]}
+        self.assertEqual(self.observe("form_invalid", analytics_consent=False, form_diagnostics=diagnostic).status_code, 204)
+        strict = APIClient(enforce_csrf_checks=True)
+        strict.cookies["cart_token"] = str(self.token)
+        self.assertEqual(strict.post(self.collect, {"source": "cart", "stage": "form_invalid", "analytics_consent": True,
+                                                  "form_diagnostics": diagnostic}, format="json").status_code, 403)
+        self.client.cookies["cart_token"] = str(uuid4())
+        self.assertEqual(self.observe("form_invalid", form_diagnostics=diagnostic).status_code, 204)
+        self.client.force_authenticate(get_user_model().objects.create_user("diagnostic-staff", is_staff=True))
+        self.assertEqual(self.observe("form_invalid", form_diagnostics=diagnostic).status_code, 204)
+        self.assertFalse(CheckoutProgress.objects.exists())
+
+    def test_both_checkout_sources_and_account_owners_can_record_diagnostics(self):
+        diagnostic = {"origin": "server", "payment_method": "credo_installment", "http_status": 400,
+                      "fields": [{"field": "company_is_vat_registered", "code": "selection_required"}]}
+        user = get_user_model().objects.create_user("diagnostic-buyer")
+        CartItem.objects.create(cart=Cart.objects.create(user=user), product=self.product, quantity=1, unit_price_snapshot=60)
+        BuyNowSession.objects.create(user=user, product=self.product, quantity=1, unit_price_snapshot=60)
+        guest_token = uuid4()
+        BuyNowSession.objects.create(guest_token=guest_token, product=self.product, quantity=1, unit_price_snapshot=60)
+        self.client.cookies["buy_now_token"] = str(guest_token)
+        for owner in (None, user):
+            self.client.force_authenticate(owner)
+            self.client.cookies["cart_token"] = str(self.token)
+            self.client.cookies["buy_now_token"] = str(guest_token)
+            for source in ("cart", "buy_now"):
+                self.assertEqual(self.observe("form_invalid", source=source, form_diagnostics=diagnostic,
+                    analytics_consent=False, operational_checkout=True,
+                    form_snapshot={"values": {"phone": "555123456", "company_is_vat_registered": False}}).status_code, 204)
+        self.assertEqual(CheckoutProgress.objects.count(), 4)
+        self.assertEqual(CheckoutProgress.objects.filter(form_owner=user).count(), 2)
+
+    def test_report_presents_safe_field_reasons_origin_method_and_legacy_unknown(self):
+        self.observe("form_invalid")
+        self.observe("form_invalid", form_diagnostics={"origin": "browser", "payment_method": "card", "fields": [
+            {"field": "personal_number", "code": "invalid_format"}, {"field": "terms_accepted", "code": "acceptance_required"},
+        ]})
+        self.observe("form_invalid", form_diagnostics={"origin": "server", "payment_method": "credo_dayavi", "http_status": 400,
+            "fields": [{"field": "email", "code": "invalid_format"}, {"field": "address_line", "code": "too_long"}]})
+        CheckoutProgress.objects.update(created_at=self.start)
+        self.enable_report()
+        case = self.report_for_product()["detail"]["cases"][0]
+        old, browser, server = case["steps"]
+        self.assertIsNone(old["form_diagnostics"])
+        self.assertEqual(old["stage"], "form_invalid")
+        self.assertEqual(browser["form_diagnostics"]["fields"][0], {
+            "field": "personal_number", "label": "პირადი ნომერი", "reason": "საჭიროა 11-ნიშნა პირადი ნომერი"})
+        self.assertEqual(browser["form_diagnostics"]["origin"], "browser")
+        self.assertEqual(server["form_diagnostics"]["payment_label"], "კრედოს დაყავი")
+        self.assertEqual(server["form_diagnostics"]["http_status"], 400)
+        self.assertEqual(case["payment_attempts"], 0)
+        self.assertEqual(case["result"], "before_bank")
+
+    def test_malformed_stored_diagnostics_do_not_leak_arbitrary_data(self):
+        self.observe("form_invalid")
+        CheckoutProgress.objects.update(created_at=self.start, form_diagnostics={
+            "origin": "server", "payment_method": "card", "fields": [{"field": "phone", "code": "invalid"}],
+            "message": "PRIVATE-ERROR", "phone": "PRIVATE-PHONE"})
+        self.enable_report()
+        report = self.report_for_product()
+        self.assertNotIn("PRIVATE", str(report))
+        self.assertIsNone(report["detail"]["cases"][0]["steps"][0]["form_diagnostics"])
+
+    def test_new_diagnostic_errors_preserve_later_verified_payment_outcome(self):
+        self.observe("form_invalid", form_diagnostics={"origin": "browser", "payment_method": "card",
+            "fields": [{"field": "phone", "code": "required"}]})
+        CheckoutProgress.objects.update(created_at=self.start)
+        self.payment(2, status="paid")
+        self.enable_report()
+        case = self.report_for_product()["detail"]["cases"][0]
+        self.assertEqual(case["result"], "paid_later")
+        self.assertEqual(case["payment_attempts"], 1)
+
+    def test_operational_capture_records_partial_and_invalid_values_without_analytics_consent(self):
+        snapshot = {"values": {"first_name": "ანა", "last_name": "ტესტი", "phone": "+995 555 12 34 56",
+                               "personal_number": "123", "email": "invalid email", "terms_accepted": False},
+                    "truncated_fields": []}
+        response = self.observe("form_updated", analytics_consent=False, operational_checkout=True, form_snapshot=snapshot)
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertEqual(CheckoutProgress.objects.get().form_snapshot["values"], snapshot["values"])
+        diagnostic = {"origin": "browser", "payment_method": "card", "fields": [{"field": "personal_number", "code": "invalid_format"}]}
+        self.assertEqual(self.observe("form_invalid", analytics_consent=False, operational_checkout=True,
+                                      form_snapshot=snapshot, form_diagnostics=diagnostic).status_code, 204)
+        self.assertEqual(self.observe("opened", analytics_consent=False, operational_checkout=True).status_code, 204)
+        self.assertEqual(CheckoutProgress.objects.count(), 3)
+
+    def test_snapshots_keep_empty_corrections_and_changed_values_within_dedup_window(self):
+        for values in ({"phone": "555123456"}, {"phone": "555123457"}, {"phone": ""}):
+            self.assertEqual(self.observe("form_updated", operational_checkout=True, form_snapshot={"values": values}).status_code, 204)
+        self.observe("form_updated", operational_checkout=True, form_snapshot={"values": {"phone": ""}})
+        self.assertEqual(CheckoutProgress.objects.count(), 3)
+        CheckoutProgress.objects.update(created_at=self.start)
+        self.enable_report()
+        snapshot = self.report_for_product()["detail"]["cases"][0]["form_snapshot"]
+        self.assertEqual(snapshot["fields"], [{"field": "phone", "label": "ტელეფონის ნომერი", "value": "", "truncated": False}])
+
+    def test_snapshot_is_only_exposed_in_authorized_selected_case_and_error_step(self):
+        for stage, phone in (("form_invalid", "555123456"), ("form_updated", "555123457")):
+            self.observe(stage, operational_checkout=True, form_snapshot={"values": {
+                "first_name": "PRIVATE-NAME", "phone": phone, "personal_number": "00000000001"}})
+        CheckoutProgress.objects.update(created_at=self.start)
+        day = self.start.date().isoformat()
+        self.assertEqual(self.client.get(self.report, {"start": day, "end": day}).status_code, 401)
+        self.enable_report()
+        listing = self.client.get(self.report, {"start": day, "end": day}).data
+        self.assertNotIn("PRIVATE-NAME", str(listing))
+        self.assertNotIn("555123456", str(listing))
+        case = self.report_for_product()["detail"]["cases"][0]
+        self.assertEqual(next(f["value"] for f in case["form_snapshot"]["fields"] if f["field"] == "phone"), "555123457")
+        self.assertEqual(next(f["value"] for f in case["steps"][0]["form_snapshot"]["fields"] if f["field"] == "phone"), "555123456")
+
+    def test_capture_without_consent_retains_owner_csrf_and_staff_guards(self):
+        values = {"source": "cart", "stage": "form_updated", "analytics_consent": False,
+                  "operational_checkout": True, "form_snapshot": {"values": {"phone": "555123456"}}}
+        strict = APIClient(enforce_csrf_checks=True)
+        strict.cookies["cart_token"] = str(self.token)
+        self.assertEqual(strict.post(self.collect, values, format="json").status_code, 403)
+        other = APIClient()
+        other.cookies["cart_token"] = str(uuid4())
+        self.assertEqual(other.post(self.collect, values, format="json").status_code, 204)
+        other.force_authenticate(get_user_model().objects.create_user("capture-staff", is_staff=True))
+        self.assertEqual(other.post(self.collect, values, format="json").status_code, 204)
+        self.assertFalse(CheckoutProgress.objects.exists())
+
+    def test_capture_rejects_unknown_secrets_nested_objects_oversize_and_wrong_stages(self):
+        for snapshot in (
+            {"values": {"password": "SECRET"}}, {"values": {"phone": {"raw": "PRIVATE"}}},
+            {"values": {"phone": "x" * 129}}, {"values": {"note": "x" * 2049}},
+            {"values": {"phone": "ok"}, "token": "SECRET"},
+            {"values": {"phone": "ok"}, "truncated_fields": ["password"]},
+            {"values": {"phone": "ok"}, "truncated_fields": ["phone", "phone"]},
+        ):
+            with self.subTest(snapshot=snapshot):
+                self.assertEqual(self.observe("form_updated", operational_checkout=True, form_snapshot=snapshot).status_code, 400)
+        self.assertEqual(self.observe("form_updated", operational_checkout=True).status_code, 400)
+        self.assertEqual(self.observe("opened", operational_checkout=True, form_snapshot={"values": {"phone": "555123456"}}).status_code, 400)
+        self.assertEqual(self.observe("submitted", form_snapshot={"values": {"phone": "555123456"}}).status_code, 400)
+        self.assertEqual(self.observe("submitted", operational_checkout=True, form_owner=123).status_code, 400)
+        self.assertFalse(CheckoutProgress.objects.exists())
+
+    def test_account_snapshot_rows_are_erased_on_account_deletion(self):
+        user = get_user_model().objects.create_user("capture-account")
+        CartItem.objects.create(cart=Cart.objects.create(user=user), product=self.product, quantity=1, unit_price_snapshot=60)
+        self.client.force_authenticate(user)
+        self.observe("form_updated", operational_checkout=True, form_snapshot={"values": {"phone": "555123456"}})
+        self.assertEqual(CheckoutProgress.objects.get().form_owner_id, user.pk)
+        user.delete()
+        self.assertFalse(CheckoutProgress.objects.exists())
+
+    def test_malformed_snapshot_values_are_not_exposed_and_legacy_details_stay_unknown(self):
+        self.observe("form_invalid")
+        CheckoutProgress.objects.update(created_at=self.start, form_snapshot={"values": {"password": "PRIVATE-SECRET"}})
+        self.enable_report()
+        report = self.report_for_product()
+        self.assertIsNone(report["detail"]["cases"][0]["form_snapshot"])
+        self.assertIsNone(report["detail"]["cases"][0]["steps"][0]["form_snapshot"])
+        self.assertNotIn("PRIVATE", str(report))
+
+    def test_snapshot_preserves_boolean_location_and_truncation_presentation(self):
+        self.observe("form_updated", operational_checkout=True, form_snapshot={"values": {
+            "buyer_type": "legal_entity", "company_name": "Company", "company_is_vat_registered": False,
+            "delivery_region_id": 1, "delivery_region_name": "თბილისი", "delivery_city_id": 2,
+            "delivery_city_name": "თბილისი", "personal_number": "not-applicable", "note": "long note",
+        }, "truncated_fields": ["note"]})
+        CheckoutProgress.objects.update(created_at=self.start)
+        self.enable_report()
+        fields = {f["field"]: f for f in self.report_for_product()["detail"]["cases"][0]["form_snapshot"]["fields"]}
+        self.assertEqual(fields["company_is_vat_registered"]["value"], "არა")
+        self.assertEqual(fields["delivery_region_id"]["value"], "თბილისი")
+        self.assertEqual(fields["delivery_city_id"]["value"], "თბილისი")
+        self.assertTrue(fields["note"]["truncated"])
+        self.assertNotIn("personal_number", fields)
+
+    def test_return_to_previous_value_survives_dedup_and_exact_request_replay_does_not_duplicate(self):
+        last_id = None
+        for phone in ("555123456", "555123457", "555123456"):
+            last_id = str(uuid4())
+            self.assertEqual(self.observe("form_updated", operational_checkout=True, observation_id=last_id,
+                form_snapshot={"values": {"phone": phone}}).status_code, 204)
+        self.observe("form_updated", operational_checkout=True, observation_id=last_id,
+                     form_snapshot={"values": {"phone": "555123456"}})
+        self.assertEqual(CheckoutProgress.objects.count(), 3)
+        CheckoutProgress.objects.update(created_at=self.start)
+        self.enable_report()
+        fields = self.report_for_product()["detail"]["cases"][0]["form_snapshot"]["fields"]
+        self.assertEqual(fields[0]["value"], "555123456")
+
+    def test_clean_success_erases_support_copies_and_is_absent_from_report(self):
+        context = str(uuid4())
+        self.observe("form_updated", operational_checkout=True, context_id=context,
+                     form_snapshot={"values": {"first_name": "PRIVATE-NAME", "phone": "555123456"}})
+        CheckoutProgress.objects.update(created_at=self.start)
+        with self.captureOnCommitCallbacks(execute=True):
+            payment = self.payment(2, status="paid")
+        self.assertFalse(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
+        self.assertTrue(CheckoutProgress.objects.filter(stage="completed").exists())
+        payment.refresh_from_db()
+        self.assertEqual(payment.checkout_snapshot["buyer"]["phone"], "PRIVATE-PHONE")
+        self.enable_report()
+        self.assertEqual(self.report_for_product()["products"], [])
+
+    def test_recovered_success_keeps_error_codes_times_and_clears_all_private_values(self):
+        self.observe("form_invalid", operational_checkout=True, context_id=str(uuid4()),
+                     form_snapshot={"values": {"phone": "555123456", "personal_number": "PRIVATE-ID"}},
+                     form_diagnostics={"origin": "browser", "payment_method": "card", "fields": [{"field": "phone", "code": "required"}]})
+        CheckoutProgress.objects.update(created_at=self.start)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.payment(2, status="paid")
+        self.assertFalse(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
+        self.enable_report()
+        case = self.report_for_product()["detail"]["cases"][0]
+        self.assertEqual(case["result"], "paid_later")
+        self.assertIsNone(case["form_snapshot"])
+        self.assertIsNone(case["steps"][0]["form_snapshot"])
+        self.assertEqual(case["steps"][0]["form_diagnostics"]["fields"][0]["field"], "phone")
+        self.assertNotIn("555123456", str(case))
+        self.assertNotIn("PRIVATE-ID", str(case))
+
+    def test_pending_or_failed_payment_keeps_data_and_client_cannot_claim_success(self):
+        self.observe("form_invalid", operational_checkout=True, form_snapshot={"values": {"phone": "555123456"}})
+        with self.captureOnCommitCallbacks(execute=True):
+            self.payment(1, status="pending")
+            self.payment(2, status="failed")
+        self.assertTrue(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
+        for values in ({"stage": "completed"}, {"stage": "closed_context"}, {"completed_at": self.start.isoformat()}):
+            self.assertEqual(self.observe(**values).status_code, 400)
+        self.assertFalse(CheckoutProgress.objects.filter(stage="completed").exists())
+
+    def test_closed_context_cannot_restore_values_and_new_context_can_start_a_new_purchase(self):
+        context = str(uuid4())
+        self.observe("form_updated", operational_checkout=True, context_id=context,
+                     form_snapshot={"values": {"phone": "555123456"}})
+        CheckoutProgress.objects.update(created_at=self.start)
+        with self.captureOnCommitCallbacks(execute=True):
+            payment = self.payment(2, status="paid")
+        self.observe("form_updated", operational_checkout=True, context_id=context, observation_id=str(uuid4()),
+                     form_snapshot={"values": {"phone": "555123457"}})
+        self.assertFalse(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
+        self.observe("form_updated", operational_checkout=True, context_id=str(uuid4()), observation_id=str(uuid4()),
+                     basket_contents=[[self.product.pk, "60.00", 1]], form_snapshot={"values": {"phone": "555123458"}})
+        self.assertEqual(CheckoutProgress.objects.exclude(form_snapshot={}).count(), 1)
+        with self.captureOnCommitCallbacks(execute=True):
+            payment.save(update_fields=["status"])
+        self.assertEqual(CheckoutProgress.objects.exclude(form_snapshot={}).get().form_snapshot["values"]["phone"], "555123458")
+
+    def test_stale_basket_contents_cannot_attach_old_values_to_changed_products(self):
+        self.item.quantity = 2
+        self.item.save(update_fields=["quantity"])
+        self.assertEqual(self.observe("form_updated", operational_checkout=True, context_id=str(uuid4()),
+            basket_contents=[[self.product.pk, "60.00", 1]], form_snapshot={"values": {"phone": "555123456"}}).status_code, 204)
+        self.assertFalse(CheckoutProgress.objects.exists())
+
+    def test_cleanup_failure_does_not_fail_purchase_or_expose_successful_customer_data(self):
+        self.observe("form_invalid", operational_checkout=True, form_snapshot={"values": {"phone": "555123456"}})
+        CheckoutProgress.objects.update(created_at=self.start)
+        with self.assertLogs("business.checkout_completion", level="ERROR") as logs:
+            with patch("business.checkout_completion.close_checkout_support", side_effect=RuntimeError("PRIVATE-ERROR")):
+                with self.captureOnCommitCallbacks(execute=True):
+                    payment = self.payment(2, status="paid")
+        self.assertNotIn("PRIVATE", str(logs.output))
+        self.enable_report()
+        case = self.report_for_product()["detail"]["cases"][0]
+        self.assertEqual(case["result"], "paid_later")
+        self.assertIsNone(case["form_snapshot"])
+        self.assertIsNone(case["steps"][0]["form_snapshot"])
+        with self.captureOnCommitCallbacks(execute=True):
+            payment.save(update_fields=["status"])
+        self.assertFalse(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
+
+    def test_rolled_back_success_does_not_erase_support_fields_or_create_completion(self):
+        from django.db import transaction
+        self.observe("form_invalid", operational_checkout=True, form_snapshot={"values": {"phone": "555123456"}})
+        with self.captureOnCommitCallbacks(execute=True):
+            with self.assertRaises(RuntimeError):
+                with transaction.atomic():
+                    self.payment(2, status="paid")
+                    raise RuntimeError("rollback")
+        self.assertTrue(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
+        self.assertFalse(CheckoutProgress.objects.filter(stage="completed").exists())
+        self.assertFalse(Order.objects.exists())
+
+    def test_success_closes_old_price_versions_of_same_owner_source_and_erases_their_copies(self):
+        from .checkout_completion import close_checkout_support
+        context = str(uuid4())
+        self.observe("form_updated", operational_checkout=True, context_id=context,
+                     form_snapshot={"values": {"phone": "555123456"}})
+        self.observe("price_changed", operational_checkout=True, context_id=context)
+        CheckoutProgress.objects.update(created_at=self.start)
+        self.item.unit_price_snapshot = 61
+        self.item.save(update_fields=["unit_price_snapshot"])
+        self.observe("form_updated", operational_checkout=True, context_id=str(uuid4()),
+                     form_snapshot={"values": {"phone": "555123456"}})
+        CheckoutProgress.objects.filter(pk=CheckoutProgress.objects.latest("pk").pk).update(created_at=self.start + timedelta(minutes=1))
+        identity = (build_checkout_owner_fingerprint(guest_token=self.token), "cart", self.cart.pk,
+                    ((self.product.pk, 1, "61.00"),), "GEL")
+        close_checkout_support(identity, order_id=999, started_at=self.start + timedelta(minutes=1), completed_at=self.start + timedelta(minutes=2))
+        self.assertFalse(CheckoutProgress.objects.exclude(form_snapshot={}).exists())
+        self.assertEqual(CheckoutProgress.objects.filter(stage="completed").count(), 1)
+        self.enable_report()
+        cases = self.report_for_product()["detail"]["cases"]
+        self.assertEqual(len(cases), 1)
+        self.assertEqual(cases[0]["result"], "paid_later")
+        self.assertIsNone(cases[0]["form_snapshot"])
+
 
 class CheckoutDeviceTests(SimpleTestCase):
     def test_device_hints_cover_phones_tablets_computers_and_unknown_agents(self):

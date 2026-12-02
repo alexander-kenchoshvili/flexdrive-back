@@ -1185,6 +1185,13 @@ def create_order_from_cart(
         checkout_attempt.order = order
         checkout_attempt.save(update_fields=["order", "updated_at"])
 
+    if order.payment_method == OrderPaymentMethod.CASH_ON_DELIVERY and (owner_fingerprint or locked_cart.user_id or locked_cart.guest_token):
+        from business.checkout_completion import schedule_direct_completion
+        schedule_direct_completion(order=order, source=OrderCheckoutSource.CART, reference=cart.pk,
+            rows=[(row["product"].pk, row["quantity"], row["unit_price"]) for row in snapshots],
+            owner_fingerprint=owner_fingerprint or build_checkout_owner_fingerprint(user=locked_cart.user, guest_token=locked_cart.guest_token),
+            started_at=checkout_attempt.created_at if checkout_attempt else order.created_at)
+
     return OrderCreationResult(order=order, created=True)
 
 
@@ -1323,6 +1330,13 @@ def create_order_from_buy_now_session(
     if checkout_attempt:
         checkout_attempt.order = order
         checkout_attempt.save(update_fields=["order", "updated_at"])
+
+    if order.payment_method == OrderPaymentMethod.CASH_ON_DELIVERY and (owner_fingerprint or locked_session.user_id or locked_session.guest_token):
+        from business.checkout_completion import schedule_direct_completion
+        schedule_direct_completion(order=order, source=OrderCheckoutSource.BUY_NOW, reference=session.pk,
+            rows=[(locked_product.pk, locked_session.quantity, locked_product.price)],
+            owner_fingerprint=owner_fingerprint or build_checkout_owner_fingerprint(user=locked_session.user, guest_token=locked_session.guest_token),
+            started_at=checkout_attempt.created_at if checkout_attempt else order.created_at)
 
     return OrderCreationResult(order=order, created=True)
 

@@ -13,6 +13,8 @@ from commerce.models import PaymentTransaction
 
 from .checkout_progress import SOURCES, STAGE_LABELS, basket_key
 from .checkout_device import DEVICE_TYPES
+from .checkout_diagnostics import present_form_diagnostics
+from .checkout_snapshot import present_checkout_snapshot
 from .models import CheckoutProgress
 from .payment_attempts import DELIVERY_LABELS, WINDOW, _amount, _dict, _identity, checkout_summary, failure_reason
 
@@ -25,8 +27,8 @@ RESULT_LABELS = {
     "before_bank": "ბანკამდე შეჩერდა",
     "bank_pending": "ბანკის შედეგი მოლოდინშია",
     "bank_issue": "გადახდა ვერ დასრულდა",
-    "paid": "გადახდილია",
-    "paid_later": "მოგვიანებით გადაიხადა",
+    "paid": "წარმატებით დასრულდა",
+    "paid_later": "შეფერხების შემდეგ წარმატებით დასრულდა",
 }
 ERROR_STAGES = {"quote_error", "form_invalid", "price_changed", "stock_changed", "submit_unconfirmed"}
 
@@ -55,7 +57,8 @@ def _snapshot_items(payment):
 
 
 def _cases(observations, payments):
-    records = [(row.created_at, 0, row.pk, row.basket_key, row.source, row.items, row) for row in observations]
+    records = [(row.created_at, 2 if row.stage == "completed" else 0, row.pk, row.basket_key, row.source, row.items, row)
+               for row in observations if row.stage != "closed_context"]
     for payment in payments:
         identity = _identity(payment, max_items=None)
         items = identity[3] if identity else _snapshot_items(payment)
@@ -70,12 +73,18 @@ def _cases(observations, payments):
         if case is None or time >= case.started_at + WINDOW or (case.paid_at and time > case.paid_at):
             case = latest[key] = CheckoutCase(time, source, items)
             cases.append(case)
-        if kind:
+        if kind == 2:
+            case.observed.append(row)
+            if row.completed_at:
+                case.paid_at = max(case.paid_at, row.completed_at) if case.paid_at else row.completed_at
+        elif kind:
             case.attempts.append(row)
             if row.order_id and row.captured_at and case.paid_at is None:
                 case.paid_at = row.captured_at
         else:
             case.observed.append(row)
+            if row.completed_at:
+                case.paid_at = max(case.paid_at, row.completed_at) if case.paid_at else row.completed_at
     return cases
 
 
@@ -106,16 +115,25 @@ def _outcome(case, now):
 
 
 def _timeline(case):
-    steps = [{"at": row.created_at, "label": STAGE_LABELS.get(row.stage, "გაფორმების ნაბიჯი"),
+    steps = [{"at": row.completed_at if row.stage == "completed" else row.created_at,
+              "label": STAGE_LABELS.get(row.stage, "გაფორმების ნაბიჯი"),
+              "stage": row.stage,
               "kind": "issue" if row.stage in ERROR_STAGES else "step",
+              **({"form_diagnostics": present_form_diagnostics(row.form_diagnostics)}
+                 if row.stage == "form_invalid" else {}),
+              **({"form_snapshot": None if case.paid_at else present_checkout_snapshot(row.form_snapshot, row.created_at)}
+                 if row.stage == "form_invalid" else {}),
               "device_type": row.device_type if row.device_type in DEVICE_TYPES else "unknown",
               "delivery": _amount(row.delivery_amount), "service": DELIVERY_LABELS.get(row.delivery_service)}
-             for row in case.observed]
+             for row in case.observed if row.stage != "completed" or not any(p.order_id and p.captured_at for p in case.attempts)]
     for payment in case.attempts:
         started = "გადახდის მოთხოვნა ბანკში შეიქმნა" if payment.provider_order_id else "გადახდის დაწყების მოთხოვნა დამუშავდა"
         steps.append({"at": payment.created_at, "label": started, "kind": "step", "checkout": checkout_summary(payment)})
         steps.append({"at": payment.captured_at or payment.updated_at, "label": _payment_result(payment),
                       "kind": "issue" if payment.status in {"failed", "cancelled"} else "step"})
+    if (case.paid_at and not any(row.stage == "completed" for row in case.observed)
+            and not any(payment.order_id and payment.captured_at for payment in case.attempts)):
+        steps.append({"at": case.paid_at, "label": STAGE_LABELS["completed"], "kind": "step"})
     steps.sort(key=lambda step: step["at"])
     return [{**step, "at": step["at"].isoformat()} for step in steps[-MAX_STEPS:]], len(steps) > MAX_STEPS
 
@@ -124,12 +142,15 @@ def _case_payload(entry, product_id):
     case, result, reason = entry
     steps, limited = _timeline(case)
     item = next(item for item in case.items if item[0] == product_id)
+    latest_snapshot = None if case.paid_at else next((snapshot for row in reversed(case.observed)
+                            if (snapshot := present_checkout_snapshot(row.form_snapshot, row.created_at))), None)
     return {"started_at": case.started_at.isoformat(), "source": SOURCES.get(case.source, "გზა უცნობია"),
             "devices": sorted({row.device_type if row.device_type in DEVICE_TYPES else "unknown"
-                               for row in case.observed}) or ["unknown"],
+                               for row in case.observed if row.stage != "completed"}) or ["unknown"],
             "quantity": item[1], "unit_price": item[2], "result": result, "label": RESULT_LABELS[result],
             "reason": reason, "steps": steps, "steps_limited": limited, "payment_attempts": len(case.attempts),
-            "has_checkout_steps": bool(case.observed),
+            "form_snapshot": latest_snapshot,
+            "has_checkout_steps": any(row.stage != "completed" for row in case.observed),
             "basket_subtotal": format(sum(Decimal(price) * quantity for _, quantity, price in case.items), ".2f")}
 
 
@@ -137,7 +158,7 @@ def build_checkout_report(period, options):
     lower, upper = period.bounds
     now = timezone.now()
     window = {"created_at__gte": lower - WINDOW, "created_at__lt": min(upper + WINDOW, now)}
-    observations = list(CheckoutProgress.objects.filter(**window).order_by("-created_at", "-pk")[:MAX_RECORDS + 1])
+    observations = list(CheckoutProgress.objects.filter(**window).exclude(stage="closed_context").order_by("-created_at", "-pk")[:MAX_RECORDS + 1])
     payments = list(PaymentTransaction.objects.filter(**window, provider="bog", action="sale", currency="GEL")
                     .only("created_at", "updated_at", "status", "amount", "currency", "checkout_snapshot", "provider",
                           "action", "provider_order_id", "provider_reference", "order_id", "captured_at")
@@ -146,6 +167,8 @@ def build_checkout_report(period, options):
     for case in _cases(observations[:MAX_RECORDS], payments[:MAX_RECORDS]):
         if lower <= case.started_at < upper:
             result, reason = _outcome(case, now)
+            if result == "paid":
+                continue
             for product_id in {item[0] for item in case.items}:
                 products[product_id].append((case, result, reason))
 
