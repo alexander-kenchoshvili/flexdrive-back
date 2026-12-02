@@ -119,6 +119,19 @@ remain accepted. No new ENV, credentials, job or customer-facing consent UI.
 No working/production migration, provider request, actual purchase, push or
 deployment was performed while preparing this change.
 
+Production follow-up (2026-12-02): after owner backend push and explicit migration
+authorization, business0006/0007/0008 were applied atomically to the supplied DO
+defaultdb over TLS. Fresh independent DB-enforced read-only verification confirms
+all expected additions and preservation of all28 existing observations and their
+original fields, other schema/indexes/constraints and auth metadata. Verified
+affected-data backup/result: ignored
+`tmp/business-panel-20261125/checkout-support-production-90d8978102/`.
+No provider operation, credentials on disk/ENV, push or deployment by agent.
+Production DB is ready for owner backend deployment, followed by frontend.
+Deploy backend immediately: these nonnull fields have no persistent DB defaults,
+so the old backend's optional observation inserts can fail during the gap.
+This supersedes the production-migration-pending part of the preparation note.
+
 ## Validation
 
 67 focused backend checks pass in isolated in-memory SQLite with external Requests

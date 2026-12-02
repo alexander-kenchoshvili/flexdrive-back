@@ -99,6 +99,30 @@ def _payment_result(payment):
     return reason["label"] if reason else "გადახდის შედეგი ვერ დადასტურდა"
 
 
+def _last_activity(case):
+    """Compare actual datetimes, matching the events shown in the timeline."""
+    bank_completed = any(payment.order_id and payment.captured_at for payment in case.attempts)
+    times = [case.started_at]
+    for row in case.observed:
+        if row.stage == "completed":
+            if not bank_completed and row.completed_at:
+                times.append(row.completed_at)
+        else:
+            times.append(row.created_at)
+    for payment in case.attempts:
+        times.extend((payment.created_at, payment.captured_at or payment.updated_at))
+    if case.paid_at and not bank_completed:
+        times.append(case.paid_at)
+    return max(times)
+
+
+def _case_sort_key(entry):
+    case = entry[0]
+    return (_last_activity(case), case.started_at,
+            max((row.pk for row in case.observed), default=0),
+            max((row.pk for row in case.attempts), default=0))
+
+
 def _outcome(case, now):
     if case.paid_at:
         retried = any(row.status in {"failed", "cancelled"} and row.created_at < case.paid_at for row in case.attempts)
@@ -144,7 +168,8 @@ def _case_payload(entry, product_id):
     item = next(item for item in case.items if item[0] == product_id)
     latest_snapshot = None if case.paid_at else next((snapshot for row in reversed(case.observed)
                             if (snapshot := present_checkout_snapshot(row.form_snapshot, row.created_at))), None)
-    return {"started_at": case.started_at.isoformat(), "source": SOURCES.get(case.source, "გზა უცნობია"),
+    return {"started_at": case.started_at.isoformat(), "last_activity_at": _last_activity(case).isoformat(),
+            "source": SOURCES.get(case.source, "გზა უცნობია"),
             "devices": sorted({row.device_type if row.device_type in DEVICE_TYPES else "unknown"
                                for row in case.observed if row.stage != "completed"}) or ["unknown"],
             "quantity": item[1], "unit_price": item[2], "result": result, "label": RESULT_LABELS[result],
@@ -176,25 +201,30 @@ def build_checkout_report(period, options):
     selected = options.get("product_id")
     names = Product.objects.filter(pk__in=products).only("id", "name", "sku", "internal_sku").in_bulk()
     rows = []
+    last_activity = {}
     for product_id, cases in products.items():
         product = names.get(product_id)
         name = (product.name or f"პროდუქტი #{product_id}") if product else f"პროდუქტი #{product_id}"
         sku = (product.display_sku or product.sku) if product else ""
         if query and not any(query in (value or "").casefold() for value in (name, sku, product.sku if product else "")):
             continue
-        matching = sum(options["result"] in {"all", entry[1]} for entry in cases)
+        matching_cases = [entry for entry in cases if options["result"] in {"all", entry[1]}]
+        matching = len(matching_cases)
         if not matching:
             continue
         counts = {key: sum(entry[1] == key for entry in cases) for key in RESULT_LABELS}
+        last_activity[product_id] = max(_last_activity(entry[0]) for entry in matching_cases)
         rows.append({"id": product_id, "name": name, "sku": sku, "started": len(cases), "counts": counts,
+                     "last_activity_at": last_activity[product_id].isoformat(),
                      "unfinished": counts["before_bank"] + counts["bank_issue"], "matching": matching})
-    rows.sort(key=lambda row: (-row["unfinished"], -row["matching"], row["name"], row["id"]))
+    rows.sort(key=lambda row: (last_activity[row["id"]], -row["id"]), reverse=True)
     page = Paginator(rows, PAGE_SIZE).get_page(options["page"])
     report = {"period": {"start": str(period.start), "end": str(period.end)}, "products": list(page),
               "page": page.number, "pages": page.paginator.num_pages,
               "limited": max(len(observations), len(payments)) > MAX_RECORDS, "detail": None}
     if selected is not None and any(row["id"] == selected for row in page):
-        entries = [entry for entry in reversed(products[selected]) if options["result"] in {"all", entry[1]}]
+        entries = sorted((entry for entry in products[selected] if options["result"] in {"all", entry[1]}),
+                         key=_case_sort_key, reverse=True)
         detail = Paginator(entries, PAGE_SIZE).get_page(options["case_page"])
         report["detail"] = {"id": selected, "page": detail.number, "pages": detail.paginator.num_pages,
                             "cases": [_case_payload(entry, selected) for entry in detail]}

@@ -466,6 +466,8 @@ WINGO_PICKUP_TITLE = os.getenv("WINGO_PICKUP_TITLE", "").strip()
 WINGO_PICKUP_ADDRESS = os.getenv("WINGO_PICKUP_ADDRESS", "").strip()
 WINGO_PICKUP_PHONE = os.getenv("WINGO_PICKUP_PHONE", "").strip()
 WINGO_PREPARATION_MINUTES = _parse_int_env("WINGO_PREPARATION_MINUTES", 30)
+# Owner-controlled pause. No expiry/date or ENV override; re-enable only on request.
+WINGO_FAST_CHECKOUT_ENABLED = False
 WINGO_DELIVERY_BUFFER_GEL = _parse_money_env("WINGO_DELIVERY_BUFFER_GEL")
 WINGO_WEBHOOK_PUBLIC_URL = os.getenv("WINGO_WEBHOOK_PUBLIC_URL", "").strip().rstrip("/")
 WINGO_WEBHOOK_SECRET = os.getenv("WINGO_WEBHOOK_SECRET", "").strip()

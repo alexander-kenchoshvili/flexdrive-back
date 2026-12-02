@@ -22,7 +22,7 @@ def moment(day=9, hour=11, minute=0):
     return datetime(2026, 11, day, hour, minute, tzinfo=TBILISI)
 
 
-@override_settings(WINGO_PREPARATION_MINUTES=30)
+@override_settings(WINGO_PREPARATION_MINUTES=30, WINGO_FAST_CHECKOUT_ENABLED=True)
 class WingoServiceCalendarTests(SimpleTestCase):
     def test_standard_cutoff_includes_processing_time(self):
         for now, expected in ((moment(), "2026-11-10"), (moment(minute=59, hour=12), "2026-11-11"),
@@ -67,7 +67,7 @@ class WingoServiceCalendarTests(SimpleTestCase):
             self.assertIn("3–5", standard["estimate_label"])
 
 
-@override_settings(WINGO_PREPARATION_MINUTES=30)
+@override_settings(WINGO_PREPARATION_MINUTES=30, WINGO_FAST_CHECKOUT_ENABLED=True)
 class WingoServiceQuoteTests(TestCase):
     def setUp(self):
         refresh_wingo_references(client=reference_client())
@@ -144,8 +144,13 @@ class WingoServiceQuoteTests(TestCase):
 
 
 class WingoServiceBookingTests(WingoShipmentFixture):
+    def frozen_fast_schedule(self, now):
+        # Orders accepted before the pause retain their frozen booking promise.
+        with self.settings(WINGO_FAST_CHECKOUT_ENABLED=True):
+            return service_policy("tbilisi", "fast", now=now)
+
     def test_next_day_fast_sends_explicit_frozen_date_even_before_carrier_cutoff(self):
-        schedule = service_policy("tbilisi", "fast", now=moment(hour=12, minute=40))
+        schedule = self.frozen_fast_schedule(moment(hour=12, minute=40))
         self.change_order(delivery_service_slug="fast", delivery_provider_data={
             **self.order.delivery_provider_data, "delivery_type_id": 2, "schedule": schedule})
         with patch("django.utils.timezone.now", return_value=moment(hour=12, minute=45)):
@@ -157,7 +162,7 @@ class WingoServiceBookingTests(WingoShipmentFixture):
         self.assertEqual(self.order.delivery_price, 46)
 
     def test_provider_date_mismatch_or_missing_date_does_not_confirm_a_different_day(self):
-        schedule = service_policy("tbilisi", "fast", now=moment(hour=15))
+        schedule = self.frozen_fast_schedule(moment(hour=15))
         self.change_order(delivery_service_slug="fast", delivery_provider_data={
             **self.order.delivery_provider_data, "delivery_type_id": 2, "schedule": schedule})
         with patch("django.utils.timezone.now", return_value=moment(hour=15)):
@@ -170,7 +175,7 @@ class WingoServiceBookingTests(WingoShipmentFixture):
                 _validate_identity({**result, "deliveryDate": value}, payload)
 
     def test_provider_ignoring_requested_date_blocks_duplicate_booking(self):
-        schedule = service_policy("tbilisi", "fast", now=moment(hour=12, minute=40))
+        schedule = self.frozen_fast_schedule(moment(hour=12, minute=40))
         self.change_order(delivery_service_slug="fast", delivery_provider_data={
             **self.order.delivery_provider_data, "delivery_type_id": 2, "schedule": schedule})
         self.carrier.create_order.side_effect = lambda payload: self.result(payload, deliveryDate="2026-11-09")

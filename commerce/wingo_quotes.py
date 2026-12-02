@@ -12,7 +12,7 @@ from .delivery_quote_data import (
     DeliveryQuoteError, contents_fingerprint, normalize_quote_items, delivery_order_fields,
 )
 from .wingo_locations import DeliveryLocation, delivery_cities, delivery_locations, resolve_delivery_location
-from .wingo_services import service_policy
+from .wingo_services import service_policy, ensure_checkout_service_available
 
 
 QUOTE_SIGNING_SALT = "commerce.wingo.delivery-quote.v4"
@@ -24,6 +24,7 @@ STANDARD_TARIFF_BY_GROUP = {
 
 
 def build_delivery_quote(*, source, items, region, city, client=None, service_slug="standard"):
+    ensure_checkout_service_available(service_slug)
     if (not isinstance(region, DeliveryLocation) or not isinstance(city, DeliveryLocation)
             or region.region_id != city.region_id or region.external_id != city.external_id):
         raise DeliveryQuoteError("არჩეული რეგიონი და დასახლება არ ემთხვევა.", code="delivery_city_region_mismatch")
@@ -52,7 +53,8 @@ def build_delivery_quote(*, source, items, region, city, client=None, service_sl
                 raise ValueError
         except (KeyError, TypeError, ValueError, ArithmeticError):
             amount = None
-            policy.update(available=False, unavailable_reason="ამ მომსახურების ტარიფი ჯერ ხელმისაწვდომი არ არის.")
+            if policy.get("unavailable_code") != "delivery_service_paused":
+                policy.update(available=False, unavailable_reason="ამ მომსახურების ტარიფი ჯერ ხელმისაწვდომი არ არის.")
         carrier_prices[service] = amount
         options.append({**policy, "price": format(amount + buffer, ".2f") if amount is not None else None})
     selected = next((option for option in options if option["service_slug"] == service_slug), None)
@@ -83,6 +85,7 @@ def build_delivery_quote(*, source, items, region, city, client=None, service_sl
 
 
 def validate_delivery_quote(*, quote_token, source, items, region, city, service_slug="standard"):
+    ensure_checkout_service_available(service_slug)
     if not quote_token:
         raise DeliveryQuoteError("მიწოდების ფასი თავიდან გამოთვალეთ.", code="delivery_quote_required")
     try:

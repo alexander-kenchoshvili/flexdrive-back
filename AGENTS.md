@@ -1,5 +1,46 @@
 # Project Instructions
 
+## Checkout Latest Activity And Fast Shipping Pause Prepared - 2026-12-02
+
+- Owner requested newest checkout activity first and a manual fast-delivery pause.
+  Business Started purchases now sorts product groups and cases by last recorded
+  activity BEFORE pagination, respecting outcome filters and deterministic ties.
+  Added last_activity_at; UI emphasizes it, retains start and ascending timeline,
+  formats 24-hour Tbilisi times with seconds. Period still selects start dates.
+- WINGO_FAST_CHECKOUT_ENABLED=False in settings (no ENV/date/automatic expiry).
+  Standard quote exposes fast as natively disabled with Georgian temporary-pause
+  reason; both checkouts use it. New fast quotes and stale signed fast quote
+  validation fail with delivery_service_paused before new financial preparation.
+  Restored fast drafts reset only for explicit pause to freshly quoted standard;
+  transient tariff/network failures retain the existing conservative behavior.
+- Previously prepared/submitted payments, frozen order values/completion/courier
+  bookings stay unchanged. Re-enable only on owner request via True + backend
+  deploy. Deploy BOTH repos backend first; no migration/new ENV/job. No working/
+  production DB, provider HTTP, actual purchase, server/browser, push or deploy.
+-96 backend checks in isolated memory SQLite with Requests HTTP blocked and109
+  frontend checks pass; scoped ESLint/strict app vue-tsc and whitespace pass.
+  Existing CKEditor/staticfiles warnings only. Not full-suite/live PG/browser.
+  docs/CHECKOUT_ORDERING_AND_FAST_DELIVERY_PAUSE.md records scope and rollout.
+
+## Checkout Support PRODUCTION Migrations Applied - 2026-12-02
+
+- Owner pushed backend code, supplied production access and explicitly requested
+  migrations. Fresh TLS/DB-enforced READ ONLY preflight verified intended DO
+  defaultdb, business0005 and exact pending plan business0006/0007/0008 only.
+- Applied all3 in one PostgreSQL transaction with5s lock/30s statement timeouts,
+  normal Django migration metadata. Locked affected-row/schema/metadata backup
+  verified in ignored tmp/business-panel-20261125/
+  checkout-support-production-90d8978102/. Fresh independent READ ONLY verification
+  confirms exact columns/defaults, expected FK/NOT NULL constraints and indexes,
+  all28 historical observation rows/every original value, existing global schema/
+  indexes/constraints and content types/permissions preserved. No history backfill.
+- Password only hidden input/in-memory settings; no credential file/ENV/command
+  line. No provider HTTP, checkout/order creation, production ENV, push/deploy by
+  agent. Owner instructed to deploy already-pushed BACKEND immediately, then
+  FRONTEND. New nonnull columns lack persistent DB defaults: old backend can miss
+  optional checkout-support writes until updated. No new ENV/job. Supersedes
+  production-migrations-pending notes below for business0006/0007/0008.
+
 ## Checkout Support Success Retention Corrected - 2026-12-02
 
 - Owner clarified clean successes must disappear from support report, while an

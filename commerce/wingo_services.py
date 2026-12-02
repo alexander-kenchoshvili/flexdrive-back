@@ -15,6 +15,12 @@ SERVICES = {"standard": (1, "სტანდარტული მიტან�
 MONTHS = ("იანვარი", "თებერვალი", "მარტი", "აპრილი", "მაისი", "ივნისი", "ივლისი",
           "აგვისტო", "სექტემბერი", "ოქტომბერი", "ნოემბერი", "დეკემბერი")
 WEEKDAYS = ("ორშაბათი", "სამშაბათი", "ოთხშაბათი", "ხუთშაბათი", "პარასკევი", "შაბათი", "კვირა")
+FAST_PAUSED_MESSAGE = "სწრაფი მიწოდება დროებით მიუწვდომელია."
+
+
+def ensure_checkout_service_available(service):
+    if service == "fast" and settings.WINGO_FAST_CHECKOUT_ENABLED is not True:
+        raise DeliveryQuoteError(FAST_PAUSED_MESSAGE, code="delivery_service_paused", status_code=400)
 
 
 def working_days(day, count):
@@ -44,6 +50,10 @@ def service_policy(group, service, *, now=None):
               "available": True, "unavailable_reason": "", "estimated_delivery_date": None,
               "estimate_label": "3–5 სამუშაო დღეში, მარშრუტის გრაფიკის მიხედვით",
               "booking_deadline_at": None, "checkout_deadline_at": None}
+    if service == "fast" and settings.WINGO_FAST_CHECKOUT_ENABLED is not True:
+        result.update(available=False, unavailable_reason=FAST_PAUSED_MESSAGE, unavailable_code="delivery_service_paused",
+                      estimate_label="")
+        return result
     if group != "tbilisi":
         if service == "fast":
             result.update(available=False, unavailable_reason="სწრაფი მიტანა მხოლოდ თბილისშია ხელმისაწვდომი.")

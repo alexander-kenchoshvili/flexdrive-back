@@ -253,6 +253,7 @@ class WingoQuoteAPITests(TestCase):
                 self.assertNotIn("PRIVATE-SKU", str(response.data))
 
     @override_settings(WINGO_DELIVERY_BUFFER_GEL=Decimal("3.00"))
+    @override_settings(WINGO_FAST_CHECKOUT_ENABLED=True)
     def test_buffer_reaches_cart_buy_now_options_and_ignores_client_price_fields(self):
         cart = Cart.objects.create(user=self.user)
         CartItem.objects.create(cart=cart, product=self.product, quantity=1)

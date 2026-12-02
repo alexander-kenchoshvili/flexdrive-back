@@ -521,6 +521,81 @@ class CheckoutReportTests(APITestCase):
         self.assertIsNone(cases[0]["form_snapshot"])
 
 
+class CheckoutOrderingTests(APITestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Ordering", slug="ordering")
+        self.start = timezone.now().astimezone(TBILISI).replace(hour=23, minute=30, second=0, microsecond=0) - timedelta(days=3)
+        self.sequence = 0
+
+    def product(self, index):
+        return Product.objects.create(category=self.category, name=f"Part {index}", slug=f"ordering-{index}",
+                                      sku=f"ORDER-SUP-{index}", internal_sku=f"FD-ORDER-{index}", price=60)
+
+    def observation(self, product, key, when, stage="opened", **fields):
+        self.sequence += 1
+        row = CheckoutProgress.objects.create(basket_key=key.ljust(64, "x"), event_key=str(self.sequence).zfill(64),
+                    source="cart", stage=stage, items=[[product.pk, 1, "60.00"]], **fields)
+        CheckoutProgress.objects.filter(pk=row.pk).update(created_at=when)
+        return row
+
+    def report(self, **options):
+        from .checkout_report import build_checkout_report
+        from .reports import ReportPeriod
+        period = ReportPeriod(self.start.date(), self.start.date() + timedelta(days=1))
+        return build_checkout_report(period, {"q": "", "result": "all", "page": 1, "case_page": 1, **options})
+
+    def test_case_order_is_last_activity_before_pagination_and_timeline_stays_chronological(self):
+        product = self.product(1)
+        for index in range(21):
+            self.observation(product, f"case-{index}", self.start + timedelta(minutes=index))
+        latest = self.start + timedelta(minutes=31, seconds=1)
+        self.observation(product, "case-0", latest, "form_invalid")
+        report = self.report(product_id=product.pk)
+        cases = report["detail"]["cases"]
+        self.assertEqual(report["detail"]["pages"], 2)
+        self.assertEqual(datetime.fromisoformat(cases[0]["started_at"]), self.start)
+        self.assertEqual(datetime.fromisoformat(cases[0]["last_activity_at"]), latest)
+        self.assertEqual([datetime.fromisoformat(step["at"]) for step in cases[0]["steps"]],
+                         [self.start, latest])
+        second = self.report(product_id=product.pk, case_page=2)["detail"]["cases"]
+        self.assertEqual(len(second), 1)
+        self.assertEqual(datetime.fromisoformat(second[0]["started_at"]), self.start + timedelta(minutes=1))
+
+    def test_products_order_by_latest_matching_activity_before_pagination_and_not_counts(self):
+        products = [self.product(index) for index in range(21)]
+        for index, product in enumerate(products):
+            self.observation(product, f"product-{index}", self.start + timedelta(minutes=index))
+        self.observation(products[1], "extra-count", self.start)
+        latest = self.start + timedelta(hours=23, minutes=59, seconds=59)
+        self.observation(products[0], "product-0", latest, "form_invalid")
+        report = self.report()
+        self.assertEqual(report["pages"], 2)
+        self.assertEqual(report["products"][0]["id"], products[0].pk)
+        self.assertEqual(datetime.fromisoformat(report["products"][0]["last_activity_at"]), latest)
+        self.assertEqual(report["products"][1]["id"], products[-1].pk)
+        self.assertEqual(self.report(page=2)["products"][0]["id"], products[1].pk)
+        # Payment result changes use their recorded update time, not creation.
+        newer = self.start + timedelta(days=1, hours=1)
+        from .checkout_report import CheckoutCase, _last_activity
+        from types import SimpleNamespace
+        case = CheckoutCase(self.start, "cart", [], attempts=[SimpleNamespace(
+            order_id=None, created_at=self.start, captured_at=None, updated_at=newer)])
+        self.assertEqual(_last_activity(case), newer)
+
+    def test_filtered_cases_ignore_newer_other_outcomes_and_success_uses_completion_time(self):
+        product = self.product(1)
+        self.observation(product, "before", self.start, "form_invalid")
+        completion = self.start + timedelta(hours=3)
+        self.observation(product, "completed", self.start + timedelta(minutes=1), "form_invalid")
+        self.observation(product, "completed", self.start + timedelta(minutes=2), "completed", completed_at=completion)
+        report = self.report(product_id=product.pk)
+        self.assertEqual(report["detail"]["cases"][0]["result"], "paid_later")
+        self.assertEqual(datetime.fromisoformat(report["detail"]["cases"][0]["last_activity_at"]), completion)
+        filtered = self.report(product_id=product.pk, result="before_bank")
+        self.assertEqual(datetime.fromisoformat(filtered["products"][0]["last_activity_at"]), self.start)
+        self.assertEqual(len(filtered["detail"]["cases"]), 1)
+
+
 class CheckoutDeviceTests(SimpleTestCase):
     def test_device_hints_cover_phones_tablets_computers_and_unknown_agents(self):
         for agent, expected in (
