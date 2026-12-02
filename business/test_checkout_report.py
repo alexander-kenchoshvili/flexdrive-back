@@ -521,6 +521,80 @@ class CheckoutReportTests(APITestCase):
         self.assertIsNone(cases[0]["form_snapshot"])
 
 
+    def test_contact_is_visible_two_hours_after_capture_without_payment_or_consent(self):
+        self.observe("form_updated", operational_checkout=True, analytics_consent=False, form_snapshot={"values": {
+            "first_name": "ანა", "last_name": "ტესტი", "phone": "+995 555 12 34 56"}})
+        CheckoutProgress.objects.update(created_at=self.start)
+        self.enable_report()
+        with patch("business.checkout_report.timezone.now", return_value=self.start + timedelta(hours=2)):
+            case = self.report_for_product()["detail"]["cases"][0]
+        self.assertEqual([field["field"] for field in case["contact"]], ["phone", "first_name", "last_name"])
+        self.assertEqual(case["contact"][0]["value"], "+995 555 12 34 56")
+        self.assertFalse(any(field["previous"] for field in case["contact"]))
+        self.assertIsNone(case["last_issue"])
+        self.assertEqual(case["steps"], [])
+        self.assertEqual(case["saved_updates"], 1)
+        self.assertEqual(case["label"], "გადახდის დაწყება არ დაფიქსირებულა")
+
+    def test_cleared_contact_keeps_last_nonempty_value_explicitly_marked_as_previous(self):
+        for values in ({"first_name": "ანა", "phone": "555123456"}, {"first_name": "ნინო", "phone": "555123457"},
+                       {"first_name": "ნინო", "phone": ""}, {"delivery_region_id": 1}):
+            self.observe("form_updated", operational_checkout=True, form_snapshot={"values": values})
+        CheckoutProgress.objects.update(created_at=self.start)
+        self.enable_report()
+        case = self.report_for_product()["detail"]["cases"][0]
+        fields = {field["field"]: field for field in case["contact"]}
+        self.assertEqual(fields["phone"]["value"], "555123457")
+        self.assertTrue(fields["phone"]["previous"])
+        self.assertEqual(fields["first_name"]["value"], "ნინო")
+        self.assertFalse(fields["first_name"]["previous"])
+        self.assertNotIn("last_name", fields)
+        # The captured latest snapshot is not rewritten to resurrect cleared data.
+        self.assertEqual(case["form_snapshot"]["fields"][0]["field"], "delivery_region_id")
+
+    def test_autosaves_cannot_bury_field_errors_and_do_not_fill_the_timeline(self):
+        diagnostic = {"origin": "browser", "payment_method": "card", "fields": [
+            {"field": "personal_number", "code": "required"}]}
+        self.observe("form_invalid", operational_checkout=True, form_diagnostics=diagnostic,
+                     form_snapshot={"values": {"phone": "555123456", "personal_number": ""}})
+        original = CheckoutProgress.objects.get()
+        CheckoutProgress.objects.update(created_at=self.start)
+        for index in range(45):
+            row = CheckoutProgress.objects.create(source="cart", stage="form_updated", basket_key=original.basket_key,
+                event_key=f"support-update-{index}", items=original.items, form_snapshot={"values": {"note": str(index)}})
+            CheckoutProgress.objects.filter(pk=row.pk).update(created_at=self.start + timedelta(seconds=index + 1))
+        self.enable_report()
+        case = self.report_for_product()["detail"]["cases"][0]
+        self.assertEqual(case["saved_updates"], 45)
+        self.assertEqual(len(case["steps"]), 1)
+        self.assertFalse(case["steps_limited"])
+        self.assertEqual(case["last_issue"]["form_diagnostics"]["fields"][0], {
+            "field": "personal_number", "label": "პირადი ნომერი", "reason": "ველი შესავსებია"})
+        self.assertEqual(case["contact"][0]["value"], "555123456")
+
+    def test_recovered_purchase_has_no_contact_even_when_old_snapshots_still_exist(self):
+        self.observe("form_invalid", operational_checkout=True, form_snapshot={"values": {"phone": "PRIVATE-PHONE"}})
+        CheckoutProgress.objects.update(created_at=self.start)
+        self.payment(2, status="paid")
+        self.enable_report()
+        case = self.report_for_product()["detail"]["cases"][0]
+        self.assertEqual(case["result"], "paid_later")
+        self.assertEqual(case["contact"], [])
+        self.assertIsNotNone(case["last_issue"])
+        self.assertNotIn("PRIVATE-PHONE", str(case))
+
+    def test_latest_bank_failure_takes_priority_over_an_older_form_issue(self):
+        self.observe("form_invalid", operational_checkout=True, form_diagnostics={
+            "origin": "browser", "payment_method": "card", "fields": [{"field": "phone", "code": "required"}]})
+        CheckoutProgress.objects.update(created_at=self.start)
+        self.payment(2)
+        self.enable_report()
+        issue = self.report_for_product()["detail"]["cases"][0]["last_issue"]
+        self.assertEqual(issue["stage"], "bank_result")
+        self.assertIsNone(issue["form_diagnostics"])
+        self.assertEqual(datetime.fromisoformat(issue["at"]), self.start + timedelta(minutes=2, seconds=20))
+
+
 class CheckoutOrderingTests(APITestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Ordering", slug="ordering")

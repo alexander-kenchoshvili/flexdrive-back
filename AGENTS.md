@@ -1,5 +1,28 @@
 # Project Instructions
 
+## Checkout Contact And Error Report Simplified - 2026-12-02
+
+- Owner wants phone/name and exact error first, without repeated autosave rows.
+  Selected private cases add revalidated contact/last_issue/saved_updates. Latest
+  nonempty contact per field stays accessible if later cleared, explicitly dated
+  and marked earlier; actual snapshots/clearing remain intact. No cross-source/
+  owner merging, new persistence/backfill or product-list PII. Prior screenshot's
+  production case was not accessed; never claim its missing contact recovered.
+- UI shows phone (entered text, numeric-only tel link), names and latest exact
+  field/reason first; meaningful history/other fields/error snapshots behind closed
+  details. Autosaves excluded BEFORE40-step cap; latest issue independent of cap,
+  with newer bank failure taking priority. Open label no longer claims presence.
+  Sorting/grouping/outcome codes unchanged. Shared collector pre-unmount flush
+  added while form state exists; existing best-effort/consent/owner guards remain.
+- Clean-success exclusion and recovered-success PII erasure preserved; contact
+  also server-redacted and defensively hidden for success.71 backend checks in
+  memory SQLite with Requests HTTP blocked,106 frontend checks (real vee form +
+  collector departure/route/error and Vue SSR), scoped ESLint/strict app vue-tsc,
+  migration drift/whitespace pass. Existing CKEditor/staticfiles warnings only.
+- Deploy BOTH repos backend first. No new migration/ENV/job, working/production
+  DB/provider/purchase/server/browser/push/deploy action. No live PG concurrency/
+  full-suite/full-build claim. docs/BUSINESS_CHECKOUT_FORM_DIAGNOSTICS.md updated.
+
 ## Checkout Latest Activity And Fast Shipping Pause Prepared - 2026-12-02
 
 - Owner requested newest checkout activity first and a manual fast-delivery pause.

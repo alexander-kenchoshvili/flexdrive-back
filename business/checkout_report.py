@@ -23,7 +23,7 @@ MAX_RECORDS = 2500
 PAGE_SIZE = 20
 MAX_STEPS = 40
 RESULT_LABELS = {
-    "open": "გაფორმება ჯერ მიმდინარეობს",
+    "open": "გადახდის დაწყება არ დაფიქსირებულა",
     "before_bank": "ბანკამდე შეჩერდა",
     "bank_pending": "ბანკის შედეგი მოლოდინშია",
     "bank_issue": "გადახდა ვერ დასრულდა",
@@ -149,7 +149,8 @@ def _timeline(case):
                  if row.stage == "form_invalid" else {}),
               "device_type": row.device_type if row.device_type in DEVICE_TYPES else "unknown",
               "delivery": _amount(row.delivery_amount), "service": DELIVERY_LABELS.get(row.delivery_service)}
-             for row in case.observed if row.stage != "completed" or not any(p.order_id and p.captured_at for p in case.attempts)]
+             for row in case.observed if row.stage != "form_updated"
+             and (row.stage != "completed" or not any(p.order_id and p.captured_at for p in case.attempts))]
     for payment in case.attempts:
         started = "გადახდის მოთხოვნა ბანკში შეიქმნა" if payment.provider_order_id else "გადახდის დაწყების მოთხოვნა დამუშავდა"
         steps.append({"at": payment.created_at, "label": started, "kind": "step", "checkout": checkout_summary(payment)})
@@ -160,6 +161,38 @@ def _timeline(case):
         steps.append({"at": case.paid_at, "label": STAGE_LABELS["completed"], "kind": "step"})
     steps.sort(key=lambda step: step["at"])
     return [{**step, "at": step["at"].isoformat()} for step in steps[-MAX_STEPS:]], len(steps) > MAX_STEPS
+
+
+def _support_contact(case):
+    """Keep captured contact useful without presenting cleared values as current."""
+    if case.paid_at:
+        return []
+    snapshots = [snapshot for row in reversed(case.observed)
+                 if (snapshot := present_checkout_snapshot(row.form_snapshot, row.created_at))]
+    result = []
+    for key in ("phone", "first_name", "last_name"):
+        latest = next((field for snapshot in snapshots for field in snapshot["fields"] if field["field"] == key), None)
+        for snapshot in snapshots:
+            field = next((field for field in snapshot["fields"] if field["field"] == key), None)
+            if field and field["value"].strip():
+                result.append({**field, "at": snapshot["at"], "previous": latest is not field})
+                break
+    return result
+
+
+def _last_issue(case):
+    # Independent of the bounded timeline: autosaves cannot hide the last error.
+    row = next((row for row in reversed(case.observed) if row.stage in ERROR_STAGES), None)
+    issues = ([{"at": row.created_at, "stage": row.stage, "label": STAGE_LABELS[row.stage],
+                "form_diagnostics": present_form_diagnostics(row.form_diagnostics) if row.stage == "form_invalid" else None}]
+              if row else [])
+    issues.extend({"at": payment.captured_at or payment.updated_at, "stage": "bank_result",
+                   "label": _payment_result(payment), "form_diagnostics": None}
+                  for payment in case.attempts if payment.status in {"failed", "cancelled"})
+    if not issues:
+        return None
+    latest = max(issues, key=lambda issue: issue["at"])
+    return {**latest, "at": latest["at"].isoformat()}
 
 
 def _case_payload(entry, product_id):
@@ -175,6 +208,8 @@ def _case_payload(entry, product_id):
             "quantity": item[1], "unit_price": item[2], "result": result, "label": RESULT_LABELS[result],
             "reason": reason, "steps": steps, "steps_limited": limited, "payment_attempts": len(case.attempts),
             "form_snapshot": latest_snapshot,
+            "contact": _support_contact(case), "last_issue": _last_issue(case),
+            "saved_updates": sum(row.stage == "form_updated" for row in case.observed),
             "has_checkout_steps": any(row.stage != "completed" for row in case.observed),
             "basket_subtotal": format(sum(Decimal(price) * quantity for _, quantity, price in case.items), ".2f")}
 

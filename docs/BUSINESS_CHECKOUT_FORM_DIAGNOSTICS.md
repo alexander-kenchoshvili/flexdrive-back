@@ -1,5 +1,66 @@
 # Checkout support history and form details
 
+## Contact-first report correction — 2026-12-02
+
+The report now prioritizes two blocks: captured phone/first/last name, and the
+latest recorded issue with exact allowlisted field/reason when available. Phone
+text is displayed as entered; only numeric phone-shaped values receive a local
+`tel:` link. Neither the link nor captured values verifies contact ownership.
+Names and phone-shaped text remain escaped. No extra customer copy was added.
+
+Selected private cases add `contact`, `last_issue` and `saved_updates`. Contact
+is derived from revalidated stored snapshots within that case; it uses the latest
+nonempty captured value of each contact field. If a later capture explicitly
+cleared that field, the earlier value is dated and marked **ადრე შეყვანილი · ბოლო
+ჩანაწერში ველი ცარიელია**. The latest snapshot and actual clearing remain intact;
+the earlier contact is never silently presented as the current field value.
+No new persistence, cross-owner/source merging or historical backfill is involved.
+This can expose an already captured earlier contact, but cannot recover data that
+never reached the server. Product list rows remain free of contact information.
+
+Autosave rows are excluded before the timeline's 40-step limit; their count is
+available in collapsed details. The latest error is chosen independently from
+all recorded case observations and failed/cancelled bank results, using their
+actual timestamps. A later bank failure outranks an older form error. Autosaves
+cannot bury field diagnostics. An old error is described as recorded history,
+not proof the field is still invalid after later edits. Missing specifics remain
+unknown; empty input alone is not labeled a validation failure.
+
+The main view no longer shows the empty-field grid, repeated last-step highlight,
+device paragraphs or the whole timeline. Other filled fields, error-moment
+snapshots and meaningful history remain behind native closed details. Responsive
+layout uses one column on mobile and two at lg, wrapping long captured values.
+The former open label now says **გადახდის დაწყება არ დაფიქსირებულა**, without
+claiming the person is still present. Grouping/outcome codes/date filtering and
+newest-activity sorting are unchanged; no precise abandonment time is inferred.
+
+The shared collector also flushes in Vue's `onBeforeUnmount`, while form state
+is still available, in addition to blur/hidden/pagehide/scope disposal. It retains
+ordered best-effort keepalive writes, consent independence, dedup and all existing
+host/staff/internal/owner/CSRF guards. New tests run the real vee-validate form
+and collector together for both sources, guest/account and immediate departure
+without submit, timer or consent; route unmount and field-error snapshots are
+covered. Network loss/browser termination can still prevent delivery.
+
+Clean successes remain excluded; recovered successes keep issue metadata but
+have no contact/latest/error snapshot copies. Frontend defensively hides contact
+even if an unexpected successful response contains it. Existing completion,
+replay/outage/rollback/account-deletion handling stays intact.
+
+Validation: 71 backend checks in isolated in-memory SQLite with external Requests
+HTTP blocked; 106 frontend checks including real form/collector lifecycle and
+actual Vue SSR; scoped ESLint, strict app vue-tsc, migration drift and whitespace
+pass. Existing CKEditor/staticfiles warnings remain. No browser/dev server/full
+build or live PostgreSQL concurrency claim; existing owner rules prohibit browser
+automation unless explicitly requested. The specific production case from the
+screenshot was not accessed; no claim its missing contact was recovered.
+
+Deploy **backend first, then frontend**. No new migration, ENV or job. Previous
+business0006/0007/0008 production migration status below is unchanged. No working/
+production DB writes, provider requests, real purchase, push or deploy by agent.
+This section supersedes the old always-expanded presentation/latest-only contact
+description below; the original capture and completion boundaries still apply.
+
 Prepared 2026-12-02 for the existing Business panel / Carts / Started purchases.
 Owner explicitly requested checkout field capture before submission and on errors,
 independent of analytics/cookie consent, without additional customer-facing copy
