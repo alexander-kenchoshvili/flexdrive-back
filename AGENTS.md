@@ -1,5 +1,30 @@
 # Project Instructions
 
+## Wingo Five Customer Stages And Credo Tracking Prepared - 2026-12-03
+
+- Owner keeps all five existing labels. Wingo 1 preserves new; 2/3 maps to
+  confirmed; 5 to processing; 6/7 to shipped; 9 to delivered. Booking alone
+  leaves a new order new. Older/manual advanced statuses never rewind.
+- Tracking now uses existing has_credo_fulfillment_authorization for Credo:
+  trusted bank12/5 and complete order/attempt/reservation linkage without review,
+  pending/paid allowed before statement cash. Paid alone cannot bypass this.
+  Restocked/cancelled/returning orders stay blocked; other unpaid methods remain
+  blocked. Webhook authentication/current API verification/leases/stale/final
+  guards, finances and stock behavior preserved. No new shipment on status reads.
+- 286 isolated memory-SQLite checks with socket HTTP blocked: 284 pass, two
+  unrelated errors reproduce with unchanged HEAD tracking code (old checkout
+  fixture missing required personal number; business XLSX cell expectation).
+  Both offers and sources through actual local Credo signature plus Wingo webhook,
+  all stages before cash, bank5 continuation/replay, guards and public status
+  covered. 73 frontend checks, scoped ESLint, strict app vue-tsc, migration drift
+  and whitespace pass. Existing CKEditor/staticfiles warnings; no full-suite or
+  live PostgreSQL/browser claim.
+- Deploy BOTH repos, backend first; frontend only updates two stage descriptions.
+  No migration/ENV/job/backfill, working/production DB or provider request,
+  purchase, push or deploy. Existing stuck new orders advance on next successful
+  webhook or existing admin status refresh; customer must refresh their page.
+  docs/WINGO_TRACKING.md records mapping, rollout and verification limits.
+
 ## Accountant Credo Waybill Details Prepared - 2026-12-02
 
 - Owner needs buyer and product details before Credo statement-confirmed cash.

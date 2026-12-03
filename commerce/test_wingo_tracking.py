@@ -56,9 +56,19 @@ class WingoTrackingFixture(WingoShipmentFixture):
 
 
 class WingoTrackingTests(WingoTrackingFixture):
+    def test_booking_and_initial_status_leave_a_new_order_new(self):
+        self.shipment.delete()
+        self.change_order(status="new")
+        self.shipment = self.submit()
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "new")
+        self.assertEqual(self.sync(1), "synced")
+        self.assertEqual(self.order.status, "new")
+
     def test_authenticated_statuses_advance_the_existing_order_progress(self):
-        for i, (status, expected) in enumerate(((1, "confirmed"), (2, "processing"), (3, "shipped"),
-                                                (5, "shipped"), (6, "shipped"), (7, "shipped"), (9, "delivered"))):
+        self.change_order(status="new")
+        for i, (status, expected) in enumerate(((1, "new"), (2, "confirmed"), (3, "confirmed"),
+                                                (5, "processing"), (6, "shipped"), (7, "shipped"), (9, "delivered"))):
             with self.subTest(status=status):
                 self.assertEqual(self.sync(status, i), "synced")
                 self.assertEqual((self.order.status, self.shipment.carrier_status), (expected, status))
@@ -75,6 +85,34 @@ class WingoTrackingTests(WingoTrackingFixture):
         self.assertIsNone(self.shipment.tracking_token)
         self.assertIsNone(self.shipment.tracking_lock_until)
 
+    def test_first_observation_can_skip_directly_to_any_later_stage(self):
+        for status, expected in ((2, "confirmed"), (3, "confirmed"), (5, "processing"),
+                                 (6, "shipped"), (7, "shipped"), (9, "delivered")):
+            with self.subTest(status=status):
+                self.change_order(status="new")
+                WingoShipment.objects.filter(pk=self.shipment.pk).update(
+                    carrier_status=1, carrier_updated_at=None, tracking_history=[])
+                self.assertEqual(self.sync(status), "synced")
+                self.assertEqual(self.order.status, expected)
+
+    def test_old_mapping_progress_is_not_rewound_by_new_mapping(self):
+        for order_status, carrier_status in (("confirmed", 1), ("processing", 2), ("shipped", 5)):
+            with self.subTest(order_status=order_status):
+                self.change_order(status=order_status)
+                WingoShipment.objects.filter(pk=self.shipment.pk).update(
+                    carrier_status=carrier_status, carrier_updated_at=None)
+                self.sync(carrier_status)
+                self.assertEqual(self.order.status, order_status)
+
+    def test_pending_card_and_restored_inventory_do_not_advance(self):
+        self.change_order(status="new", payment_status="pending")
+        self.assertEqual(self.sync(5), "review")
+        self.assertEqual(self.order.status, "new")
+        self.change_order(payment_status="paid", stock_restored_at=timezone.now())
+        # A restocked order must not be reactivated by a late courier update.
+        self.assertEqual(self.sync(6, 1), "review")
+        self.assertEqual(self.order.status, "new")
+
     def test_old_canonical_response_cannot_overwrite_later_progress(self):
         self.sync(9, 10)
         self.assertEqual(self.sync(3, 1), "stale")
@@ -84,7 +122,7 @@ class WingoTrackingTests(WingoTrackingFixture):
     def test_equal_provider_time_with_conflicting_status_needs_review(self):
         self.sync(3)
         self.assertEqual(self.sync(9), "review")
-        self.assertEqual((self.order.status, self.shipment.carrier_status), ("shipped", 3))
+        self.assertEqual((self.order.status, self.shipment.carrier_status), ("confirmed", 3))
         self.assertTrue(self.shipment.tracking_error)
 
     def test_delivered_cannot_revert_even_with_newer_provider_time(self):
@@ -109,7 +147,7 @@ class WingoTrackingTests(WingoTrackingFixture):
         self.assertFalse(OrderReturn.objects.exists())
 
     def test_canonical_regression_keeps_customer_progress_forward(self):
-        self.sync(3)
+        self.sync(6)
         self.assertEqual(self.sync(2, 1), "review")
         self.assertEqual(self.order.status, "shipped")
         self.assertEqual(self.shipment.carrier_status, 2)
@@ -216,7 +254,7 @@ class WingoWebhookTests(WingoTrackingFixture):
         response = self.callback()
         self.assertEqual(response.status_code, 200)
         self.order.refresh_from_db()
-        self.assertEqual(self.order.status, "shipped")
+        self.assertEqual(self.order.status, "confirmed")
         self.carrier.get_order.assert_called_once_with("internal-wingo-id")
         self.carrier.create_order.assert_called_once()  # fixture booking, no callback POST
 
@@ -224,7 +262,7 @@ class WingoWebhookTests(WingoTrackingFixture):
         self.carrier.get_order.return_value = self.result_at(2)
         self.assertEqual(self.callback(self.notification(status=9)).status_code, 200)
         self.order.refresh_from_db()
-        self.assertEqual(self.order.status, "processing")
+        self.assertEqual(self.order.status, "confirmed")
 
     def test_repeated_notifications_have_one_effect(self):
         self.carrier.get_order.return_value = self.result_at(9)
@@ -291,7 +329,7 @@ class WingoWebhookTests(WingoTrackingFixture):
         self.assertEqual(self.callback().status_code, 200)
         self.shipment.refresh_from_db()
         self.order.refresh_from_db()
-        self.assertEqual((self.shipment.state, self.order.status), ("created", "shipped"))
+        self.assertEqual((self.shipment.state, self.order.status), ("created", "confirmed"))
         self.assertEqual(self.shipment.provider_order_id, "internal-wingo-id")
         self.assertEqual(self.carrier.create_order.call_count, 2)  # setup success + one uncertain POST
 

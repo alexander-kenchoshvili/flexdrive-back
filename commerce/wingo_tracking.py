@@ -17,7 +17,8 @@ STATUS_LABELS = {
     5: "საწყობშია", 6: "გატანილია ჩასაბარებლად", 7: "მძღოლი გზაშია",
     8: "დაყოვნებულია", 9: "ჩაბარებულია", 10: "გაუქმებულია", 11: "დაბრუნებულია",
 }
-STATUS_TARGETS = {2: "processing", 3: "shipped", 5: "shipped", 6: "shipped", 7: "shipped", 9: "delivered"}
+# Pickup confirms the order; only dispatch from Wingo's warehouse is "shipped".
+STATUS_TARGETS = {2: "confirmed", 3: "confirmed", 5: "processing", 6: "shipped", 7: "shipped", 9: "delivered"}
 ORDER_RANK = {"new": 0, "confirmed": 1, "processing": 2, "shipped": 3, "delivered": 4}
 ATTENTION = {4, 8, 10, 11}
 FINAL = {9, 10, 11}
@@ -77,6 +78,8 @@ def _claim(order_id, *, notification):
 
 
 def _apply(shipment, token, result, *, client):
+    from .services import has_credo_fulfillment_authorization
+
     status = result.get("orderStatusId")
     if type(status) is not int or status not in STATUS_LABELS:
         raise WingoTrackingError("Wingo-სგან უცნობი სტატუსი მოვიდა. შეკვეთის მდგომარეობა უცვლელია.")
@@ -109,6 +112,10 @@ def _apply(shipment, token, result, *, client):
                 _accept_created(order, locked, result)
             locked.carrier_status = status
             locked.carrier_updated_at = updated_at
+            # A trusted Credo signature authorizes fulfillment before settlement.
+            # Keep its existing linkage/review checks, including after bank status 5.
+            payment_ready = (has_credo_fulfillment_authorization(order) if order.payment_method == "credo"
+                             else order.payment_status == "paid")
             if (status == 10 and order.status in {"new", "confirmed", "processing"}
                     and not OrderReturn.objects.filter(order=order, disposition="from_customer").exists()
                     and not any(row.get("status") in {3, 5, 6, 7, 9, 11}
@@ -116,7 +123,7 @@ def _apply(shipment, token, result, *, client):
                 locked.cancellation_verified_at = timezone.now()
             elif status in ATTENTION:
                 outcome, issue = "review", "გზავნილს ყურადღება სჭირდება. გადაამოწმეთ Wingo-სთან; თანხა და მარაგი არ შეცვლილა."
-            elif (order.status not in ORDER_RANK or order.payment_status != "paid"
+            elif (order.status not in ORDER_RANK or not payment_ready or order.stock_restored_at
                   or OrderReturn.objects.filter(order=order).exists()):
                 outcome, issue = "review", "შეკვეთის გადახდა/დაბრუნება შესამოწმებელია. შეკვეთის სტატუსი არ შეცვლილა."
             else:
