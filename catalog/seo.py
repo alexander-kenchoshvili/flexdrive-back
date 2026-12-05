@@ -1,4 +1,4 @@
-"""Automatic product titles derived from current catalog data, never persisted."""
+"""Automatic product metadata derived from current catalog data, never persisted."""
 import re
 import unicodedata
 
@@ -105,7 +105,7 @@ def product_fitment_labels(product, *, separator=" ", year_separator="–"):
     )]
 
 
-def automatic_product_seo_title(product):
+def _automatic_product_title(product):
     name = _SIDE_MARKER.sub(
         lambda match: "მარცხენა" if match[1].upper() == "LH" else "მარჯვენა",
         _text(product.name),
@@ -152,8 +152,48 @@ def _with_manufacturer(title, product):
     return f"{title} — {label}" if label and not _contains_label(title, label) else title
 
 
+def _oem_codes(product):
+    # Keep spaces/hyphens/slashes inside a code intact; only explicit list
+    # separators identify alternatives. Do not manufacture a code from the SKU.
+    codes = []
+    for value in re.split(r"[,;|\r\n]+", str(product.manufacturer_part_number or "")):
+        code = _text(value)
+        if code and code.casefold() not in {item.casefold() for item in codes}:
+            codes.append(code)
+    return codes
+
+
+def automatic_product_seo_title(product):
+    title = _automatic_product_title(product)
+    codes = _oem_codes(product)
+    # Keep an alternatives list out of the title; descriptions can carry it.
+    if codes and not _contains_label(title, codes[0]):
+        title = f"{title} — OEM: {codes[0]}"
+    return title
+
+
 def product_seo_title(product):
     return str(product.seo_title or "").strip() or automatic_product_seo_title(product)
+
+
+def product_seo_description(product):
+    saved = str(product.seo_description or "").strip()
+    # Both supplier importers copy short_description into seo_description.
+    # Replace that exact, unprotected copy only in the response; keep custom
+    # SEO copy and the actual product descriptions untouched in storage.
+    imported_copy = (
+        product.supplier_source == "cross_motors"
+        and not product.preserve_manual_fitment_content
+        and saved == str(product.short_description or "").strip()
+    )
+    if saved and not imported_copy:
+        return saved
+
+    description = _automatic_product_title(product)
+    missing_codes = [code for code in _oem_codes(product) if not _contains_label(description, code)]
+    if missing_codes:
+        description = f"{description.rstrip('.')}. OEM: {', '.join(missing_codes)}."
+    return description
 
 
 def is_legacy_imported_title(product):

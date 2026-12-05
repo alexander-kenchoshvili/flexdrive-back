@@ -1,5 +1,25 @@
 # Project Instructions
 
+## Missing LOCAL Schema Migrations Applied - 2026-12-03
+
+- Owner reported local cart/wishlist/catalog HTTP500. Guarded READ ONLY inspection
+  verified development and exact workspace db.sqlite3, reproduced Product ORM
+  OperationalError for missing crossmotors_safety_reserve_disabled. Exact pending
+  forward plan: business0005/0006/0007/0008 and catalog0033 only.
+- Saved and quick-check verified consistent SQLite backup in ignored
+  tmp/business-panel-20261125/local-schema-20261203/before.sqlite3. Applied those
+  five existing migrations with normal Django migrate/post_migrate handling.
+- Fresh connection verifies zero pending migrations, full Product/CartItem/
+  WishlistItem/CheckoutProgress ORM reads, quick_check and foreign_key_check OK,
+  FK enforcement ON. Hash comparison of every original table/column's row values
+  (except the five added migration records) is unchanged, including existing
+  content types/permissions. No fake data/backfill or product override enabled.
+- Network blocked for inspection/migration. No production DB/ENV/provider request,
+  server restart, source/model change, new migration, push/deploy. This fixes local
+  schema; HTTP/browser rendering after reload was not independently verified.
+  Hero logos are unrelated/frontend-only. Supersedes local-pending notes for
+  these five migrations; existing production migration status stays unchanged.
+
 ## Wingo Five Customer Stages And Credo Tracking Prepared - 2026-12-03
 
 - Owner keeps all five existing labels. Wingo 1 preserves new; 2/3 maps to

@@ -12,7 +12,7 @@ from .models import (
     VehicleMake,
     VehicleModel,
 )
-from .seo import product_fitment_labels
+from .seo import product_fitment_labels, product_seo_description
 
 
 PLACEMENT_LABELS_KA = {
@@ -55,12 +55,7 @@ def _resolve_category_seo_payload(request, category):
 
 def _resolve_product_seo_payload(request, product, primary_image=None):
     title = product.effective_seo_title
-    description = (
-        (product.seo_description or "").strip()
-        or (product.short_description or "").strip()
-        or (product.description or "").strip()
-        or None
-    )
+    description = product_seo_description(product)
     canonical = product.public_canonical_url
     image = _absolute_file_url(request, product.seo_image)
 

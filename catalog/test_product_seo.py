@@ -15,7 +15,7 @@ from .crossmotors_import import (
     build_crossmotors_report, import_crossmotors_report, import_crossmotors_report_bulk,
 )
 from .models import Brand, Category, Product, ProductFitment, ProductSide, ProductStatus, ProductSupplierSource, VehicleEngine, VehicleMake, VehicleModel
-from .seo import active_seo_fitment_queryset, is_legacy_imported_title
+from .seo import active_seo_fitment_queryset, is_legacy_imported_title, product_seo_description
 from .serializers import ProductListSerializer
 
 
@@ -317,14 +317,15 @@ class ProductSeoAdminImportTests(ProductSeoFixture):
             product = Product.objects.get(sku="CM-000016")
             self.assertFalse(product.preserve_manual_name)
             self.assertFalse(product.seo_title)
-            self.assertEqual(product.effective_seo_title, "Subaru Forester 2015–2019 — ფარი მარცხენა — TYG")
+            self.assertEqual(product.effective_seo_title, "Subaru Forester 2015–2019 — ფარი მარცხენა — TYG — OEM: OEM-2")
 
 
 class ProductSeoIdentifierTests(ProductSeoFixture):
-    def test_part_number_and_company_sku_are_not_automatically_appended(self):
+    def test_oem_is_appended_but_company_sku_and_manual_title_are_preserved(self):
         self.product.manufacturer_part_number = "91059-SG000"
         self.product.brand = Brand.objects.create(name="TYG", slug="identifier-tyg")
-        self.assertEqual(self.product.effective_seo_title, "Subaru Forester 2012–2018 — სარკის ქვედა ხუფი მარჯვენა — TYG")
+        self.assertEqual(self.product.effective_seo_title, "Subaru Forester 2012–2018 — სარკის ქვედა ხუფი მარჯვენა — TYG — OEM: 91059-SG000")
+        self.assertNotIn(self.product.display_sku, self.product.effective_seo_title)
         self.product.seo_title = "ჩემი სათაური"
         self.assertEqual(self.product.effective_seo_title, "ჩემი სათაური")
 
@@ -343,11 +344,91 @@ class ProductSeoIdentifierTests(ProductSeoFixture):
             other.save(update_fields=["brand"])
             for product in Product.objects.filter(pk__in=[self.product.pk, other.pk]):
                 self.assertNotIn(product.display_sku, product.effective_seo_title)
-                self.assertNotIn(product.manufacturer_part_number, product.effective_seo_title)
+                self.assertIn(product.manufacturer_part_number, product.effective_seo_title)
                 self.assertNotIn("PRIVATE-SUPPLIER", product.effective_seo_title)
         other.status = ProductStatus.ARCHIVED
         other.save(update_fields=["status"])
         self.assertNotIn(self.product.display_sku, self.product.effective_seo_title)
+
+
+class ProductSeoMetadataTests(ProductSeoFixture):
+    def test_automatic_metadata_uses_current_oem_without_persisting_or_renaming(self):
+        self.product.manufacturer_part_number = "91059-SG000"
+        self.product.brand = Brand.objects.create(name="TYG", slug="metadata-tyg")
+        self.product.short_description = "არსებული მოკლე აღწერა"
+        self.product.description = "არსებული სრული აღწერა"
+        self.product.save()
+        before = Product.objects.values().get(pk=self.product.pk)
+        expected = "Subaru Forester 2012–2018 — სარკის ქვედა ხუფი მარჯვენა — TYG. OEM: 91059-SG000."
+        self.assertEqual(product_seo_description(self.product), expected)
+        self.assertIn("OEM: 91059-SG000", self.product.effective_seo_title)
+        self.assertEqual(Product.objects.values().get(pk=self.product.pk), before)
+        self.product.manufacturer_part_number = "91059-SG001"
+        for text in (self.product.effective_seo_title, product_seo_description(self.product)):
+            self.assertIn("91059-SG001", text)
+            self.assertNotIn("91059-SG000", text)
+
+    def test_missing_oem_has_no_empty_label_or_sku_fallback(self):
+        for oem in ("", "  ", None):
+            self.product.manufacturer_part_number = oem
+            for text in (self.product.effective_seo_title, product_seo_description(self.product)):
+                self.assertNotIn("OEM", text)
+                self.assertNotIn(self.product.display_sku, text)
+                self.assertNotIn(self.product.sku, text)
+
+    def test_oem_list_is_deduplicated_and_only_first_code_enters_title(self):
+        self.product.manufacturer_part_number = " 91059-SG000 ; 91059-SG001\n91059-sg000 | 91059-SG002 "
+        title = self.product.effective_seo_title
+        self.assertIn("OEM: 91059-SG000", title)
+        self.assertNotIn("91059-SG001", title)
+        description = product_seo_description(self.product)
+        self.assertIn("OEM: 91059-SG000, 91059-SG001, 91059-SG002.", description)
+
+    def test_oem_already_in_name_is_not_repeated_and_punctuation_is_preserved(self):
+        self.product.manufacturer_part_number = "AB 123/45-6"
+        self.product.name = "ხუფი AB 123/45-6"
+        for text in (self.product.effective_seo_title, product_seo_description(self.product)):
+            self.assertEqual(text.count("AB 123/45-6"), 1)
+
+    def test_exact_unprotected_supplier_description_is_generated_at_read_time(self):
+        self.product.seo_description = self.product.short_description = "ძველი მომწოდებლის აღწერა"
+        self.product.manufacturer_part_number = "91059-SG000"
+        self.assertIn("Forester 2012–2018", product_seo_description(self.product))
+        self.assertIn("OEM: 91059-SG000", product_seo_description(self.product))
+        self.assertEqual(self.product.seo_description, "ძველი მომწოდებლის აღწერა")
+
+    def test_manual_and_protected_descriptions_are_retained(self):
+        self.product.manufacturer_part_number = "91059-SG000"
+        self.product.seo_description = "ხელით დაწერილი SEO აღწერა"
+        self.assertEqual(product_seo_description(self.product), self.product.seo_description)
+        self.product.short_description = self.product.seo_description
+        self.product.preserve_manual_fitment_content = True
+        self.assertEqual(product_seo_description(self.product), self.product.seo_description)
+        self.product.preserve_manual_fitment_content = False
+        self.product.supplier_source = ProductSupplierSource.MANUAL
+        self.assertEqual(product_seo_description(self.product), self.product.seo_description)
+
+    def test_both_public_endpoints_only_change_seo_metadata(self):
+        self.product.status = ProductStatus.PUBLISHED
+        self.product.manufacturer_part_number = "91059-SG000"
+        self.product.short_description = self.product.seo_description = "მომწოდებლის მოკლე აღწერა"
+        self.product.description = "პროდუქტის სრული აღწერა"
+        self.product.save()
+        before = Product.objects.values().get(pk=self.product.pk)
+        client = APIClient()
+        detail = client.get(reverse("catalog-product-detail", args=[self.product.public_slug]))
+        listing = client.get(reverse("catalog-product-list"))
+        self.assertEqual((detail.status_code, listing.status_code), (200, 200))
+        for row in (detail.data, listing.data["results"][0]):
+            self.assertIn("OEM: 91059-SG000", row["seo"]["title"])
+            self.assertIn("OEM: 91059-SG000", row["seo"]["description"])
+            self.assertEqual(row["name"], self.product.name)
+            self.assertEqual(row["short_description"], self.product.short_description)
+            self.assertEqual(row["slug"], self.product.public_slug)
+            self.assertEqual(row["sku"], self.product.display_sku)
+            self.assertEqual(row["seo"]["canonical"], self.product.public_canonical_url)
+        self.assertEqual(detail.data["description"], self.product.description)
+        self.assertEqual(Product.objects.values().get(pk=self.product.pk), before)
 
 
 class CategorySeoLookupTests(TestCase):
