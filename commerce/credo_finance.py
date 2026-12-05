@@ -5,6 +5,7 @@ of a bank debit, tax treatment or net cash receipt. Actuals require a statement.
 """
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import logging
 from uuid import uuid5
 from zoneinfo import ZoneInfo
 
@@ -19,6 +20,7 @@ from .models import CredoApplication, CredoStatementSettlement, Order, PaymentTr
 FEE_RATE = Decimal("0.0300")
 CENT = Decimal("0.01")
 TBILISI = ZoneInfo("Asia/Tbilisi")
+logger = logging.getLogger(__name__)
 
 
 def expected_credo_amounts(application):
@@ -28,6 +30,7 @@ def expected_credo_amounts(application):
 
 
 def is_credo_purchase_eligible(order):
+    """Funding evidence required for statement settlement, not marketing timing."""
     if order.payment_method != "credo" or order.status == "cancelled" or order.stock_restored_at:
         return False
     return CredoApplication.objects.filter(
@@ -37,21 +40,53 @@ def is_credo_purchase_eligible(order):
     ).exists()
 
 
+def is_credo_marketing_purchase_eligible(order):
+    """A trusted signature and completed checkout count as a financing purchase."""
+    if (order.payment_method != "credo" or order.status == "cancelled" or order.stock_restored_at
+            or order.payment_status not in {"pending", "paid"}):
+        return False
+    from .models import OrderReturn
+    if OrderReturn.objects.filter(order=order).exists():
+        return False
+    return CredoApplication.objects.filter(
+        order=order, checkout_attempt__order=order, reservation__completed_order=order,
+        reservation__status="completed", bank_checked_at__isnull=False,
+        needs_review=False, is_test=False,
+    ).filter(
+        Q(bank_status=12, signed_at__isnull=False)
+        | Q(bank_status=5, funding_completed_at__isnull=False)
+    ).exists()
+
+
 def queue_credo_purchase(application):
-    # Called under the application's lifecycle lock, only after valid order creation.
-    if (application.purchase_queued_at or not application.order_id or application.bank_status != 5
+    # Called under the lifecycle lock after saving the trusted observation.
+    if (application.purchase_queued_at or not application.order_id
             or application.is_test or application.needs_review or not application.order.marketing_consent):
         return
     if not (settings.META_CAPI_ENABLED and settings.META_PIXEL_ID and settings.META_CAPI_ACCESS_TOKEN):
         return
+    if not is_credo_marketing_purchase_eligible(application.order):
+        return
+    from common.models import OutboundTask
+    # Persist delivery work in the SAME transaction as the order and marker.
+    task, _ = OutboundTask.objects.get_or_create(
+        unique_key=f"credo-purchase:{application.order_id}",
+        defaults={"task_type": "meta_purchase", "payload": {
+            "order_id": application.order_id,
+            "event_time": int(application.order.created_at.timestamp()),
+        }},
+    )
     application.purchase_queued_at = timezone.now()
-    application_id = application.pk
+    application.save(update_fields=["purchase_queued_at", "updated_at"])
 
     def dispatch():
-        current = CredoApplication.objects.select_related("order").get(pk=application_id)
-        if current.order_id and is_credo_purchase_eligible(current.order) and current.order.marketing_consent:
-            from . import services
-            services.send_meta_purchase_event(order=current.order)
+        try:
+            from common.management.commands.process_outbound_tasks import Command
+            Command().process_credo_purchase(task.pk)
+        except Exception:
+            # Delivery outages must not fail a successfully committed checkout.
+            # The durable task remains available to the existing scheduled job.
+            logger.warning("Credo Purchase delivery deferred to scheduled retry.")
     transaction.on_commit(dispatch)
 
 

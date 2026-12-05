@@ -6,6 +6,7 @@ never payment evidence. Cash receipts are deliberately outside this module.
 """
 
 import hmac
+import logging
 import re
 import uuid
 from dataclasses import dataclass
@@ -38,6 +39,8 @@ from .services import (
     ensure_no_active_online_payment, get_reserved_stock_quantities, lock_checkout_attempt,
     release_stock_reservation,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class CredoCheckoutError(Exception):
@@ -279,8 +282,14 @@ def apply_credo_observation(application_id, observed_status, *, check_token=None
             else:
                 release_stock_reservation(reservation)
     from .credo_finance import queue_credo_purchase
-    queue_credo_purchase(application)
     application.save()
+    queued_at = application.purchase_queued_at
+    try:
+        with transaction.atomic():
+            queue_credo_purchase(application)
+    except Exception:
+        application.purchase_queued_at = queued_at
+        logger.warning("Credo Purchase queue unavailable; checkout remains committed.")
     return application
 
 

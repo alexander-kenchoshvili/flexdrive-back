@@ -23,7 +23,7 @@ def build_meta_purchase_event_id(order):
     return f"purchase-{transaction_id}"
 
 
-def send_meta_purchase_event(*, order, request=None):
+def send_meta_purchase_event(*, order, request=None, event_time=None):
     if not _is_meta_capi_enabled():
         return False
 
@@ -32,7 +32,7 @@ def send_meta_purchase_event(*, order, request=None):
     if request is None and not order.marketing_consent:
         return False
 
-    payload = build_meta_purchase_payload(order=order, request=request)
+    payload = build_meta_purchase_payload(order=order, request=request, event_time=event_time)
     url = _build_events_url()
 
     try:
@@ -43,8 +43,11 @@ def send_meta_purchase_event(*, order, request=None):
             timeout=max(1, settings.META_CAPI_TIMEOUT_SECONDS),
         )
         response.raise_for_status()
-    except requests.RequestException:
-        logger.warning("Meta Conversions API purchase event failed.", exc_info=True)
+    except requests.RequestException as error:
+        # HTTP exception text can contain the access-token query string.
+        status = getattr(error.response, "status_code", None)
+        logger.warning("Meta Conversions API purchase event failed. upstream_http_status=%s",
+            status if type(status) is int and 100 <= status <= 599 else None)
         return False
 
     return True
@@ -81,10 +84,10 @@ def has_marketing_consent(request):
     return _has_meta_marketing_consent(request)
 
 
-def build_meta_purchase_payload(*, order, request=None):
+def build_meta_purchase_payload(*, order, request=None, event_time=None):
     event = {
         "event_name": PURCHASE_EVENT_NAME,
-        "event_time": int(time.time()),
+        "event_time": int(time.time()) if event_time is None else int(event_time),
         "event_id": build_meta_purchase_event_id(order),
         "action_source": "website",
         "event_source_url": _build_order_success_url(order),

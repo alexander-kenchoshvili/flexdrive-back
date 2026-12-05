@@ -42,6 +42,14 @@ class Command(BaseCommand):
         except Exception:
             failures.append("BOG")
             self.stderr.write("BOG check needs attention; other provider checks were not skipped.")
+        if not options["dry_run"]:
+            try:
+                # Reuse the existing schedule; retry only committed Credo events.
+                call_command("process_outbound_tasks", credo_only=True, limit=10,
+                    max_seconds=20, stdout=self.stdout, stderr=self.stderr)
+            except Exception:
+                failures.append("Credo marketing")
+                self.stderr.write("Credo Purchase retry needs attention; payment checks already ran.")
         if failures:
             # Preserve nonzero exit for the existing job's failure alert.
             raise CommandError("Payment checks need attention: " + ", ".join(failures))

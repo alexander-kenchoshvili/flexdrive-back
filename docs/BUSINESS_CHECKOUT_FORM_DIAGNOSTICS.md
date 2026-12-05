@@ -1,5 +1,42 @@
 # Checkout support history and form details
 
+## Submitted bank checkout contact fallback — 2026-12-05
+
+Owner reported an expired Buy Now bank checkout for FD-04-0612 with no displayed
+contact. TLS/database-enforced READ ONLY inspection confirmed the exact attempt
+already retained phone, first/last name and personal number in its submitted
+payment checkout_snapshot, but had no separate CheckoutProgress observations.
+The report previously read contact only from those browser observations.
+
+Selected private case details now also read the original submitted buyer fields
+from that same unpaid BOG attempt. This uses intact snapshot hash, validated full
+checkout identity, matching reservation source/owner and an explicit bounded
+buyer-field allowlist. Missing/corrupt evidence, completed reservations and erased
+account owners cannot expose buyer fields. No current profile values, another
+customer's basket or external bank response is substituted. The snapshot date is
+the original payment-request time, not the later bank-failure/update time.
+
+Browser and submitted snapshots are ordered by capture time. The existing latest
+nonempty contact/explicit-clear presentation is retained. The same form_snapshot
+response supplies the existing collapsed other-fields panel, including personal
+number. Phone/first/last name appear in the main contact block. No frontend/API
+shape change is needed. Product list responses remain free of customer values.
+
+Saved trusted completion markers are checked independently of the report window
+before grouping/pagination, so older retained payment evidence cannot revive a
+completed buyer's support data. A new attempt after the fixed completion cutoff
+and another owner/source/reference remain separate. Success exclusion and support
+PII erasure are preserved; historical payment/order evidence is never modified.
+
+The corrected presentation helper was also checked against the exact real attempt
+through a fresh read-only connection: valid owner/hash and all four requested
+fields present. Only boolean presence results were output, with no customer values
+written to audit files, code, logs or third parties. No production write/backfill,
+payment/bank request, working-DB change or deployment was performed.
+
+Deploy BACKEND only, then refresh the business report: this already-saved case can
+show its submitted data immediately. No migration/new ENV/job/frontend deployment.
+
 ## Unfinished purchases only — owner override 2026-12-02
 
 Owner now wants every successfully completed purchase removed from this support

@@ -1,5 +1,82 @@
 # Project Instructions
 
+## Bank-Only Unfinished Checkout Contact Corrected - 2026-12-05
+
+- Owner reported missing contact for expired FD-04-0612 Buy Now checkout. Exact
+  production attempt READ ONLY inspection verified original submitted buyer has
+  phone/first/last/personal number, but no CheckoutProgress observations. Previous
+  report read only observation snapshots; it omitted existing payment evidence.
+- Selected private details now include bounded allowlisted buyer fields from the
+  SAME intact unpaid BOG snapshot, validating identity/reservation owner/source.
+  Deleted accounts/corrupt evidence/completed reservations cannot restore PII.
+  Existing contact ordering/cleared-field dating and collapsed personal-number
+  details remain; no public/list-row values or profile/provider substitutions.
+- Trusted completion markers outside the report window still suppress successful
+  cases before grouping/counts/pagination. Fresh attempts after fixed cutoffs and
+  other owners stay distinct. No snapshot copy/backfill or financial/order change.
+-60 focused backend checks in memory SQLite with external sockets/HTTP blocked
+  and32 existing frontend SSR/collector checks pass; fresh migration drift and
+  whitespace clean. Real target helper verified via fresh TLS/database READ ONLY:
+  owner/hash match, all4 fields present, only booleans output, no PII artifact.
+- Deploy BACKEND only then refresh; this existing saved case will show contact.
+  No migration/new ENV/job/frontend change, production/working DB write, provider
+  request, purchase, browser, push or deploy. docs/BUSINESS_CHECKOUT_FORM_DIAGNOSTICS.md
+  records the fix and privacy/completion boundaries. Earlier Credo work preserved.
+
+## Credo Purchase At Signed Order And Durable Delivery Prepared - 2026-12-05
+
+- Owner ultimately chose Purchase at trusted signature + actual order creation,
+  overriding the briefly selected and older bank5-only marketing rule. Separate
+  marketing helper allows trusted12/signed or5/funded, complete attempt/reservation
+  links, real/no-review mode and valid order state. API purchase_eligible uses it;
+  existing frontend already obeys the flag. Cash/statement/receipt rules unchanged.
+- Credo persists one existing OutboundTask atomically with its order/queue marker,
+  sends after commit and retains original event ID, order-created time, total and
+  consented identifiers on bounded retries. Callback/outbox failures cannot undo
+  checkout. Existing reconcile_payments retries only Credo tasks, max10/20-second
+  between-send budget; dry-run sends nothing, disabled CAPI preserves attempts.
+  Stale processing work recovers after >=10min. No new schedule; automatic retry
+  requires the existing combined job to run. Eligibility/consent rechecked on send.
+- Exact owner-provided production order inspected via TLS/database-enforced READ
+  ONLY: signed/created Dec2, funded/queue marker Dec5, consent true but no saved
+  fbp/fbc. This proves delayed queue timing, NOT Meta receipt or ad attribution.
+  No historical event replay, production write, real bank/Meta call or purchase.
+-169 backend memory-SQLite checks with external sockets/HTTP blocked and60
+  existing frontend checks pass; migration drift/whitespace clean. Existing
+  CKEditor/staticfiles warnings. No live PG concurrency/browser/Meta ingestion
+  claim. Deploy BACKEND only, no migration/new ENV/frontend/job. Details and live
+  follow-up in docs/META_MARKETING_EVENTS.md. Existing queue markers preserved.
+
+## Eight Category Introductions Published Directly - 2026-12-05
+
+- Owner approved the eight reviewed Georgian category introductions and direct
+  database publication without code deployment. Updated only seo_description on
+  the exact eight active populated categories; all other Category values stayed
+  identical. Locked backup and fresh READ ONLY verification are in ignored
+  local-docs/search/gsc-20261205/production-category-copy-20261205T124519Z/.
+- All eight public category URLs independently return200 and contain the exact
+  approved copy in visible body HTML and meta description. No product, price,
+  stock, name, slug, schema, migration, push or deploy change. Existing supplier
+  category imports preserve these descriptions. Old empty-category-copy audit
+  finding is now resolved; Google reprocessing/ranking changes are not confirmed.
+
+## Customer Information PRODUCTION Indexing Migration Applied - 2026-12-05
+
+- Owner pushed backend and explicitly authorized production pages0089 before
+  deployment. TLS/primary/database-enforced READ ONLY preflight verified the
+  intended database, pages0088 applied and an exact pages0089-only forward plan.
+- Applied the existing data migration atomically with bounded lock/statement
+  timeouts and a write guard allowing only SEO updates for the three Pages
+  and its normal migration record. Fresh independent READ ONLY verification:
+  delivery/payment-methods/returns have seo_noindex=False and slashless canonical;
+  privacy-policy/terms retain seo_noindex=True. All other Page values, schema,
+  existing migration records, content types and permissions are preserved.
+- Verified affected-row backup/result: ignored local-docs/search/gsc-20261205/
+  production-pages0089-20261205T122736Z/. Password only hidden stdin/in-memory;
+  no credential file/ENV/command-line secret, provider request, push or deploy.
+  Owner backend deployment remains next; cached public metadata may take its
+  existing TTL to refresh. Google recrawling/index inclusion is not yet confirmed.
+
 ## Missing LOCAL Schema Migrations Applied - 2026-12-03
 
 - Owner reported local cart/wishlist/catalog HTTP500. Guarded READ ONLY inspection

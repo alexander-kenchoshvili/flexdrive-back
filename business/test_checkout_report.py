@@ -604,6 +604,172 @@ class CheckoutReportTests(APITestCase):
         self.assertEqual(datetime.fromisoformat(issue["at"]), self.start + timedelta(minutes=2, seconds=20))
 
 
+    def submitted_payment(self, *, source="buy_now", user=None, minute=1, status="failed", buyer=None):
+        from commerce.checkout_snapshots import snapshot_hash
+        payment = self.payment(minute, status=status)
+        reservation = payment.reservation
+        reservation.source = source
+        reservation.user = user
+        reservation.guest_token = None if user else self.token
+        reservation.save(update_fields=["source", "user", "guest_token"])
+        snapshot = payment.checkout_snapshot
+        snapshot.update(version=1, source=source, user_id=user.pk if user else None,
+            owner_fingerprint=build_checkout_owner_fingerprint(user=user, guest_token=None if user else self.token),
+            source_reference={"cart_id" if source == "cart" else "buy_now_session_id": self.cart.pk},
+            buyer=buyer or {"buyer_type": "individual", "first_name": "Saved First", "last_name": "Saved Last",
+                "phone": "555123456", "personal_number": "00000000001", "email": "saved@example.test"})
+        snapshot["integrity_hash"] = snapshot_hash(snapshot)
+        payment.save(update_fields=["checkout_snapshot"])
+        payment.refresh_from_db()
+        return payment
+
+    def test_bank_only_expired_checkout_shows_saved_contact_and_personal_number(self):
+        payment = self.submitted_payment()
+        original = payment.checkout_snapshot
+        self.assertFalse(CheckoutProgress.objects.exists())
+        self.assertEqual(self.client.get(self.report).status_code, 401)
+        self.enable_report()
+        listing = self.client.get(self.report,
+            {"start": self.start.date().isoformat(), "end": self.start.date().isoformat()}).data
+        self.assertNotIn("555123456", str(listing))
+        case = self.report_for_product()["detail"]["cases"][0]
+        self.assertEqual(case["result"], "bank_issue")
+        self.assertEqual({field["field"]: field["value"] for field in case["contact"]},
+            {"phone": "555123456", "first_name": "Saved First", "last_name": "Saved Last"})
+        fields = {field["field"]: field["value"] for field in case["form_snapshot"]["fields"]}
+        self.assertEqual(fields["personal_number"], "00000000001")
+        self.assertEqual(case["form_snapshot"]["at"], payment.created_at.isoformat())
+        self.assertNotIn("PRIVATE-BANK", str(case))
+        self.assertNotIn("PRIVATE-CARD", str(case))
+        self.assertFalse(CheckoutProgress.objects.exists())
+        payment.refresh_from_db()
+        self.assertEqual(payment.checkout_snapshot, original)
+
+    def test_bank_snapshot_works_for_guest_and_account_both_checkout_sources(self):
+        from .checkout_report import _bank_support_snapshot
+        user = get_user_model().objects.create_user(username="saved-checkout-owner")
+        for source in ("cart", "buy_now"):
+            for owner in (None, user):
+                with self.subTest(source=source, account=bool(owner)):
+                    payment = self.submitted_payment(source=source, user=owner)
+                    fields = _bank_support_snapshot(payment)["fields"]
+                    self.assertIn("00000000001", [field["value"] for field in fields])
+
+    def test_bank_snapshot_is_bounded_allowlisted_and_keeps_company_identity_type(self):
+        from .checkout_report import _bank_support_snapshot
+        payment = self.submitted_payment(buyer={"buyer_type": "legal_entity", "company_name": "Saved Company",
+            "company_identification_code": "123456789", "personal_number": "PRIVATE-INDIVIDUAL-ID",
+            "first_name": "X"*600, "phone": {"unsafe": "PRIVATE-OBJECT"}, "card_number": "PRIVATE-CARD"})
+        fields = {field["field"]: field for field in _bank_support_snapshot(payment)["fields"]}
+        self.assertNotIn("personal_number", fields)
+        self.assertNotIn("card_number", fields)
+        self.assertNotIn("phone", fields)
+        self.assertEqual(fields["company_identification_code"]["value"], "123456789")
+        self.assertEqual(len(fields["first_name"]["value"]), 512)
+        self.assertTrue(fields["first_name"]["truncated"])
+
+    def test_bad_hash_identity_owner_source_or_missing_reservation_never_exposes_buyer(self):
+        from copy import deepcopy
+        from commerce.checkout_snapshots import snapshot_hash
+        from .checkout_report import _bank_support_snapshot
+        payment = self.submitted_payment()
+        original = deepcopy(payment.checkout_snapshot)
+        for change in ("hash", "owner", "source", "amount", "reference"):
+            with self.subTest(change=change):
+                snapshot = deepcopy(original)
+                snapshot.pop("integrity_hash")
+                if change == "owner": snapshot["owner_fingerprint"] = "a"*64
+                if change == "source": snapshot["source"] = "cart"
+                if change == "amount": snapshot["totals"]["total"] = "700.00"
+                if change == "reference": snapshot["source_reference"] = {}
+                snapshot["integrity_hash"] = snapshot_hash(snapshot)
+                if change == "hash": snapshot["buyer"]["phone"] = "altered"
+                payment.checkout_snapshot = snapshot
+                self.assertIsNone(_bank_support_snapshot(payment))
+        payment.checkout_snapshot = original
+        payment.reservation_id = None
+        self.assertIsNone(_bank_support_snapshot(payment))
+
+    def test_deleted_account_is_not_reconstructed_from_retained_payment_snapshot(self):
+        from accounts.services import delete_user_account
+        from .checkout_report import _bank_support_snapshot
+        user = get_user_model().objects.create_user(username="deleted-checkout-owner")
+        payment = self.submitted_payment(user=user)
+        self.assertIsNotNone(_bank_support_snapshot(payment))
+        delete_user_account(user)
+        payment.refresh_from_db()
+        self.assertIsNone(_bank_support_snapshot(payment))
+
+    def test_later_observed_contact_wins_and_clear_keeps_original_submission_as_previous(self):
+        payment = self.submitted_payment(source="cart")
+        self.observe("form_updated", operational_checkout=True,
+            form_snapshot={"values": {"phone": ""}})
+        CheckoutProgress.objects.update(created_at=payment.created_at+timedelta(minutes=1))
+        self.enable_report()
+        case = self.report_for_product()["detail"]["cases"][0]
+        phone = next(field for field in case["contact"] if field["field"] == "phone")
+        self.assertEqual(phone["value"], "555123456")
+        self.assertTrue(phone["previous"])
+        CheckoutProgress.objects.update(form_snapshot={"values": {"phone": "555000001"}})
+        case = self.report_for_product()["detail"]["cases"][0]
+        phone = next(field for field in case["contact"] if field["field"] == "phone")
+        self.assertEqual(phone["value"], "555000001")
+        self.assertFalse(phone["previous"])
+
+    def test_success_completion_outside_report_window_cannot_revive_bank_only_contact(self):
+        from .checkout_completion import close_checkout_support, snapshot_identity
+        self.start -= timedelta(days=3)
+        payment = self.submitted_payment()
+        order = Order.objects.create(subtotal=60, total=69)
+        completed_at = self.start+timedelta(days=3)
+        close_checkout_support(snapshot_identity(payment.checkout_snapshot), order_id=order.pk,
+            started_at=completed_at, completed_at=completed_at)
+        self.enable_report()
+        report = self.report_for_product()
+        self.assertEqual(report["products"], [])
+        self.assertIsNone(report["detail"])
+
+    def test_new_attempt_after_completed_context_cutoff_retains_its_own_contact(self):
+        from .checkout_completion import close_checkout_support, snapshot_identity
+        first = self.submitted_payment(source="cart")
+        order = Order.objects.create(subtotal=60, total=69)
+        completed_at = self.start+timedelta(minutes=5)
+        with patch("business.checkout_completion.timezone.now", return_value=completed_at):
+            close_checkout_support(snapshot_identity(first.checkout_snapshot), order_id=order.pk,
+                started_at=first.created_at, completed_at=completed_at)
+        later = self.submitted_payment(source="cart", minute=10,
+            buyer={"buyer_type": "individual", "phone": "555999999"})
+        self.enable_report()
+        cases = self.report_for_product()["detail"]["cases"]
+        self.assertEqual(len(cases), 1)
+        self.assertEqual(cases[0]["started_at"], later.created_at.isoformat())
+        self.assertEqual(cases[0]["contact"][0]["value"], "555999999")
+
+    def test_completion_never_merges_another_guest_who_selected_the_same_product(self):
+        from .checkout_completion import close_checkout_support, snapshot_identity
+        first = self.submitted_payment(source="cart")
+        order = Order.objects.create(subtotal=60, total=69)
+        close_checkout_support(snapshot_identity(first.checkout_snapshot), order_id=order.pk,
+            started_at=first.created_at, completed_at=self.start+timedelta(minutes=5))
+        self.token = uuid4()
+        self.cart = Cart.objects.create(guest_token=self.token)
+        self.submitted_payment(source="cart", minute=10,
+            buyer={"buyer_type": "individual", "phone": "555999999"})
+        self.enable_report()
+        cases = self.report_for_product()["detail"]["cases"]
+        self.assertEqual(len(cases), 1)
+        self.assertEqual(cases[0]["contact"][0]["value"], "555999999")
+
+    def test_paid_or_captured_payment_cannot_expose_bank_contact_even_without_support_cleanup(self):
+        from .checkout_report import _bank_support_snapshot
+        payment = self.submitted_payment()
+        payment.status = "paid"
+        self.assertIsNone(_bank_support_snapshot(payment))
+        payment.status = "failed"
+        payment.captured_at = timezone.now()
+        self.assertIsNone(_bank_support_snapshot(payment))
+
+
 class CheckoutOrderingTests(APITestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Ordering", slug="ordering")

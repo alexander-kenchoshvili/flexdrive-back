@@ -30,6 +30,7 @@ from .test_credo_checkout import CredoCheckoutFixture
 class CredoFinanceTests(CredoCheckoutFixture):
     def setUp(self):
         super().setUp()
+        patch("common.management.commands.process_outbound_tasks.send_meta_purchase_event", self.purchase_event).start()
         patch("requests.post", side_effect=AssertionError("No real marketing or bank requests")).start()
         self.user.is_staff = True; self.user.save(update_fields=["is_staff"])
         self.user.user_permissions.add(Permission.objects.get(codename="add_credostatementsettlement", content_type__app_label="commerce"))
@@ -138,15 +139,16 @@ class CredoFinanceTests(CredoCheckoutFixture):
                        lambda: CredoStatementSettlement.objects.all().delete()):
             with self.assertRaises(ValidationError): action()
 
-    def test_purchase_flag_requires_bank_completion_and_excludes_test_or_review(self):
+    def test_marketing_can_follow_signature_while_cash_still_requires_funding(self):
         application = apply_credo_observation(self.application.pk, 12)
         self.assertFalse(is_credo_purchase_eligible(application.order))
-        self.assertFalse(PublicOrderSummarySerializer(application.order).data["purchase_eligible"])
+        self.assertTrue(PublicOrderSummarySerializer(application.order).data["purchase_eligible"])
         application = apply_credo_observation(application.pk, 5)
         self.assertTrue(is_credo_purchase_eligible(application.order))
         self.assertTrue(PublicOrderSummarySerializer(application.order).data["purchase_eligible"])
         CredoApplication.objects.filter(pk=application.pk).update(is_test=True)
         self.assertFalse(is_credo_purchase_eligible(application.order))
+        self.assertFalse(PublicOrderSummarySerializer(application.order).data["purchase_eligible"])
 
     @override_settings(META_CAPI_ENABLED=True, META_PIXEL_ID="test-pixel", META_CAPI_ACCESS_TOKEN="fake-for-tests")
     def test_consented_purchase_is_queued_after_completion_once_with_original_gross_value(self):

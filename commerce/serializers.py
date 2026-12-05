@@ -703,8 +703,8 @@ class CredoPurchaseEligibilityMixin(serializers.Serializer):
     def to_representation(self, obj):
         data = super().to_representation(obj)
         if obj.payment_method == "credo":
-            from .credo_finance import is_credo_purchase_eligible
-            data["purchase_eligible"] = is_credo_purchase_eligible(obj)
+            from .credo_finance import is_credo_marketing_purchase_eligible
+            data["purchase_eligible"] = is_credo_marketing_purchase_eligible(obj)
         return data
 
 

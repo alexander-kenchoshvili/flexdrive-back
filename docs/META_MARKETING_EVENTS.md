@@ -107,3 +107,47 @@ Sources: [Meta Pixel event definitions](https://developers.facebook.com/document
 [existing fbp/fbc values](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/fbp-and-fbc),
 [customer parameter formatting](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/customer-information-parameters),
 [browser/server event IDs](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/server-event).
+
+## Credo purchase timing and delivery — 2026-12-05
+
+Owner chose to count a purchase when a trusted bank signature creates the real
+order, for both installment and Dayavi, from cart or Buy Now. This supersedes the
+old bank-status-5-only marketing rule in CREDO_INTEGRATION_PLAN.md. Marketing
+eligibility is separate from statement settlement: bank status 12 with signed_at,
+or 5 with funding_completed_at, bank_checked_at, matching application/attempt/
+completed reservation/order, real mode and no review. Cancelled, restocked,
+returning and ineligible payment states are excluded. Cash confirmation, receipt
+access, financial rows and actual payment status retain their previous rules.
+
+The existing public purchase_eligible flag now uses this marketing rule. The
+current frontend already consumes it; a customer returning to the success page
+can emit the browser event before cash settlement. Server CAPI does not require
+that return. Consent, original validated fbp/fbc, frozen product IDs/total and
+purchase-{order_number} event ID remain unchanged. No click identifier is invented
+when cookies were absent. An event's receipt does not prove attribution to an ad.
+
+Credo now persists one common.OutboundTask (unique credo-purchase:{order_id}) in
+the order transaction, attempts delivery after commit and keeps the original
+order-created event_time on retries. purchase_queued_at means queued, not received
+by Meta. HTTP failures use the existing bounded retry/backoff (five attempts);
+process_outbound_tasks --credo-only recovers stale processing work after at least
+ten minutes. Consent and order eligibility are rechecked before dispatch. A task
+processed after eligibility loss is completed without sending. Disabled CAPI
+does not consume Credo attempts. Outbox failures cannot undo a successful order;
+a later trusted bank observation can retry a failed queue insertion.
+
+The existing reconcile_payments command now also processes only Credo marketing
+tasks (at most ten, 20-second batch budget checked between sends) after the two
+independent bank checks. Dry runs send nothing. No new schedule is required;
+automatic retries depend on that existing job actually running. Immediate sends
+do not depend on the job. An HTTP request already in flight may exceed the batch
+budget by its configured timeout. No external exactly-once guarantee is claimed.
+
+BACKEND deploy only, no migration/new ENV/frontend change. Existing queued markers
+are preserved; no historical event replay/backfill or production write performed.
+After deploy, verify the next genuine consented Credo purchase in Meta Events
+Manager under Purchase / Server, and browser/server event-ID deduplication if the
+customer returns. Local mocked tests cannot establish Meta ingestion or campaign
+attribution. A production read-only example confirmed that the previous rule
+delayed the queue marker until funding three days after the order was created;
+the old marker alone cannot establish whether Meta received that event.

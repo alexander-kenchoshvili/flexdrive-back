@@ -1,6 +1,10 @@
+from datetime import timedelta
+from time import monotonic
+
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
 from commerce.meta_conversions import send_meta_purchase_event
@@ -14,26 +18,47 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--limit", type=int, default=50)
+        parser.add_argument("--credo-only", action="store_true")
+        parser.add_argument("--max-seconds", type=int, default=60)
 
     def handle(self, *args, **options):
         processed = 0
+        started = monotonic()
         for _ in range(max(options["limit"], 0)):
-            task = self._claim_next_task()
+            if monotonic() - started >= max(options["max_seconds"], 1):
+                break
+            task = self._claim_next_task(credo_only=options["credo_only"])
             if task is None:
                 break
             self._process(task)
             processed += 1
         self.stdout.write(f"Processed {processed} outbound task(s).")
 
+    def process_credo_purchase(self, task_id):
+        task = self._claim_next_task(task_id=task_id, credo_only=True)
+        if task is not None:
+            self._process(task)
+
     @transaction.atomic
-    def _claim_next_task(self):
+    def _claim_next_task(self, *, task_id=None, credo_only=False):
+        due = Q(status__in=[OutboundTask.Status.PENDING, OutboundTask.Status.FAILED])
+        tasks = OutboundTask.objects.all()
+        capi_enabled = bool(settings.META_CAPI_ENABLED and settings.META_PIXEL_ID and settings.META_CAPI_ACCESS_TOKEN)
+        if not capi_enabled:
+            if credo_only:
+                return None
+            tasks = tasks.exclude(unique_key__startswith="credo-purchase:")
+        if credo_only:
+            tasks = tasks.filter(task_type="meta_purchase", unique_key__startswith="credo-purchase:")
+            # A worker crash cannot strand this work in processing forever.
+            lease = timedelta(seconds=max(600, settings.META_CAPI_TIMEOUT_SECONDS + 60))
+            due |= Q(status=OutboundTask.Status.PROCESSING, updated_at__lte=timezone.now() - lease)
+        if task_id is not None:
+            tasks = tasks.filter(pk=task_id)
         task = (
-            OutboundTask.objects.select_for_update(skip_locked=True)
+            tasks.select_for_update(skip_locked=True)
+            .filter(due)
             .filter(
-                status__in=[
-                    OutboundTask.Status.PENDING,
-                    OutboundTask.Status.FAILED,
-                ],
                 available_at__lte=timezone.now(),
                 attempts__lt=F("max_attempts"),
             )
@@ -76,7 +101,14 @@ class Command(BaseCommand):
             order = Order.objects.prefetch_related("items").get(
                 pk=task.payload["order_id"]
             )
-            if not send_meta_purchase_event(order=order):
+            options = {}
+            if (task.unique_key or "").startswith("credo-purchase:"):
+                from commerce.credo_finance import is_credo_marketing_purchase_eligible
+                if not order.marketing_consent or not is_credo_marketing_purchase_eligible(order):
+                    # Stop a deferred event if consent/order eligibility changed.
+                    return
+                options["event_time"] = task.payload["event_time"]
+            if not send_meta_purchase_event(order=order, **options):
                 raise RuntimeError("Meta Purchase event was not sent.")
             return
         raise ValueError(f"Unsupported outbound task type: {task.task_type}")

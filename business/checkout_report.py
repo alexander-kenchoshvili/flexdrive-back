@@ -4,6 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
+from types import SimpleNamespace
 
 from django.core.paginator import Paginator
 from django.utils import timezone
@@ -14,7 +15,7 @@ from commerce.models import PaymentTransaction
 from .checkout_progress import SOURCES, STAGE_LABELS, basket_key
 from .checkout_device import DEVICE_TYPES
 from .checkout_diagnostics import present_form_diagnostics
-from .checkout_snapshot import present_checkout_snapshot
+from .checkout_snapshot import TEXT_LIMITS, present_checkout_snapshot
 from .models import CheckoutProgress
 from .payment_attempts import DELIVERY_LABELS, WINDOW, _amount, _dict, _identity, checkout_summary, failure_reason
 
@@ -163,12 +164,60 @@ def _timeline(case):
     return [{**step, "at": step["at"].isoformat()} for step in steps[-MAX_STEPS:]], len(steps) > MAX_STEPS
 
 
-def _support_contact(case):
+def _bank_support_snapshot(payment):
+    """Use only this attempt's intact, owner-bound submitted checkout values."""
+    from commerce.checkout_snapshots import is_checkout_snapshot_intact
+    from commerce.services import build_checkout_owner_fingerprint
+    identity = _identity(payment, max_items=None)
+    snapshot = _dict(payment.checkout_snapshot)
+    if (not identity or payment.order_id or payment.captured_at
+            or payment.status not in {"pending", "authorized", "failed", "cancelled"}
+            or not is_checkout_snapshot_intact(snapshot) or not payment.reservation_id):
+        return None
+    reservation = payment.reservation
+    if reservation.completed_order_id or reservation.source != identity[1]:
+        return None
+    # Deleted accounts must not be reconstructed from retained payment evidence.
+    user_id = snapshot.get("user_id")
+    if user_id is not None:
+        if type(user_id) is not int or user_id <= 0 or reservation.user_id != user_id:
+            return None
+        owner = build_checkout_owner_fingerprint(user=SimpleNamespace(pk=user_id))
+    else:
+        if reservation.user_id is not None or reservation.guest_token is None:
+            return None
+        owner = build_checkout_owner_fingerprint(guest_token=reservation.guest_token)
+    if owner != identity[0]:
+        return None
+    buyer = _dict(snapshot.get("buyer"))
+    values, truncated = {}, []
+    for key in ("buyer_type", "first_name", "last_name", "phone", "personal_number", "email",
+                "city", "address_line", "note", "company_name", "company_identification_code"):
+        value = buyer.get(key)
+        if isinstance(value, str):
+            values[key] = value[:TEXT_LIMITS[key]]
+            if len(value) > TEXT_LIMITS[key]:
+                truncated.append(key)
+    if type(buyer.get("company_is_vat_registered")) is bool:
+        values["company_is_vat_registered"] = buyer["company_is_vat_registered"]
+    return present_checkout_snapshot({"values": values, "truncated_fields": truncated}, payment.created_at)
+
+
+def _support_snapshots(case):
+    if case.paid_at:
+        return []
+    snapshots = [(row.created_at, row.pk, present_checkout_snapshot(row.form_snapshot, row.created_at))
+                 for row in case.observed]
+    snapshots.extend((payment.created_at, payment.pk, _bank_support_snapshot(payment)) for payment in case.attempts)
+    return [snapshot for _, _, snapshot in sorted(snapshots, key=lambda row: (row[0], row[1]), reverse=True)
+            if snapshot]
+
+
+def _support_contact(case, snapshots=None):
     """Keep captured contact useful without presenting cleared values as current."""
     if case.paid_at:
         return []
-    snapshots = [snapshot for row in reversed(case.observed)
-                 if (snapshot := present_checkout_snapshot(row.form_snapshot, row.created_at))]
+    snapshots = _support_snapshots(case) if snapshots is None else snapshots
     result = []
     for key in ("phone", "first_name", "last_name"):
         latest = next((field for snapshot in snapshots for field in snapshot["fields"] if field["field"] == key), None)
@@ -199,8 +248,8 @@ def _case_payload(entry, product_id):
     case, result, reason = entry
     steps, limited = _timeline(case)
     item = next(item for item in case.items if item[0] == product_id)
-    latest_snapshot = None if case.paid_at else next((snapshot for row in reversed(case.observed)
-                            if (snapshot := present_checkout_snapshot(row.form_snapshot, row.created_at))), None)
+    snapshots = _support_snapshots(case)
+    latest_snapshot = next(iter(snapshots), None)
     return {"started_at": case.started_at.isoformat(), "last_activity_at": _last_activity(case).isoformat(),
             "source": SOURCES.get(case.source, "გზა უცნობია"),
             "devices": sorted({row.device_type if row.device_type in DEVICE_TYPES else "unknown"
@@ -208,10 +257,29 @@ def _case_payload(entry, product_id):
             "quantity": item[1], "unit_price": item[2], "result": result, "label": RESULT_LABELS[result],
             "reason": reason, "steps": steps, "steps_limited": limited, "payment_attempts": len(case.attempts),
             "form_snapshot": latest_snapshot,
-            "contact": _support_contact(case), "last_issue": _last_issue(case),
+            "contact": _support_contact(case, snapshots), "last_issue": _last_issue(case),
             "saved_updates": sum(row.stage == "form_updated" for row in case.observed),
             "has_checkout_steps": any(row.stage != "completed" for row in case.observed),
             "basket_subtotal": format(sum(Decimal(price) * quantity for _, quantity, price in case.items), ".2f")}
+
+
+def _apply_saved_completions(cases):
+    """Do not revive retained payment PII after success outside this date window."""
+    from .checkout_progress import journey_key
+    attempts = [(case, payment, journey_key(identity)) for case in cases for payment in case.attempts
+                if (identity := _identity(payment, max_items=None))]
+    keys = {key for _, _, key in attempts}
+    if not keys:
+        return
+    completed = defaultdict(list)
+    for key, cutoff, at in CheckoutProgress.objects.filter(stage="completed", journey_key__in=keys).values_list(
+            "journey_key", "closed_at", "completed_at"):
+        if cutoff and at:
+            completed[key].append((cutoff, at))
+    for case, payment, key in attempts:
+        for cutoff, at in completed[key]:
+            if payment.created_at <= cutoff:
+                case.paid_at = max(case.paid_at, at) if case.paid_at else at
 
 
 def build_checkout_report(period, options):
@@ -220,11 +288,16 @@ def build_checkout_report(period, options):
     window = {"created_at__gte": lower - WINDOW, "created_at__lt": min(upper + WINDOW, now)}
     observations = list(CheckoutProgress.objects.filter(**window).exclude(stage="closed_context").order_by("-created_at", "-pk")[:MAX_RECORDS + 1])
     payments = list(PaymentTransaction.objects.filter(**window, provider="bog", action="sale", currency="GEL")
+                    .select_related("reservation")
                     .only("created_at", "updated_at", "status", "amount", "currency", "checkout_snapshot", "provider",
-                          "action", "provider_order_id", "provider_reference", "order_id", "captured_at")
+                          "action", "provider_order_id", "provider_reference", "order_id", "captured_at",
+                          "reservation__user_id", "reservation__guest_token", "reservation__source",
+                          "reservation__completed_order_id")
                     .order_by("-created_at", "-pk")[:MAX_RECORDS + 1])
     products = defaultdict(list)
-    for case in _cases(observations[:MAX_RECORDS], payments[:MAX_RECORDS]):
+    cases = _cases(observations[:MAX_RECORDS], payments[:MAX_RECORDS])
+    _apply_saved_completions(cases)
+    for case in cases:
         if lower <= case.started_at < upper:
             result, reason = _outcome(case, now)
             if result in {"paid", "paid_later"}:
