@@ -1,6 +1,16 @@
 # Financing information
 
-Prepared locally on2026-12-06 at the owner's request. No production action.
+Prepared locally and published on production on2026-12-06 at the owner's request.
+
+**Production complete:** owner deployed both repos, then pages0095 applied after
+TLS/primary/read-only preflight, verified CMS backup and guarded transaction.
+Fresh DB comparison preserves all old CMS except approved payment SEO/subtitle;
+existing admin metadata unchanged. Public landing/payment/product SSR200,
+self-canonicals,index-follow, product notice and links verified. New landing is
+in the public XML sitemap and Help footer. No extra deploy/migration required.
+Google inclusion not confirmed. TikTok remains a separate deferred issue.
+Ignored backup and verification:
+`local-docs/search/crossmotors-comparison-20261206/production-financing-20261206T143259Z/`.
 
 - `/installments` uses the normal CMS Page → Financing Smart → FinancingInner
   component flow, existing getCurrentContent/cache/SEO and catch-all frontend
@@ -20,11 +30,11 @@ Prepared locally on2026-12-06 at the owner's request. No production action.
   interest rate, term or approval; those are shown by the bank.
 
 Backend data migration `pages0095_financing_information` is applied locally after
-verified SQLite backup; production still needs it after owner review. It refuses
+verified SQLite backup and subsequently on production after owner review. It refuses
 an unrelated occupied route, is idempotent and preserves subsequent editorial
 sections; reverse does not delete published editorial content. No schema change.
-Future release needs both repositories, migration0095 and normal CMS cache refresh
-(existing TTL may apply to migration writes). No new service/ENV/schedule.
+Rollout used both repositories and migration0095; public CMS caches are verified
+fresh. No new service/ENV/schedule.
 
 Validation: six financing/payment/footer CMS/migration/indexing/preservation checks
 pass; actual local CMS responses/canonicals and SQLite integrity/FKs

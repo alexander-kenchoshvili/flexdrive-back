@@ -1,5 +1,235 @@
 # Project Instructions
 
+## R2 Media Domain Active And Scoped Cache Rule Applied - 2026-12-06
+
+- Owner returned with active Cloudflare screenshot; continued previously approved
+  media-domain connection. R2 Custom Domain media.flexdrive.ge successfully added,
+  minimum TLS1.2, access Enabled, UI independently confirms Active. r2.dev stays
+  disabled. Cloudflare cache rule 'FlexDrive R2 media only' is Active and matches
+  ONLY full URI wildcard https://media.flexdrive.ge/*, Eligible for cache, no TTL
+  overrides. Does not match shop/API/mail. No existing site proxy setting changed.
+- Targeted public reads verify HTTP200 images, exact Origin-specific CORS for
+  https://api.flexdrive.ge, https://flexdrive.ge, https://localhost:3000, and CDN
+  HIT with public max-age31536000 immutable. Storefront and site-settings API200.
+  Both assigned nameservers again match all32 original records (58 grouped checks),
+  public mail MX/A unchanged. Some recursive NS answers retain old cache. No email
+  message sent or end-to-end email delivery claim.
+- During initial domain initialization, one public GET530 became200 on retry;
+  private object's metadata was intact. No image overwritten or recopied. Full
+  public exact-SHA256/size/MIME check is IN PROGRESS, NOT yet claimed complete.
+  Ignored operator verify_public_parallel.py uses64 HTTPS readers,4 bounded tries
+  for transient failures, local journal commits64 successful files at a time;
+  interrupted checks safely redo only uncommitted public GETs. Copy checkpoints
+  untouched. Journal process_lock prevents simultaneous operators.
+- Local state remains local-docs/search/r2-production/progress.sqlite3;
+  public-delivery-result.json gives last completed run (may be older than active
+  progress). Do not start another run while current exec session active. Latest
+  started session19019, from3841/20389 validated files; poll current session status.
+- R2 application files remain uncommitted; owner controls code push/deploy. No
+  production USE_R2_MEDIA or R2_PUBLIC_BASE_URL switch, .env change, DB write,
+  source deletion or deployment performed. Owner may push/deploy the prepared
+  backend with USE_R2_MEDIA absent/False while public checks continue; this keeps
+  live Cloudinary delivery. Finish public check and fresh source delta BEFORE
+  explicit media activation. Frontend has no R2 code change required here.
+  Supersedes pending media-domain/Cloudflare activation notes below.
+
+## R2 DNS Delegation Saved; Cloudflare Activation Pending - 2026-12-06
+
+- Owner explicitly approved after plain-language explanation and action-time
+  confirmation: change Namespace nameservers and attach media.flexdrive.ge to R2.
+  Namespace UI Save succeeded (changes saved), retaining exactly two nameservers:
+  kristin.ns.cloudflare.com and norm.ns.cloudflare.com; fields3-5 empty.
+  Domain registration and existing website/API/mail hosting remain unchanged.
+  Owner still reserves ALL code push and deployment; do not push/deploy.
+- Backed up all32 original records from source cPanel plus direct authoritative
+  DNS. Imported exact BIND zone into FREE Cloudflare zone with ALL original
+  A/CNAME records DNS ONLY. No existing website/API/mail proxy enabled. Direct
+  queries to BOTH assigned Cloudflare nameservers compare all29 name/type groups
+  (58 checks) identical to source, including exact concatenated DKIM TXT. Public
+  DS query returned no DS record; no DNSSEC protection disabled. Backups and
+  comparison under ignored local-docs/search/r2-production/ (dns-expected.json,
+  namespace-authoritative-backup.json, flexdrive-ge.zone,
+  cloudflare-dns-comparison.json). Zone id7f8be154dd3be32be5eb77aa1ec57896.
+- Cloudflare UI now explicitly waits for registrar nameserver propagation. R2
+  Custom Domain media.flexdrive.ge with minimum TLS1.2 reached Connect, but failed
+  with 'The specified zone id is not valid' while zone pending. Modal canceled;
+  bucket settings still confirm no custom domain. Do not blindly repeat until
+  zone Active. Development public URL remains disabled. No live image cutover.
+- Post-save public reads: storefront HTTP200, actual /api/pages/site-settings/
+  HTTP200. Public MX remains priority0 mail.flexdrive.ge and mail A136.243.25.146;
+  api CNAME and apex A unchanged. Recursive NS still old (propagation pending).
+  This is DNS/HTTP evidence, NOT an actual email send/receive test. Do not send
+  messages without explicit authorization. No source deletion or DB write.
+- Cloudflare onboarding Bot Preference Sync OFF action was auto-review rejected
+  as outside DNS scope. Did not bypass: default remains, original hosts DNS-only.
+  All shown AI Search/Training/Agents options Allow; do not claim bot flag off.
+- Next: wait for Active, connect media domain, verify TLS/CORS and public file
+  identity, scope cache rule to media host (extensionless imported keys), fresh
+  inventory/delta before owner-controlled code rollout and USE_R2_MEDIA switch.
+  Copy remains20389 verified objects. CORS already applied as documented below.
+  Supersedes older no-DNS-change/private-copy-only authorization notes below.
+
+## Namespace DNS Access Found; Direct R2 Domain Route Feasible - 2026-12-06
+
+- Owner stopped work for questions, then explicitly resumed READ ONLY Namespace
+  inspection to decide quickly whether direct R2 custom-domain setup is feasible.
+  Explicitly do not ask owner to contact support if needed data is unavailable.
+  Owner still reserves ALL code push/deploy. No DNS/nameserver cutover performed.
+- Owner opened namespace.life/clientarea.php (NOT the older namespace.ge UI).
+  Native CUA window66568, proper Namespace title established. Existing domain
+  details expose NameServers control; existing cPanel Hosting Launch Plan has
+  working SSO. Inspected only cPanel Zone Editor for flexdrive.ge.
+- Manage Zone displays ALL32 records (1 to32 out of32), including both apex A,
+  frontend www CNAME, api backend CNAME, mail A/MX/SPF/DMARC/default DKIM/Brevo
+  DKIM/verification, Google verification and other cPanel SRV/TXT/A services.
+  Thus complete DNS and nameserver controls ARE accessible; no support required.
+  Direct media.flexdrive.ge route can proceed after exact zone backup/import and
+  preservation checks, rather than switching to backend redirects. No export,
+  record edit/delete, Cloudflare zone creation or NS change in this inspection.
+  cPanel browser session is ephemeral; do not persist/reuse cpsess URLs in docs.
+- Prior turn successfully saved R2 CORS via Cloudflare UI:5 origins
+  https://flexdrive.ge,www.flexdrive.ge,api.flexdrive.ge,localhost:3000,
+  localhost:8000; GET/HEAD only, Range header, exposed ETag/Content-Length,
+  max-age3600. UI table confirmed saved. Actual signed-GET CORS test not yet run.
+  S3 get_bucket_cors remains403 due Object-only token; no broader token created.
+- Cloudflare Domains UI confirmed no existing zones. Custom domain form cannot
+  proceed without zone; onboarding domain text was entered but NOT submitted.
+  R2 public development URL remains disabled. CORS is the only provider change;
+  copied20389 files remain complete/private, live site still uses Cloudinary.
+
+## R2 Public Delivery Preparation Awaiting Correct Cloudflare Window - 2026-12-06
+
+- Owner requested the remaining R2 setup, then explicitly reserved ALL code push
+  and deployment to themselves. Do not push/deploy. Copy is complete per below.
+- Public DNS READ ONLY confirms NS ns1/ns2.namespace.life; media.flexdrive.ge has
+  no observed CNAME. Direct R2 custom domain needs same-account Cloudflare zone;
+  free partial CNAME/subdomain delegation is not available per current official
+  docs. Do not blindly migrate nameservers: public DNS snapshot is NOT a complete
+  authoritative zone backup (mail/DKIM/verification records require source export).
+- Existing Object Read/Write S3 credentials cannot read bucket CORS:403
+  AccessDenied. No provider permission or bucket settings changed. Draft read-only
+  GET/HEAD CORS JSON and observed policy result/public DNS snapshot are ignored
+  under local-docs/search/r2-production/. These are PREPARED, not applied.
+- CUA browser host unavailable, no browser inventory. Native Chrome window titled
+  YouTube exists. Automatic approval rejected binding that unrelated window
+  because Cloudflare task scope was not established. Do NOT bypass rejection;
+  owner was asked asynchronously to foreground Cloudflare R2 tab and reply.
+  Read-only metadata inventory may establish correct window after owner acts.
+  No native window bound, screenshot/private page inspected, DNS change, public
+  origin/CORS configuration, code push/deploy or live cutover performed.
+
+## Production Website Media Copy COMPLETED, Live Cutover Pending - 2026-12-06
+
+- Owner now explicitly authorized all-site Cloudinary→private R2 copying, with
+  periodic counts. This supersedes the code-preparation STOP only for COPYING;
+  no live cutover, deploy, DNS/CORS/public-access or DB write authorized/performed.
+- Fresh primary/TLS/database-enforced READ ONLY production inventory exported:
+ 20389 distinct source URLs, including all website file fields and CMS text URLs.
+  Source cloud dbjebtzcm; target flexdrive-media, unchanged private bucket.
+- Durable ignored state: local-docs/search/r2-production/inventory-001.json and
+  progress.sqlite3. Preserve/reuse journal; NEVER start a second simultaneous copy.
+  Runner local-docs/search/r2-preparation/run_production_r2.py copy --manifest
+  local-docs/search/r2-production/inventory-001.json --state
+  local-docs/search/r2-production/progress.sqlite3 --workers 32 --max-seconds 300.
+  Wrapper runs COPY with
+  memory SQLite (no production DB connection), source name explicit in memory;
+  R2 secrets loaded from ignored .env. Inventory uses hidden getpass only.
+- COMPLETE:20389/20389 files verified,1551794246 bytes (~1.445GiB),0 failed/0
+  pending. No copy process remains running. Source and complete R2 GET SHA256/
+  size/MIME/metadata verified per object; local journal quick_check passes.
+  Fresh inventory-002.json has the SAME digest as001; no added/changed references.
+  Receipt: local-docs/search/r2-production/copy-complete.json (no credentials).
+  Ref counts: ProductImage20274,Category8,BlogPost56,Component3,ContentItem3,
+  VehicleModelImage45. All originals and ready crops copied without conversion.
+  Read-only helper:
+  venv python local-docs/search/r2-preparation/progress.py. Check existing exec
+  sessions before restarting; process lock protects journal. Bounded incomplete
+  batch exit is expected; continue same command until all verified.
+- Runtime optimization: conditional PUT already prevents overwrite, so omit fresh
+  object HEAD; full GET supplies hash, size, MIME, metadata and ETag in one call.
+  Recheck still uses HEAD. Source TLS sessions reused per worker. Copy cap32,
+  SDK pool64;13 focused copy/resumption/conflict tests pass after optimization.
+  No byte conversion or relaxed identity check. Old Cloudinary originals retained.
+- NEXT: permanent public origin + delivery verification, final delta before
+  cutover, backend push/deploy and explicit USE_R2_MEDIA switch/cache refresh.
+  None performed yet. Site still uses Cloudinary. No frontend source changes,
+  schema migration, production DB writes, DNS/public access changes or deletion.
+  Full R2 delivery remains disabled; existing one-gallery local pilot unchanged.
+
+## Full Website R2 Migration Code Prepared Only - 2026-12-06
+
+- Owner approved CODE PREPARATION ONLY and explicitly requires STOP before bulk
+  copying; resume only on next instruction. No bulk copy/inventory of production,
+  provider/DNS/CORS/public-bucket/DO setting change, working DB write, ENV change,
+  migration, frontend change, push or deploy occurred in this preparation stage.
+  Earlier authorized single local gallery pilot remains enabled locally.
+- Added opt-in USE_R2_MEDIA default False, immutable R2MediaStorage and pure
+  deterministic legacy Cloudinary URL→imported/hash identity. Current FileFields
+  retain DB names/crop/AI/background/ordering; no model or schema change. Public
+  API renderer covers owned Cloudinary URLs inside nested CMS text/HTML/JSON.
+  Other cloud/external URLs and repository static assets remain untouched.
+  New uploads use UUID r2/ keys, existing resize/WebP/crop pipeline and reopenable
+  originals. Remote deletes stay disabled. Legacy Cloudinary backend can still
+  read new r2/ uploads after rollback. Cache namespace distinguishes providers.
+- New r2_media command inventory/copy/status/verify-public: database-enforced
+  read-only, bounded keyset website inventory (pages/catalog all file fields,
+  text/JSON embedded URLs, dormant/draft media; private inquiries excluded).
+  Unknown file-owning apps fail for scope review. Copy is dry-run unless --commit;
+  durable local SQLite journal binds account/bucket/source and commits each file.
+  Parallel max8 workers, bounded runs, skips verified files, retries failed/pending,
+  handles quota/destination errors and crash-after-PUT without overwriting.
+  Conditional PUT+MD5 and full R2 GET SHA256/size/MIME verification; no conversion.
+  Incremental fresh inventory reuses journal. OS process lock releases on crash.
+- Public delivery verification has separate resumable, origin-bound SHA checks;
+  private copying alone is not cutover readiness. Permanent R2_PUBLIC_BASE_URL
+  still needs configuration; temporary/private endpoints rejected. Final fresh
+  inventory/delta and editorial upload pause needed at eventual cutover.
+-43 focused storage/copy/product-crop/API/inventory/rollback/public-cache tests
+  pass on disposable SQLite with external sockets blocked; enabled-setting smoke
+  passes offline; migration drift/whitespace clean. Extra old CategoryCacheTests
+  fixture fails before assertions: published product missing internal_sku, left
+  unchanged (same prior known fixture problem). Existing CKEditor/static warnings.
+  docs/R2_MEDIA_MIGRATION.md is the operator handoff/resume/cutover procedure.
+  STOP here; next user instruction may authorize production-source copying.
+
+## One Gallery Copied To Private R2 For LOCAL Preview - 2026-12-06
+
+- Owner authorized one-product pilot. Product983/gallery2535 original,3 existing
+  cropped WebP sizes and active AI source copied to private flexdrive-media pilot
+  keys; all5 downloaded/SHA256 verified. No production/SQLite data change or
+  Cloudinary deletion. Selected gallery row exactly matches before snapshot.
+- Opt-in development+SQLite-only R2_LOCAL_PILOT_MANIFEST in local ignored .env
+  wraps existing storage for only those5 filenames, using24h signed GET URLs.
+  All other files/new uploads retain legacy storage; source reads preserve admin
+  crop support. boto3 dependency added. Ordinary R2 credentials do not activate.
+  Never set pilot flag on DigitalOcean. Production media delivery remains later.
+- Five focused storage tests pass. Actual local detail API200 and all3 returned
+  image URLs downloaded with exact hashes; unrelated storage remains unchanged.
+  Owner must restart local backend then review https://localhost:3000/catalog/
+  haeris-filtris-quti-fd-05-0004. No browser/server start/push/deploy/migration.
+  docs/R2_MEDIA_PILOT.md records rollback and ignored manifest/evidence location.
+
+## Financing Content Published On PRODUCTION - 2026-12-06
+
+- Owner confirmed BOTH deployments and explicitly requested production migration
+  and completion, deferring TikTok. Fresh TLS/primary/database READ ONLY preflight
+  verified exact pages0095-only plan. Saved/verified affected CMS/admin-metadata
+  backup, then normal Django migrate/post_migrate in guarded atomic transaction
+  with5s locks/30s statements. Password hidden stdin/in-memory only.
+- Fresh READ ONLY comparison: existing CMS rows preserved except approved payment
+  Page SEO and PaymentMethods subtitle; inserted1 Page/Component/Content/type,
+  5 content items and migration record. Existing content types/permissions intact.
+  No schema/catalog/fitment/financial/provider/secret-file/ENV changes.
+- Public /installments and /payment-methods return200,self-canonical,index-follow;
+  landing content/logos/steps, payment SEO/link and product price financing notice
+  verified in actual SSR HTML on one real product. Public XML sitemap includes
+  /installments; footer API and SSR contain new Help link. Cache already fresh.
+  Google inclusion/rankings not confirmed; no Search Console request performed.
+- No further push/deploy/migration required for financing content. TikTok deferred
+  unchanged at owner's request. Ignored backup/result/public verification:
+  local-docs/search/crossmotors-comparison-20261206/
+  production-financing-20261206T143259Z/. Supersedes pending production0095 notes.
+
 ## Financing Information And Product Notice Prepared LOCALLY - 2026-12-06
 
 - Owner requested payment-methods content/SEO, a dedicated financing landing and

@@ -14,6 +14,7 @@ from pathlib import Path
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 import os
+import re
 import sys
 from urllib.parse import parse_qs, unquote, urlparse
 from corsheaders.defaults import default_headers
@@ -304,6 +305,13 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 USE_CLOUDINARY_MEDIA = _parse_bool_env("USE_CLOUDINARY_MEDIA", False)
+USE_R2_MEDIA = _parse_bool_env("USE_R2_MEDIA", False)
+R2_ACCOUNT_ID = os.getenv("R2_ACCOUNT_ID", "").strip()
+R2_BUCKET_NAME = os.getenv("R2_BUCKET_NAME", "").strip()
+R2_ACCESS_KEY_ID = os.getenv("R2_ACCESS_KEY_ID", "").strip()
+R2_SECRET_ACCESS_KEY = os.getenv("R2_SECRET_ACCESS_KEY", "").strip()
+R2_PUBLIC_BASE_URL = os.getenv("R2_PUBLIC_BASE_URL", "").strip()
+R2_MAX_FILE_BYTES = _parse_int_env("R2_MAX_FILE_BYTES", 64 * 1024 * 1024)
 # Staging and production share assets. Database deletion must not delete a
 # shared file, and edits must upload a new asset rather than overwrite one.
 CLOUDINARY_SHARED_MEDIA = _parse_bool_env("CLOUDINARY_SHARED_MEDIA", True)
@@ -343,6 +351,14 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
+if USE_R2_MEDIA:
+    from common.r2_media import public_base_url
+    public_base_url(R2_PUBLIC_BASE_URL)
+    if not all((R2_ACCOUNT_ID, R2_BUCKET_NAME, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CLOUDINARY_CLOUD_NAME)):
+        raise ImproperlyConfigured("R2 media requires bucket credentials and the legacy Cloudinary cloud name.")
+    if not re.fullmatch(r"[a-fA-F0-9]{32}", R2_ACCOUNT_ID) or R2_MAX_FILE_BYTES < 1:
+        raise ImproperlyConfigured("Invalid R2 account or file-size limit.")
+    STORAGES["default"] = {"BACKEND": "common.r2_storage.R2MediaStorage"}
 
 # SECURITY WARNING: keep the secret key used in production secret!
 APP_ENV = _parse_app_environment()
@@ -632,6 +648,22 @@ DATABASES = {
     'default': _database_config_from_env(BASE_DIR)
 }
 
+# Explicitly opt in to one copied local gallery. This cannot activate on a
+# production/staging service, even if its ordinary R2 credentials are present.
+R2_LOCAL_PILOT_MANIFEST = os.getenv("R2_LOCAL_PILOT_MANIFEST", "").strip()
+if R2_LOCAL_PILOT_MANIFEST:
+    if USE_R2_MEDIA:
+        raise ImproperlyConfigured("Disable the local R2 pilot flag before enabling full R2 media.")
+    if APP_ENV != "development" or DATABASES["default"]["ENGINE"] != "django.db.backends.sqlite3":
+        raise ImproperlyConfigured("R2_LOCAL_PILOT_MANIFEST is restricted to development SQLite.")
+    pilot_manifest = Path(R2_LOCAL_PILOT_MANIFEST)
+    if not pilot_manifest.is_absolute():
+        pilot_manifest = BASE_DIR / pilot_manifest
+    STORAGES["default"] = {
+        "BACKEND": "common.r2_pilot_storage.R2PilotStorage",
+        "OPTIONS": {"manifest_path": str(pilot_manifest), "fallback": STORAGES["default"]},
+    }
+
 CACHE_ENABLED = _parse_bool_env("CACHE_ENABLED", False)
 CACHE_PREFIX = os.getenv("CACHE_PREFIX", "shopback").strip() or "shopback"
 CACHE_REDIS_URL = os.getenv("CACHE_REDIS_URL", "").strip()
@@ -782,6 +814,10 @@ EMAIL_DELIVERY_RETRY_DELAY_SECONDS = float(
 #     ],
 # }
 REST_FRAMEWORK = {
+    'DEFAULT_RENDERER_CLASSES': (
+        'common.media_renderers.MediaJSONRenderer',
+        'rest_framework.renderers.BrowsableAPIRenderer',
+    ),
     'NUM_PROXIES': DRF_NUM_PROXIES,
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'accounts.authenticate.CustomAuthentication', # áƒ”áƒ¡ áƒ£áƒœáƒ“áƒ áƒ˜áƒ§áƒáƒ¡ áƒžáƒ˜áƒ áƒ•áƒ”áƒšáƒ˜!

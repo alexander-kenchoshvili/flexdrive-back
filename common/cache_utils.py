@@ -69,7 +69,8 @@ def _get_group_version(group):
 
 def _cache_key(group, fingerprint):
     group_version = _get_group_version(group)
-    return f"public-api:{group}:v{group_version}:{fingerprint}"
+    media_version = "r2" if getattr(settings, "USE_R2_MEDIA", False) else "legacy"
+    return f"public-api:{media_version}:{group}:v{group_version}:{fingerprint}"
 
 
 def set_cache_status(response, status):

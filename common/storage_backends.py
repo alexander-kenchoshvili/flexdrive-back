@@ -147,12 +147,17 @@ class CloudinaryMediaStorage(Storage):
         return self._build_stored_name(asset_path, version=result.get("version"))
 
     def _open(self, name, mode="rb"):
+        if str(name).startswith("r2/"):
+            from .r2_storage import R2MediaStorage
+            return R2MediaStorage().open(name, mode)
         response = requests.get(self.url(name), timeout=self.REQUEST_TIMEOUT_SECONDS)
         response.raise_for_status()
         basename = os.path.basename(self._parse_name(name)["asset_path"])
         return ContentFile(response.content, name=basename)
 
     def delete(self, name):
+        if str(name).startswith("r2/"):
+            return
         if getattr(settings, "CLOUDINARY_SHARED_MEDIA", True):
             # A single database cannot prove an asset is unused in other environments.
             return
@@ -169,6 +174,9 @@ class CloudinaryMediaStorage(Storage):
             return
 
     def exists(self, name):
+        if str(name).startswith("r2/"):
+            from .r2_storage import R2MediaStorage
+            return R2MediaStorage().exists(name)
         api, _, _ = self._cloudinary_modules()
         metadata = self._parse_name(name)
         try:
@@ -182,6 +190,9 @@ class CloudinaryMediaStorage(Storage):
         return True
 
     def size(self, name):
+        if str(name).startswith("r2/"):
+            from .r2_storage import R2MediaStorage
+            return R2MediaStorage().size(name)
         api, _, _ = self._cloudinary_modules()
         metadata = self._parse_name(name)
         resource = api.resource(
@@ -192,6 +203,11 @@ class CloudinaryMediaStorage(Storage):
         return resource.get("bytes")
 
     def url(self, name):
+        # If a cutover is rolled back, uploads made during R2 operation must
+        # remain visible while all old Cloudinary names return to Cloudinary.
+        if str(name).startswith("r2/"):
+            from .r2_storage import R2MediaStorage
+            return R2MediaStorage().url(name)
         _, _, cloudinary_url = self._cloudinary_modules()
         metadata = self._parse_name(name)
         url, _ = cloudinary_url(
