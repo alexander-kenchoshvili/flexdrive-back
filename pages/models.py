@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from ckeditor.fields import RichTextField
 
 from common.image_processing import (
@@ -220,6 +220,132 @@ class ContentItem(WebPImageMixin,models.Model):
 class BlogStatus(models.TextChoices):
     DRAFT = "draft", "Draft"
     PUBLISHED = "published", "Published"
+
+
+class VehicleMakePage(models.Model):
+    """Editorial page attached to a real catalog make and an existing CMS card."""
+
+    content_item = models.OneToOneField(
+        ContentItem, on_delete=models.CASCADE, related_name="vehicle_make_page",
+        limit_choices_to={"content__name": "vehicle_brand_cards"},
+    )
+    vehicle_make = models.OneToOneField(
+        "catalog.VehicleMake", on_delete=models.PROTECT, related_name="landing_page",
+    )
+    route_page = models.ForeignKey(Page, on_delete=models.PROTECT, related_name="vehicle_make_pages")
+    is_published = models.BooleanField(default=False)
+    seo_title = models.CharField(max_length=255, blank=True)
+    seo_description = models.TextField(blank=True)
+    seo_noindex = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("vehicle_make__sort_order", "vehicle_make__name")
+
+    def clean(self):
+        super().clean()
+        if self.content_item_id and self.vehicle_make_id:
+            if self.content_item.content.name != "vehicle_brand_cards":
+                raise ValidationError({"content_item": "აირჩიეთ მარკების სექციის ქარდი."})
+            if self.content_item.slug != self.vehicle_make.slug:
+                raise ValidationError({"content_item": "ქარდი და კატალოგის მარკა უნდა ემთხვეოდეს."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.vehicle_make} — {'Published' if self.is_published else 'Draft'}"
+
+
+class VehicleModelPage(models.Model):
+    """A normal CMS page using the shared catalog for one real vehicle model."""
+
+    page = models.OneToOneField(Page, on_delete=models.CASCADE, related_name="vehicle_model_page")
+    vehicle_model = models.OneToOneField(
+        "catalog.VehicleModel", on_delete=models.PROTECT, related_name="catalog_page",
+    )
+    is_published = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return str(self.vehicle_model)
+
+
+class VehicleModelImage(models.Model):
+    """Optional editorial photo; supplier catalog imports never replace it."""
+
+    vehicle_model = models.OneToOneField(
+        "catalog.VehicleModel", on_delete=models.CASCADE, related_name="page_image",
+    )
+    image = models.ImageField("მოდელის ფოტო", upload_to="vehicles/models/", blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("vehicle_model__make__name", "vehicle_model__name")
+
+    def save(self, *args, **kwargs):
+        if self.image and not self.image._committed:
+            from uuid import uuid4
+            from django.core.files.base import ContentFile
+            content = build_resized_webp_content(self.image, max_size=(960, 640), quality=85)
+            self.image.save(f"{uuid4().hex}.webp", ContentFile(content), save=False)
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return str(self.vehicle_model)
+
+
+class VehicleModelPeriod(models.Model):
+    """Retired local period metadata; retained to preserve applied migration/data/photos."""
+    vehicle_model = models.ForeignKey("catalog.VehicleModel", on_delete=models.CASCADE, related_name="page_periods")
+    year_from = models.PositiveSmallIntegerField()
+    year_to = models.PositiveSmallIntegerField(blank=True, null=True, help_text="ცარიელი — მიმდინარე პერიოდი")
+    image = models.ImageField("პერიოდის ფოტო", upload_to="vehicles/periods/", blank=True)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    reference_url = models.URLField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("sort_order", "vehicle_model__name", "year_from", "id")
+        constraints = [models.CheckConstraint(
+            condition=models.Q(year_from__gte=1900, year_from__lte=2100) & (
+                models.Q(year_to__isnull=True) | models.Q(year_to__gte=models.F("year_from"), year_to__lte=2100)
+            ), name="pages_vehicle_period_years_valid",
+        )]
+
+    def clean(self):
+        super().clean()
+        if not isinstance(self.year_from, int) or not 1900 <= self.year_from <= 2100 or (self.year_to is not None and (not isinstance(self.year_to, int) or not self.year_from <= self.year_to <= 2100)):
+            raise ValidationError({"year_to": "შეიყვანეთ სწორი წლების დიაპაზონი (1900–2100)."})
+        if self.is_active and self.vehicle_model_id:
+            overlap = type(self).objects.filter(vehicle_model_id=self.vehicle_model_id, is_active=True,
+                year_from__lte=self.year_to or 2100).filter(
+                models.Q(year_to__isnull=True) | models.Q(year_to__gte=self.year_from)
+            ).exclude(pk=self.pk)
+            if overlap.exists():
+                raise ValidationError({"year_from": "ამ მოდელისთვის აქტიური პერიოდების წლები ერთმანეთს არ უნდა ემთხვეოდეს."})
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        from catalog.models import VehicleModel
+        VehicleModel.objects.select_for_update().get(pk=self.vehicle_model_id)
+        self.full_clean()
+        if self.image and not self.image._committed:
+            from uuid import uuid4
+            from django.core.files.base import ContentFile
+            content = build_resized_webp_content(self.image, max_size=(960, 640), quality=85)
+            self.image.save(f"{uuid4().hex}.webp", ContentFile(content), save=False)
+        return super().save(*args, **kwargs)
+
+    @property
+    def year_label(self):
+        return (str(self.year_from) if self.year_to == self.year_from
+                else f"{self.year_from}–{self.year_to or ''}")
+
+    def __str__(self):
+        return f"{self.vehicle_model} {self.year_label}"
 
 
 class BlogPost(models.Model):

@@ -1,5 +1,197 @@
 # Project Instructions
 
+## Credo Financing FAQ Added First Locally - 2026-12-06
+
+- Owner approved the exact drafted financing/Dayavi FAQ (Credo, checkout method,
+  minimum150 GEL including delivery, bank-defined approval/terms) and requested
+  first position. New pages0094 data migration inserts faq-credo-financing at0
+  in existing faq_questions, preserving prior wording/order. Idempotent; shifts
+  existing positions only if needed to free0; conflicting duplicate/slug fails
+  for review. Reverse is noop to preserve published editorial content.
+- Verified local SQLite backup then applied0094; one question added, all original
+  ContentItem values unchanged. Repeated data operation is identical; actual main
+  CMS API returns approved Q/A first. Integrity/FKs pass. Ignored backup/result:
+  local-docs/search/crossmotors-comparison-20261206/local-credo-faq-*/.
+- No frontend/ENV/provider/browser/server/production/push/deploy action. Eventual
+  backend rollout must apply0094 too; existing response-cache TTL may apply on
+  production. Owner local refresh next.
+
+## Make Page Suffixes Removed From Heading Button And SEO - 2026-12-06
+
+- Owner extended neutral wording to make pages: visible `Make — ავტონაწილები`,
+  button `Make — ყველა ნაწილი`, SEO `Make — ავტონაწილები | FlexDrive`. Shared
+  make SEO-copy helper serves defaults/fallback. Dedicated neutral description
+  avoids old suffixed homepage-card copy; homepage card fields stay unchanged.
+- Local preparer corrects exact legacy generated titles and empty/legacy default
+  descriptions, preserving custom editorial fields. Backed-up atomic local update
+  changed12 make SEO records only (+their updated_at). Fresh read-only backup
+  comparison verifies catalog/photos/all other CMS/route/noindex values unchanged;
+  all12 actual make API title/description payloads verified. Ignored result at
+  local-docs/search/crossmotors-comparison-20261206/local-make-copy-*/.
+-31 focused backend/CMS/canonical checks with sockets blocked and7 frontend SSR
+  checks pass; whitespace clean. Existing warnings. No schema/migration/browser/
+  server/production/push/deploy. Owner local refresh next.
+
+## Model Page Copy Uses Neutral Georgian Template - 2026-12-06
+
+- Owner chose `Make Model — ავტონაწილები`, avoiding model-dependent Georgian
+  suffixes. Shared local model-page preparer now generates this visible/Page name
+  and SEO title (+ | FlexDrive). Description uses `ავტონაწილები Make Model მოდელისთვის`.
+  Re-runs correct only exact prior generated defaults, field by field; custom
+  editorial text stays unchanged. No URL/schema/migration/indexing-policy change.
+- Verified SQLite backup then atomic local refresh updated43 Page copy records
+  and43 ProductCatalog titles. Full row comparisons preserve all other fields,
+  catalog/fitments/photos/other CMS records and route/publication/noindex settings.
+  Fresh read-only SQLite copy/integrity/FK checks and actual Jetta/Passat/Forester
+  CMS API title/SEO checks pass. Ignored backup/result under local-docs/search/
+  crossmotors-comparison-20261206/local-model-copy-*/. No production write/deploy.
+-30 focused memory-SQLite backend/CMS/canonical checks with sockets blocked pass,
+  including exact-default refresh and custom-copy preservation. Existing warnings
+  persist. No browser/server/provider/push/deploy. Owner local refresh next.
+
+## Existing Homepage Brands Now Share Subaru Model Flow Locally - 2026-12-06
+
+- Owner expanded the same make → compact model cards → all-years catalog flow
+  to all other homepage brands. Shared prepare_vehicle_model_pages make_slug
+  replaces Subaru-specific setup logic; original Subaru command delegates to it.
+  Existing Smart/Inner/catalog/frontend route logic already supports every make;
+  no separate filter engine, source UI change, new migration or image sourcing.
+- Local-only backup then atomic preparation added11 make landings/35 model CMS
+  pages: Volkswagen3, Audi5, Honda3, Toyota3, Ford1, Lexus4, Mitsubishi1, Mazda4,
+  BMW5, Mercedes4, Tesla2. With Subaru:12 makes/43 model pages. Only active real
+  models with published visible fitments qualify; all new pages remain noindex.
+- Actual CMS API checks covered every new make/model canonical/context/breadcrumb
+  and complete model membership. Exact original products/fitments/makes/models/
+  images/periods/home cards and ALL prior Page/Component/landing values compared
+  unchanged, including Subaru editorial settings. SQLite integrity/FKs pass.
+  Ignored backup/result: local-docs/search/crossmotors-comparison-20261206/
+  local-other-makes-*/. No production write/push/deploy/browser/server.
+-29 focused memory-SQLite backend/CMS/canonical checks with sockets blocked pass;
+  new checks cover cross-make same model slugs, API isolation, retained photos/SEO,
+  idempotence, empty/inactive/unknown makes, collision rollback and production guard.
+  Owner local review next. Supersedes Subaru-only scope/fallback notes below;
+  production metadata/publication/indexing rollout still deferred.
+
+## Subaru Model Navigation Simplified Locally - 2026-12-06
+
+- Owner replaced period cards with one card/model across all years. Existing
+  home Subaru → make inner → compact model cards → existing ProductCatalog at
+  dedicated CMS model URLs (/subaru-forester etc). VehicleModelPage links a real
+  model to normal Page; CMS metadata, shared catalog APIs/filters and cache reused.
+- Exact year remains in catalog. Model page query refinements/pagination/Back keep
+  model context; changing/clearing car goes to normal catalog. Own canonical and
+  breadcrumbs; faceted queries noindex, base publication/indexing gates/sitemap.
+- Removed period navigation/setup/admin and range-filter additions. Existing
+  applied0092 schema/model/rows/photos retained dormant, never deleted. Optional
+  one/model image admin remains. Other makes and all fitments/products untouched.
+- Guarded local pages0093 applied after verified SQLite backup; prepared8 Subaru
+  pages for local preview, all noindex. Exact products/fitments/photos/period row
+  hashes unchanged;8 API payloads and SQLite integrity/FKs checked. Ignored backup
+  local-docs/search/crossmotors-comparison-20261206/local-model-pages-*/.
+-27 backend memory-SQLite checks with external sockets blocked,45 frontend SSR/
+  catalog-router checks, strict app vue-tsc/scoped ESLint/drift/whitespace pass.
+  Existing CKEditor/staticfiles warnings. No browser/server/full-suite/production
+  action/push/deploy. Owner visual review next; eventual BOTH repos +0090–0093 and
+  reviewed production CMS content required. docs/VEHICLE_MAKE_PAGES.md authoritative;
+  supersedes period navigation notes below. Google inclusion not claimed.
+
+## Subaru Period Coverage Corrected From Published PRODUCTION Inventory - 2026-12-06
+
+- Owner required production published Subaru inventory as authority, local-only
+  fixes, no other makes. Fresh TLS/database-enforced READ ONLY primary snapshot:
+  1230 distinct public products/1234 active visible fitments/8 models. Verified
+  7 Forester2008–2012 products. No production writes/schema/indexing action.
+- Reviewed Subaru navigation periods now cover every production fitment year;
+  Forester2008–12/2013–15/2016–18/2019–21/2022–24/2025–27; other7 models split from
+  their actual ranges. These are navigation buckets, NOT a global chassis/market
+  taxonomy; overlapping fitments remain authoritative and unchanged.
+- Subaru-only coverage guard adds inventory-based gap/new-model cards if later
+  published years lack an editorial period. Stable string IDs supported by frontend.
+  Local-only prepare_subaru_periods now requires verified public production JSON,
+  reconciles only Subaru periods, preserves retired rows/photos and is idempotent.
+- Backed up local SQLite;28 active Subaru periods prepared, zero production-year
+  coverage gaps. Local27 visible (Outback2026 has2 production fitments but no local
+  counterpart). No product copying/fake counts. Other makes' period rows and ALL
+  original local fitment values compared unchanged. Existing noindex retained.
+-30 focused memory-SQLite checks with sockets blocked and strict app vue-tsc pass;
+  prior43 frontend period checks remain baseline. No new migration/browser/server/
+  full-suite/push/deploy. Public snapshot/backup/report ignored in local-docs/search/
+  crossmotors-comparison-20261206/production-reviewed-local-subaru-20261205T220354Z/.
+  docs/VEHICLE_MAKE_PAGES.md records full range list and scope.
+
+## Compact Model Period Cards And Range Filtering Prepared Locally - 2026-12-06
+
+- Owner chose compact horizontal model+period reference and explicitly allowed
+  careful backend/range changes. New VehicleModelPeriod references real models,
+  optional per-period photo, start/end/open interval/order/reference; overlapping
+  active periods rejected (model-row lock on save plus inline formset validation).
+  No automatically inferred generations or rewritten product fitments.
+- Existing catalog adds year_from/year_to with make/model required, overlap on
+  the SAME fitment, exact-year/range conflict and invalid interval guards. Existing
+  universal behavior remains. Frontend preserves ranges through search/category/
+  price/sort/pagination/Back and clears them on explicit vehicle/exact-year change.
+  Period labels/hint do not claim every part fits the entire interval.
+- Guarded local-only SQLite pages0092 applied after backup;23 initial Subaru
+  navigation groups prepared, no photos fetched/generated/uploaded. First3 card
+  counts match actual local catalog API; all original fitment values hash-identical.
+  Subaru /vehicles/143-subaru remains noindex. Ignored backup/result under
+  local-docs/search/crossmotors-comparison-20261206/local-periods-20261205T214731Z/.
+-43 frontend SSR/router and28 focused backend/CMS/canonical checks pass; scoped
+  ESLint/strict app vue-tsc/drift/whitespace clean. Old CatalogAPITests46 fixtures
+  fail before assertions (published product without internal_sku); one reproduced
+  with HEAD modules, unchanged. No full-suite/browser/PG concurrency claim.
+- No production writes/indexing/provider requests/server/push/deploy. Eventual
+  rollout needs pages0090/0091/0092 and reviewed production content. Individual
+  model/period indexable pages remain later; cards currently use filtered catalog.
+  Owner local visual review next. docs/VEHICLE_MAKE_PAGES.md supersedes old design.
+
+## Vehicle Make Frontend And Optional Model Photos Prepared - 2026-12-06
+
+- Owner approved frontend stage after backend-only stop and explicitly requested
+  placeholders/admin uploads without photo sourcing or generation. Paired frontend
+  now has VehicleMakeInner/model cards, single-year catalog links and existing
+  brand-card link adoption; other brands keep their existing catalog paths.
+- Small backend extension: VehicleModelImage, one optional editorial photo per
+  VehicleModel, admin inline/standalone, contained960x640 WebP upload and payload
+  image_url/cache invalidation. No supplier or fitment/filter behavior change.
+- Guarded backed-up local SQLite pages0091-only migration applied. Local Subaru
+  /vehicles/143-subaru enabled for review; landing+parent noindex stay true.
+  Actual local view200,8 models, no photos uploaded; old brand card rows unchanged.
+  Backup/result ignored under local-docs/search/crossmotors-comparison-20261206/
+  local-vehicle-front-20261205T212424Z/. No production publication/indexing/write.
+-23 backend memory-SQLite checks with sockets blocked and6 frontend SSR/navigation
+  checks pass; scoped ESLint, strict app vue-tsc, drift/whitespace pass. Existing
+  warnings/old privacy test failure noted below remain. No browser/server/full
+  build/push/deploy. Model/year SEO pages remain a future stage; current cards
+  use the existing filtered catalog. docs/VEHICLE_MAKE_PAGES.md records upload path.
+
+## Vehicle Make Pages Backend Stage One Prepared Locally - 2026-12-06
+
+- Owner authorized backend first, local only, then STOP before frontend. New
+  VehicleMakePage attaches an existing homepage brand ContentItem to the real
+  VehicleMake and CMS route; models/explicit years/counts derive from active,
+  published-product fitments. No duplicated catalog/generation guesses/range
+  filter changes. Existing getCurrentContent single view maps to VehicleMakeInner;
+  additive vehicle_page metadata leaves existing frontend links untouched.
+- Draft/noindex defaults, publication/ownership/availability checks before cache,
+  own canonical/SEO and gated sitemap entries. Existing TTL/helper with separate
+  pages:vehicles group; editorial/catalog signals and bulk supplier completion
+  invalidate data and cached card links. No new ENV/service/job.
+- Guarded workspace SQLite preflight/backed-up local pages0089 then0090 applied;
+  local-only idempotent command prepared Subaru draft at /vehicles/143-subaru,
+  8 models/1231 distinct local products. Original brand card rows unchanged,
+  product count unchanged; no pending local migrations. Ignored backup/result:
+  local-docs/search/crossmotors-comparison-20261206/
+  local-vehicle-backup-20261205T211002Z/. No production writes or indexing.
+-21 focused memory-SQLite checks pass with external sockets blocked; drift clean.
+  18 additional pages checks pass; one existing privacy fixture expects5 vs7,
+  reproduced with HEAD application modules and left untouched. Existing CKEditor/
+  staticfiles warnings. No browser/full-suite/live PostgreSQL claim.
+- FRONTEND NOT STARTED. Owner must explicitly request next stage. Before eventual
+  backend rollout apply pages0090; it seeds/publishes no production page. Keep
+  drafts/noindex until frontend VehicleMakeInner and further flows are ready.
+  No push/deploy/Google/provider/server action. docs/VEHICLE_MAKE_PAGES.md has contract.
+
 ## Bank-Only Unfinished Checkout Contact Corrected - 2026-12-05
 
 - Owner reported missing contact for expired FD-04-0612 Buy Now checkout. Exact

@@ -81,6 +81,7 @@ class ContentItemSerializer(serializers.ModelSerializer):
     image = serializers.SerializerMethodField()
     blog_meta = serializers.SerializerMethodField()
     catalog_category = serializers.SerializerMethodField()
+    vehicle_page = serializers.SerializerMethodField()
 
     class Meta:
         model = ContentItem
@@ -95,6 +96,7 @@ class ContentItemSerializer(serializers.ModelSerializer):
             "position",
             "icon_svg",
             "catalog_category",
+            "vehicle_page",
             "editor",
             "created_at",
             "updated_at",
@@ -136,6 +138,13 @@ class ContentItemSerializer(serializers.ModelSerializer):
             "name": category.name,
             "slug": category.slug,
         }
+
+    def get_vehicle_page(self, obj):
+        from .vehicle_pages import get_vehicle_make_page, vehicle_make_page_is_public, vehicle_make_path
+        landing = get_vehicle_make_page(obj)
+        if not vehicle_make_page_is_public(landing):
+            return None
+        return {"url": vehicle_make_path(landing), "make_slug": landing.vehicle_make.slug}
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
@@ -179,7 +188,7 @@ class ContentSerializer(serializers.ModelSerializer):
         if prefetched_items is None:
             items = list(
                 obj.items
-                .select_related("blog_post", "catalog_category")
+                .select_related("blog_post", "catalog_category", "vehicle_make_page__vehicle_make", "vehicle_make_page__route_page")
                 .order_by("position", "id")
             )
         else:

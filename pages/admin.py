@@ -10,9 +10,54 @@ from .models import (
     FooterSettings,
     ContactInquiry,
     SiteSettings,
+    VehicleMakePage,
+    VehicleModelPage,
+    VehicleModelImage,
 )
 from .svg_safety import sanitize_editor_html, sanitize_svg_markup
 from . import launch_admin  # noqa: F401 -- registers the private launch control.
+
+
+@admin.register(VehicleModelPage)
+class VehicleModelPageAdmin(admin.ModelAdmin):
+    list_display = ("vehicle_model", "page", "is_published")
+    list_select_related = ("vehicle_model__make", "page")
+    list_filter = ("vehicle_model__make", "is_published")
+    autocomplete_fields = ("vehicle_model",)
+    readonly_fields = ("updated_at",)
+
+
+@admin.register(VehicleModelImage)
+class VehicleModelImageAdmin(admin.ModelAdmin):
+    list_display = ("vehicle_model", "updated_at")
+    list_select_related = ("vehicle_model__make",)
+    search_fields = ("vehicle_model__name", "vehicle_model__make__name")
+    autocomplete_fields = ("vehicle_model",)
+    readonly_fields = ("updated_at",)
+    fields = ("vehicle_model", "image", "updated_at")
+
+
+class VehicleModelImageInline(admin.StackedInline):
+    model = VehicleModelImage
+    extra = 1
+    max_num = 1
+    fields = ("image",)
+    verbose_name = "მოდელის ფოტო"
+    verbose_name_plural = "მოდელის ფოტო"
+
+
+@admin.register(VehicleMakePage)
+class VehicleMakePageAdmin(admin.ModelAdmin):
+    list_display = ("vehicle_make", "content_item", "route_page", "is_published", "seo_noindex")
+    list_filter = ("is_published", "seo_noindex")
+    list_select_related = ("vehicle_make", "content_item", "route_page")
+    search_fields = ("vehicle_make__name", "content_item__title")
+    autocomplete_fields = ("content_item", "vehicle_make")
+    readonly_fields = ("updated_at",)
+    fields = (
+        "content_item", "vehicle_make", "route_page", "is_published",
+        "seo_title", "seo_description", "seo_noindex", "updated_at",
+    )
 
 class ComponentInline(admin.TabularInline):
     model = Component

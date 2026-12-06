@@ -23,7 +23,10 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.text import slugify
 
-from common.cache_utils import CACHE_GROUP_CATALOG_CATEGORIES, invalidate_groups
+from common.cache_utils import (
+    CACHE_GROUP_CATALOG_CATEGORIES, CACHE_GROUP_PAGES_CONTENT,
+    CACHE_GROUP_VEHICLE_PAGES, invalidate_groups,
+)
 from catalog.search_cache import invalidate_vehicle_search_catalog
 from catalog.oem import sync_oem_specs
 
@@ -492,7 +495,7 @@ def build_crossmotors_report(
 
 
 def _invalidate_import_caches():
-    invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES)
+    invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES, CACHE_GROUP_PAGES_CONTENT, CACHE_GROUP_VEHICLE_PAGES)
     invalidate_vehicle_search_catalog()
 
 

@@ -13,6 +13,7 @@ CACHE_GROUP_PAGES_MENU = "pages:menu"
 CACHE_GROUP_PAGES_FOOTER = "pages:footer"
 CACHE_GROUP_PAGES_SITE_SETTINGS = "pages:site-settings"
 CACHE_GROUP_PAGES_CONTENT = "pages:content"
+CACHE_GROUP_VEHICLE_PAGES = "pages:vehicles"
 CACHE_GROUP_PAGES_BLOG_LIST = "pages:blog-list"
 CACHE_GROUP_CATALOG_CATEGORIES = "catalog:categories"
 

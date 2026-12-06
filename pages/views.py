@@ -14,6 +14,7 @@ from common.cache_utils import (
     CACHE_GROUP_PAGES_FOOTER,
     CACHE_GROUP_PAGES_MENU,
     CACHE_GROUP_PAGES_SITE_SETTINGS,
+    CACHE_GROUP_VEHICLE_PAGES,
     cache_api_response,
 )
 from .models import (
@@ -24,6 +25,7 @@ from .models import (
     ContentItem,
     FooterSettings,
     SiteSettings,
+    VehicleMakePage,
 )
 from .querysets import page_serialization_queryset
 from .serializers import (
@@ -37,6 +39,12 @@ from .serializers import (
     SitemapEntrySerializer,
 )
 from .inner_components import INNER_COMPONENT_MAP
+from .vehicle_pages import (
+    get_vehicle_make_page, vehicle_make_page_is_public, vehicle_make_path,
+    vehicle_make_payload, vehicle_make_lastmod,
+    vehicle_make_seo_copy,
+    get_vehicle_model_page, vehicle_model_page_is_public, vehicle_model_payload, vehicle_model_lastmod,
+)
 
 
 def _to_absolute_url(request, value):
@@ -71,6 +79,9 @@ def _resolve_page_for_seo(page_slug=None, content_item=None):
 
 
 def _content_item_route_slug(content_item):
+    landing = get_vehicle_make_page(content_item)
+    if landing:
+        return landing.route_page.slug
     return (
         (getattr(content_item, "content_type", "") or "").strip().strip("/")
         or (getattr(content_item.singlePageRoute, "slug", "") or "").strip().strip("/")
@@ -139,6 +150,16 @@ def _build_page_seo_payload(request, page):
 
 def _build_single_view_seo_payload(request, page, content_item):
     page_payload = _build_page_seo_payload(request, page)
+
+    landing = get_vehicle_make_page(content_item)
+    if landing:
+        return {
+            "title": landing.seo_title.strip() or vehicle_make_seo_copy(landing.vehicle_make)["title"],
+            "description": landing.seo_description.strip() or vehicle_make_seo_copy(landing.vehicle_make)["description"],
+            "image": _to_absolute_url(request, content_item.image_desktop),
+            "noindex": bool(landing.seo_noindex or landing.route_page.seo_noindex),
+            "canonical": vehicle_make_path(landing),
+        }
 
     if not _is_blog_item(content_item):
         return page_payload
@@ -324,6 +345,9 @@ class SitemapEntriesAPIView(APIView):
             .order_by("slug", "id")
         )
         for page in page_queryset:
+            model_landing = get_vehicle_model_page(page)
+            if model_landing and not vehicle_model_page_is_public(model_landing):
+                continue
             loc = _normalize_sitemap_loc(
                 page.seo_canonical_url or _build_page_sitemap_loc(page)
             )
@@ -333,7 +357,7 @@ class SitemapEntriesAPIView(APIView):
             entries.append(
                 {
                     "loc": loc,
-                    "lastmod": page.last_component_update,
+                    "lastmod": max(filter(None, (page.last_component_update, vehicle_model_lastmod(model_landing)))) if model_landing else page.last_component_update,
                 }
             )
 
@@ -412,6 +436,16 @@ class SitemapEntriesAPIView(APIView):
                     "lastmod": content_item.effective_updated_at,
                 }
             )
+
+        for landing in VehicleMakePage.objects.filter(
+            is_published=True, seo_noindex=False, route_page__seo_noindex=False,
+            vehicle_make__is_active=True,
+        ).select_related("content_item__content", "route_page", "vehicle_make"):
+            if vehicle_make_page_is_public(landing):
+                entries.append({
+                    "loc": vehicle_make_path(landing),
+                    "lastmod": vehicle_make_lastmod(landing),
+                })
 
         serializer = SitemapEntrySerializer({"entries": entries})
         return Response(serializer.data)
@@ -544,10 +578,19 @@ class GetCurrentContentAPIView(APIView):
         # Validate before the response cache: older cached alias responses must
         # not bypass the authoritative route check after deployment.
         single_id = request.data.get("single_id")
+        if not single_id:
+            model_page = Page.objects.select_related("vehicle_model_page__vehicle_model__make").filter(
+                slug=request.data.get("slug"), vehicle_model_page__isnull=False,
+            ).first()
+            if model_page:
+                if not vehicle_model_page_is_public(model_page.vehicle_model_page):
+                    return Response({"error": "Page not found"}, status=status.HTTP_404_NOT_FOUND)
+                return self._vehicle_content_response(request)
         if single_id:
             try:
                 content_item = ContentItem.objects.select_related(
                     "content", "blog_post", "catalog_category", "singlePageRoute",
+                    "vehicle_make_page__vehicle_make", "vehicle_make_page__route_page",
                 ).get(id=single_id)
             except (ContentItem.DoesNotExist, ValueError, TypeError, OverflowError):
                 return Response({"error": "ContentItem not found"}, status=status.HTTP_404_NOT_FOUND)
@@ -555,11 +598,24 @@ class GetCurrentContentAPIView(APIView):
             route_slug = _content_item_route_slug(content_item)
             if not route_slug or request.data.get("slug") != route_slug:
                 return Response({"error": "ContentItem not found"}, status=status.HTTP_404_NOT_FOUND)
+            landing = get_vehicle_make_page(content_item)
+            if (content_item.content.name == "vehicle_brand_cards"
+                    and not vehicle_make_page_is_public(landing)):
+                return Response({"error": "ContentItem not found"}, status=status.HTTP_404_NOT_FOUND)
             request.canonical_content_item = content_item
+            if landing:
+                return self._vehicle_content_response(request)
         return self._content_response(request)
 
     @cache_api_response(CACHE_GROUP_PAGES_CONTENT, "CACHE_TTL_PAGE_CONTENT", include_body=True)
     def _content_response(self, request):
+        return self._build_content_response(request)
+
+    @cache_api_response(CACHE_GROUP_VEHICLE_PAGES, "CACHE_TTL_PAGE_CONTENT", include_body=True)
+    def _vehicle_content_response(self, request):
+        return self._build_content_response(request)
+
+    def _build_content_response(self, request):
 
         single_id = request.data.get("single_id", None)
         single_slug = request.data.get("single_slug", None)
@@ -586,9 +642,12 @@ class GetCurrentContentAPIView(APIView):
                     )
 
             content = content_item.content
+            landing = get_vehicle_make_page(content_item)
+            components = Component.objects.filter(content=content, enabled=True)
+            if landing:
+                components = components.filter(page_id=landing.route_page_id)
             component = (
-                Component.objects
-                .filter(content=content, enabled=True)
+                components
                 .select_related("component_type")
                 .order_by("position", "id")
                 .first()
@@ -621,6 +680,8 @@ class GetCurrentContentAPIView(APIView):
 
             # ავაწყოთ იგივე სტრუქტურა, რაც NORMAL PAGE-ზე:
             payload_data = dict(content_item_serializer.data)
+            if landing:
+                payload_data["vehicle"] = vehicle_make_payload(landing, request=request)
             if _is_blog_item(content_item):
                 payload_data["related_posts"] = _serialize_related_blog_posts(request, content_item)
 
@@ -657,10 +718,13 @@ class GetCurrentContentAPIView(APIView):
             except Page.DoesNotExist:
                 return Response({"error": "Page not found"}, status=status.HTTP_404_NOT_FOUND)
 
+            model_landing = get_vehicle_model_page(page)
             for comp in page.enabled_components:
                 unic_id = f"{comp.component_type.name}_{comp.id}"
                 serializer = SmartComponentSerializer(comp, context={"request": request})
                 secondary_data[unic_id] = serializer.data
+                if model_landing and comp.component_type.name == "ProductCatalog":
+                    secondary_data[unic_id]["data"]["vehicle_model"] = vehicle_model_payload(model_landing)
 
             return Response({
                 "secondary": secondary_data,

@@ -530,6 +530,10 @@ class VehicleModelAdmin(admin.ModelAdmin):
     autocomplete_fields = ("make",)
     ordering = ("make__sort_order", "make__name", "sort_order", "name")
 
+    def get_inlines(self, request, obj=None):
+        from pages.admin import VehicleModelImageInline
+        return (VehicleModelImageInline,)
+
 
 @admin.register(VehicleEngine)
 class VehicleEngineAdmin(admin.ModelAdmin):

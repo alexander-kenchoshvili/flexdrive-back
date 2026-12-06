@@ -5,13 +5,22 @@ from django.dispatch import receiver
 from common.cache_utils import (
     CACHE_GROUP_PAGES_BLOG_LIST,
     CACHE_GROUP_PAGES_CONTENT,
+    CACHE_GROUP_VEHICLE_PAGES,
     CACHE_GROUP_PAGES_FOOTER,
     CACHE_GROUP_PAGES_MENU,
     CACHE_GROUP_PAGES_SITE_SETTINGS,
     invalidate_groups,
 )
 
-from .models import BlogPost, Component, Content, ContentItem, FooterSettings, Page, SiteSettings
+from .models import BlogPost, Component, Content, ContentItem, FooterSettings, Page, SiteSettings, VehicleMakePage, VehicleModelImage, VehicleModelPeriod, VehicleModelPage
+
+
+@receiver([post_save, post_delete], sender=VehicleMakePage)
+@receiver([post_save, post_delete], sender=VehicleModelPage)
+@receiver([post_save, post_delete], sender=VehicleModelImage)
+@receiver([post_save, post_delete], sender=VehicleModelPeriod)
+def invalidate_vehicle_page_editorial_cache(**kwargs):
+    transaction.on_commit(lambda: invalidate_groups(CACHE_GROUP_PAGES_CONTENT, CACHE_GROUP_VEHICLE_PAGES))
 
 
 def _is_blog_content_item(instance):
@@ -26,6 +35,7 @@ def invalidate_page_caches(**kwargs):
             CACHE_GROUP_PAGES_MENU,
             CACHE_GROUP_PAGES_FOOTER,
             CACHE_GROUP_PAGES_CONTENT,
+            CACHE_GROUP_VEHICLE_PAGES,
         )
     )
 
@@ -45,12 +55,12 @@ def invalidate_site_settings_cache(**kwargs):
 @receiver([post_save, post_delete], sender=Component)
 @receiver([post_save, post_delete], sender=Content)
 def invalidate_page_content_cache(**kwargs):
-    transaction.on_commit(lambda: invalidate_groups(CACHE_GROUP_PAGES_CONTENT))
+    transaction.on_commit(lambda: invalidate_groups(CACHE_GROUP_PAGES_CONTENT, CACHE_GROUP_VEHICLE_PAGES))
 
 
 @receiver([post_save, post_delete], sender=ContentItem)
 def invalidate_content_item_caches(sender, instance, **kwargs):
-    groups = [CACHE_GROUP_PAGES_CONTENT]
+    groups = [CACHE_GROUP_PAGES_CONTENT, CACHE_GROUP_VEHICLE_PAGES]
     if _is_blog_content_item(instance):
         groups.append(CACHE_GROUP_PAGES_BLOG_LIST)
 

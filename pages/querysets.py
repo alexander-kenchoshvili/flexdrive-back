@@ -6,7 +6,7 @@ from .models import Component, ContentItem, Page
 def page_serialization_queryset():
     content_items = (
         ContentItem.objects
-        .select_related("blog_post", "catalog_category")
+        .select_related("blog_post", "catalog_category", "vehicle_make_page__vehicle_make", "vehicle_make_page__route_page")
         .order_by("position", "id")
     )
     enabled_components = (
