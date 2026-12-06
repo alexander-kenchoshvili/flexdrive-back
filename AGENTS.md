@@ -1,5 +1,76 @@
 # Project Instructions
 
+## Financing Information And Product Notice Prepared LOCALLY - 2026-12-06
+
+- Owner requested payment-methods content/SEO, a dedicated financing landing and
+  an obvious mobile-friendly product notice, backend then frontend, local review
+  before any production rollout. pages0095 data migration adds /installments with
+  normal CMS Financing Smart/Inner,4 editable ContentItems (Credo,Dayavi,steps,
+  conditions), own neutral SEO/canonical,indexable/sitemap and Help footer link.
+  Adds financing section first on payment-methods plus subtitle/SEO/link; original
+  card/status/refund sections preserved. Unrelated occupied route fails; rerun
+  preserves editorial sections; reverse noop. No schema/checkout/provider change.
+- Guarded local SQLite backup then0095-only applied. All existing ContentItem
+  rows unchanged; both real CMS payloads/index controls/canonicals and SQLite
+  integrity/FKs pass. Current minimum150 GEL INCLUDING delivery matches existing
+  commerce policy; no promised rate/term/approval or monthly estimate.
+- Paired frontend has Financing Smart/parts Inner and compact FinancingNotice
+  inside product price panel when price available. Official existing logos on
+  white plates, theme tokens/wrapping/compact320px logos; notice links conditions,
+  landing links catalog/payments/returns. No extra background API request, product
+  SEO/filter/purchase/financial changes. NuxtLink keeps normal SSR anchors.
+-6 focused financing/payment/footer API tests pass; strict app vue-tsc/scoped
+  ESLint/drift/whitespace and actual Vue SSR with real local CMS payload pass.
+  Existing payment page contract updated and verified for current4 sections.
+  Existing CKEditor/staticfiles warnings persist. No browser/server/production
+  request, push/deploy. Owner visual/mobile local review next. Future BOTH repos
+  and production0095 required after approval; existing cache TTL may apply.
+  docs/FINANCING_CONTENT.md records rollout; backups/helpers ignored in local-docs.
+
+## Vehicle Pages And Photos Published On PRODUCTION - 2026-12-06
+
+- Owner deployed both repos and authorized production CMS/photo rollout and index
+  activation. Fresh TLS/primary/database READ ONLY preflight verified no pending
+  migrations, empty destination metadata and collision-free routes. Resolved real
+  production make/model/card IDs; local IDs were never copied. Production Toyota
+  also has published Camry/Venza, so final coverage is12 makes/45 models (43 local
+  photos; those2 additional models retain placeholders). No period navigation.
+- Uploaded43 existing approved WebP bytes to owner-specified Cloudinary with fresh
+  IDs, no overwrite/delete; downloaded all43 and verified exact SHA256. Credentials
+  only hidden stdin/in-memory, never files/ENV. Affected CMS backup then guarded
+  atomic inserts only:46 Pages/46 Components/12 VehicleMakePage/45 VehicleModelPage/
+  43 VehicleModelImage; original CMS rows compared unchanged. Catalog/fitments/
+  orders/payments and FAQ untouched. Both make/root and model noindex disabled.
+- Fresh independent DB READ ONLY verification passes. Public checks verify all57
+  new CMS contracts, correct make/model context/canonical/indexing,43 Cloudinary
+  photo URLs and all57 entries in public XML sitemap. Subaru make/Forester/Camry
+  SSR200,index-follow,self-canonical. Homepage has all12 hydration destinations;
+  existing ClientOnly carousel SSR fallback renders first8, not a cache defect.
+- Production Subaru URL is /vehicles/86-subaru, model /subaru-forester. No further
+  push/deploy/migration required for this data rollout. Google inclusion/rankings
+  not confirmed; no Search Console submission performed. No bank/Meta/supplier
+  call, source change or secret persistence. Ignored backup/upload/public results:
+  local-docs/search/crossmotors-comparison-20261206/
+  production-vehicle-publication-20261206T131946Z/. Supersedes pending rollout notes.
+
+## Vehicle Pages And Financing FAQ PRODUCTION Migrations Applied - 2026-12-06
+
+- Owner pushed BOTH repos and explicitly authorized production migrations before
+  manual deployment. Fresh TLS/primary/database-enforced READ ONLY preflight
+  verified intended DO defaultdb and exact pending pages0090–0094 only.
+- Applied all5 with normal Django migration/post_migrate handling in one guarded
+  transaction, bounded5s lock/30s statement timeouts. Four new vehicle tables are
+  empty; approved Credo FAQ is first. Existing schema/migration records/FAQ text/
+  permissions preserved; only4 normal content types and16 model permissions added.
+  Fresh independent READ ONLY verification passes; no target migration pending.
+- Affected FAQ/schema/admin-metadata backup + result ignored at local-docs/search/
+  crossmotors-comparison-20261206/production-vehicle-migrations-20261206T122834Z/.
+  Password only hidden stdin/in-memory; no secret file/ENV/command-line credential,
+  bank/Meta/supplier request, push or deploy. No vehicle metadata/image import or
+  publication/indexing performed. Next owner deploy BACKEND then FRONTEND; then
+  prepare/import reviewed production make/model metadata/photos and indexing.
+  Supersedes production-schema-pending notes for0090–0094 below.
+
 ## Credo Financing FAQ Added First Locally - 2026-12-06
 
 - Owner approved the exact drafted financing/Dayavi FAQ (Credo, checkout method,

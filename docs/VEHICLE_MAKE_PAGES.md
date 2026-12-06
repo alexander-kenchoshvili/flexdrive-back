@@ -1,5 +1,26 @@
 # Vehicle make and model pages
 
+**Production rollout completed, 2026-12-06:** pages0090–0094 applied, both repos
+deployed by owner, then owner-authorized metadata/photo publication completed.
+12 make pages and45 real production model pages are published/indexable, with43
+approved WebP photos uploaded to durable Cloudinary storage and all downloaded
+bytes verified. Production additionally has Toyota Camry/Venza; these2 cards
+retain photo placeholders. All other approved photos transferred. Real production
+IDs resolved by make/model slugs and existing home cards; no local IDs copied.
+Subaru is `/vehicles/86-subaru`, Forester `/subaru-forester`. No ranges/periods.
+
+Fresh read-only DB verification and all57 public CMS contracts pass; correct
+canonical/model/breadcrumb context,43 photo URLs, all57 public XML sitemap entries
+and index-follow SSR200 for Subaru/Forester/Camry verified. Homepage contains all12
+hydration destinations; existing carousel SSR fallback renders only first8.
+Guarded inserts preserved all original CMS rows; no catalog/fitment/financial or
+FAQ changes. No further migration/push/deploy needed for this data rollout. Google
+index inclusion is not yet confirmed; no Search Console submission was performed.
+Affected CMS backup, uploaded-asset manifest and public verification are ignored at
+`local-docs/search/crossmotors-comparison-20261206/production-vehicle-publication-20261206T131946Z/`.
+Earlier schema/FAQ backup remains at
+`local-docs/search/crossmotors-comparison-20261206/production-vehicle-migrations-20261206T122834Z/`.
+
 Make-page copy also uses neutral wording: `Make — ავტონაწილები`, button
 `Make — ყველა ნაწილი`, SEO `Make — ავტონაწილები | FlexDrive`. Dedicated neutral
 SEO descriptions replace the fallback to suffixed homepage-card copy; card text
