@@ -1,6 +1,6 @@
 from django.db.models import Prefetch
 
-from .models import Component, ContentItem, Page
+from .models import Component, ContentItem, HeroSlide, Page
 
 
 def page_serialization_queryset():
@@ -14,6 +14,8 @@ def page_serialization_queryset():
         .filter(enabled=True)
         .select_related("component_type", "content")
         .prefetch_related(
+            Prefetch("hero_slides", queryset=HeroSlide.objects.filter(enabled=True),
+                     to_attr="prefetched_hero_slides"),
             Prefetch(
                 "content__items",
                 queryset=content_items,

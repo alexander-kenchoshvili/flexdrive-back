@@ -625,3 +625,42 @@ class Component(WebPImageMixin,models.Model):
 
     def __str__(self):
         return f"{self.component_type.name} - {self.title or 'No Title'}"
+
+
+class HeroSlide(WebPImageMixin, models.Model):
+    """Additional banners; the Component remains the unchanged first hero slide."""
+
+    component = models.ForeignKey(Component, on_delete=models.CASCADE, related_name="hero_slides")
+    title = models.CharField("სათაური", max_length=255)
+    subtitle = models.CharField("აღწერა", max_length=255, blank=True)
+    button_text = models.CharField("ღილაკის ტექსტი", max_length=100, default="მოძებნე ნაწილი")
+    button_url = models.CharField("ღილაკის ბმული", max_length=500, default="/catalog",
+                                  help_text="საიტის შიდა ბმული, მაგალითად /catalog")
+    position = models.PositiveIntegerField("რიგითობა", default=0)
+    enabled = models.BooleanField("ჩართულია", default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("position", "id")
+        verbose_name = "დამატებითი hero სლაიდი"
+        verbose_name_plural = "დამატებითი hero სლაიდები"
+
+    def get_upload_path(self, field_name):
+        return "hero_slides/"
+
+    def clean(self):
+        super().clean()
+        from .hero import is_internal_hero_url
+        if self.component_id and self.component.component_type.name != "HeroSection":
+            raise ValidationError({"component": "სლაიდი მხოლოდ HeroSection კომპონენტს ეკუთვნის."})
+        if not is_internal_hero_url(self.button_url):
+            raise ValidationError({"button_url": "მიუთითეთ საიტის შიდა ბმული, მაგალითად /catalog."})
+        if self.enabled and not any((self.image_mobile, self.image_tablet, self.image_desktop)):
+            raise ValidationError("ჩართული სლაიდისთვის ატვირთეთ მინიმუმ ერთი სურათი.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.title

@@ -12,7 +12,7 @@ from common.cache_utils import (
     invalidate_groups,
 )
 
-from .models import BlogPost, Component, Content, ContentItem, FooterSettings, Page, SiteSettings, VehicleMakePage, VehicleModelImage, VehicleModelPeriod, VehicleModelPage
+from .models import BlogPost, Component, Content, ContentItem, FooterSettings, HeroSlide, Page, SiteSettings, VehicleMakePage, VehicleModelImage, VehicleModelPeriod, VehicleModelPage
 
 
 @receiver([post_save, post_delete], sender=VehicleMakePage)
@@ -54,6 +54,7 @@ def invalidate_site_settings_cache(**kwargs):
 
 @receiver([post_save, post_delete], sender=Component)
 @receiver([post_save, post_delete], sender=Content)
+@receiver([post_save, post_delete], sender=HeroSlide)
 def invalidate_page_content_cache(**kwargs):
     transaction.on_commit(lambda: invalidate_groups(CACHE_GROUP_PAGES_CONTENT, CACHE_GROUP_VEHICLE_PAGES))
 

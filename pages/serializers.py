@@ -264,6 +264,13 @@ class ComponentSerializer(serializers.ModelSerializer):
             "mobile": request.build_absolute_uri(obj.image_mobile.url) if obj.image_mobile else None,
         }
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if instance.component_type.name == "HeroSection":
+            from .hero import hero_slide_payloads
+            data["slides"] = hero_slide_payloads(instance, self.context.get("request"))
+        return data
+
 
 class PageSerializer(serializers.ModelSerializer):
     components = serializers.SerializerMethodField()
@@ -479,7 +486,7 @@ class SmartComponentSerializer(serializers.ModelSerializer):
             content_data = ContentSerializer(obj.content, context=self.context).data
 
         request = self.context["request"]
-        return {
+        data = {
             "title": obj.title,
             "subtitle": obj.subtitle,
             "buttonText": obj.button_text,
@@ -492,3 +499,7 @@ class SmartComponentSerializer(serializers.ModelSerializer):
             "created_at": obj.created_at,
             "updated_at": obj.updated_at,
         }
+        if obj.component_type.name == "HeroSection":
+            from .hero import hero_slide_payloads
+            data["slides"] = hero_slide_payloads(obj, request)
+        return data

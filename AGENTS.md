@@ -1,5 +1,178 @@
 # Project Instructions
 
+## Registered Tab Benefits Copy Updated LOCALLY - 2026-12-11
+
+- Owner corrected purpose: registered tab explains registration BENEFITS, not
+  checkout steps. Approved ONLY four main card titles/descriptions: save wanted
+  parts / saved addresses / order status / order history. LATEST owner now approved
+  ONE top right card: 'ჯერ არ გაქვს ანგარიში?' and
+  '[[დარეგისტრირდი]] და გამოიყენე ანგარიშის ყველა უპირატესობა.' No login link.
+  Extra two registered sidebar cards hidden in frontend (CMS rows retained),
+  original sidebar placement/design retained. Guest sidebar remains unchanged.
+- pages0102 changes only first registered sidebar title/description; backed-up
+  local SQLite applied with complete table preservation comparison, API200 and
+  integrity/FKs pass. Main registered icons now Heart / MapPin / CheckCircle /
+  Clock, matching wishlist / address / status / history; signup card UserPlus.
+  375/1440 light/dark actual-component preview confirms4 benefits +1 signup note,
+  /register link and guest flow unchanged, no overflow. Strict app vue-tsc, scoped
+  lint and updated3 offline tests pass. Ignored signup-* evidence in same folder.
+- pages0101 updates known defaults field-by-field, preserves custom copy and rejects
+  duplicate positions before partial writes. Backed-up local SQLite applied;
+  full-table comparison proves only four registered_step title/description pairs
+  plus migration metadata changed. Guest flow and ALL right-side cards preserved.
+  Frontend badge now shows4 უპირატესობა only on registered tab; guest keeps4 ნაბიჯი.
+- Actual CMS API200/exact copy, integrity/FKs,3 focused offline tests and scoped
+  frontend lint pass. Ignored evidence under local-docs/search/how-it-works/.
+  No schema/provider/ENV/production/push/deploy action. Owner local review next;
+  keep the approved single-sidebar-card layout until new instructions.
+
+## How It Works Guest Copy Updated LOCALLY - 2026-12-11
+
+- Owner approved four guest steps: search / buy-now-or-cart / contact-address /
+  receive order number and check status. Subtitle uses owner wording
+  'შეუკვეთე როგორც სტუმარმა...'; frontend tab changes ONLY რეგისტრაცია →
+  რეგისტრირებული. Switcher remains in original location; guest label remains სტუმარი.
+  Main heading and registered-flow content are unchanged. LATEST owner decision:
+  guest sidebar title stays 'სტუმრად ყიდვა სწრაფია'; description ONLY
+  '[[დარეგისტრირდი]], თუ გინდა შეკვეთების ისტორია და Wishlist შეინახო.'
+  Existing registration link preserved. pages0100 applied locally after backup;
+  full-table comparison proves only that description + migration metadata changed.
+  Actual CMS API200, integrity/FKs and updated3 focused tests pass.
+- pages0099 guarded known-default text refresh; backed-up local SQLite applied.
+  Full table comparison permits only four guest titles/descriptions, one component
+  subtitle and migration metadata. Sidebar/registered rows and all other data
+  preserved; CMS API200 returns exact copy; integrity/FKs and3 focused offline tests
+  pass, plus frontend scoped lint. Evidence: local-docs/search/how-it-works/.
+  No layout/schema/provider/ENV/production/push/deploy action; future rollout needs
+  paired frontend label + owner-approved backend0099–0100 and normal cache refresh.
+
+## Order Confidence Copy Updated LOCALLY - 2026-12-11
+
+- Owner approved exact four concise titles/descriptions: select part, guest order,
+  payment methods incl installments/split payment, and delivery cost/conditions.
+  pages0098 updates known defaults field-by-field; custom editorial copy preserved,
+  duplicate positions fail before any partial update, reverse noop. No layout change.
+- Guarded local SQLite backup then0098 applied. Full-table comparison permits ONLY
+  titles/descriptions of four order_confidence_cards and migration metadata; every
+  other CMS/catalog/commerce row preserved. Actual local CMS API200 returns exact
+  approved copy; integrity/FKs and3 focused copy/API/idempotence/preservation tests
+  pass with external sockets blocked. Evidence: local-docs/search/order-confidence/.
+  No schema/frontend/ENV/provider/production/push/deploy action. Eventual production
+  data rollout requires owner-approved0098 and usual content-cache refresh if needed.
+
+## Value Proposition Cards Refined LOCALLY - 2026-12-11
+
+- Owner required responsive cards, first card title/description unchanged, and
+  installment + split-payment added to second description. Existing images and
+  third copy retained. New layout separates text/image: vertical below560px,
+  side-by-side560–1023px, three equal vertical cards at1024+. Upper icons retained,
+  redundant bottom bars removed, readable fixed dark card surfaces in both themes.
+- pages0097 changes ONLY known generated payment-card descriptions, keeps custom
+  editorial copy, rejects ambiguous duplicates; reverse noop. Verified local SQLite
+  backup then0097 applied; full table comparison proves ONLY payment description
+  changed apart from migration metadata. First/third rows and all images preserved;
+  integrity/FKs pass. No schema, production/provider/ENV/push/deploy action.
+-3 focused offline copy/idempotence/custom-preservation tests, scoped lint, strict
+  app vue-tsc and whitespace pass. Actual components/local CMS text/images verified
+  in isolated preview at320/375/430/560/768/1024/1280/1440/1920, light/dark: no
+  text/image overlap, clipping or horizontal overflow; desktop descriptions aligned.
+  Ignored evidence: local-docs/search/value-proposition/. Owner reviews normal local
+  site next. Eventual owner-approved production rollout needs frontend + backend0097
+  and normal content-cache refresh if enabled; none executed here.
+
+## Mobile Header Height Reduced LOCALLY - 2026-12-11
+
+- Owner approved320–767px-only logo/topbar reduction. Paired frontend Header.vue:
+  mobile logo heights36/40/44/48/50px across existing breakpoints, proportional
+  widths; top-row min48px and vertical padding6px. At768px+ previous sizing restored.
+  Action buttons, search logic, drawer logo, hero dimensions and all copy unchanged.
+- Scoped lint, strict app vue-tsc and3 existing header route-policy tests pass.
+  Isolated real Header/Hero before-after preview (mock stores/search/icons) at
+  320/375/430/640/767/768/1024/1440 proves14–20px saved below768, no saved height or
+  layout change at768+, no logo/actions overlap or horizontal overflow, identical
+  hero height. Real drawer open/close passes. This is not a full storefront test.
+  Ignored baseline/comparison/screenshots: local-docs/search/mobile-header/.
+  Owner reviews normal local app next; no push/deploy/provider/backend changes.
+
+## Homepage Hero Slider Prepared LOCALLY - 2026-12-11
+
+- Owner's visual follow-up refined ONLY the new slide's dark background to a
+  graphite studio surface with soft silver light behind parts and subtle brand
+  green reflection. Light CSS/images unchanged.375/768/1440 light/dark preview
+  and focused lint/whitespace pass; ignored studio-*.png evidence in same folder.
+- Owner approved local mobile-first two-slide hero, existing first copy/images and
+  financing retained. Additional parts composition and catalog CTA; Swiper loop
+  continues forward every5s using native Autoplay. LATEST owner decision: ONLY
+  clickable bottom DOTS, no arrows/pause button, no10s delay, no hover/focus/offscreen
+  custom pause. Custom scheduler + old timer tests removed; manual/swipe continues5s.
+  Reduced-motion support retained. Tailwind + existing light/dark tokens; three alpha WebPs.
+- pages0096 adds HeroSlide related to Component, with title/subtitle/CTA text and
+  internal URL, image triplet, enabled/order. Inline in HeroSection Component admin;
+  API serializers/prefetch/cache invalidation integrated. First Component remains
+  legacy first slide; no added data means original frontend fallback. Fixed legacy
+  dark selector scoping which incorrectly styled the whole .dark element.
+- Backed-up guarded local SQLite0096 applied; one additional slide and local files
+  prepared without provider/ENV/network write. Independent original backup comparison
+  preserves ALL74 legacy tables (metadata append-only); integrity/FKs/API200 pass.
+  assets/hero contains generated images + exact prompts. scripts/prepare_local_hero.py
+  dry-runs by default, development db.sqlite3/filesystem/cache-off only.
+-7 backend +4 current frontend URL/actual SSR tests pass; strict app vue-tsc, scoped lint,
+  drift/whitespace pass. Real components/CSS/local payload verified in isolated
+  temporary preview at320/375/430/768/1024/1440/1920 light/dark, forward loop,
+  touch/dots/equal-height. Simplified browser check confirms hover does not stop
+  autoplay and manual selection also resumes at5s. This is NOT a full running storefront
+  check. Owner starts normal local servers for visual review. No push/deploy or
+  production/provider changes; future production requires0096 + reviewed CMS uploads.
+  docs/HERO_SLIDER.md records all details; local evidence under ignored
+  local-docs/search/hero-slider/. Existing unrelated Footer/Hub work preserved.
+
+## FlexDrive Hub Planning Handoff - 2026-12-11
+
+- Owner requested a durable Georgian plan for the future supplier workspace at
+  hub.flexdrive.ge. Read docs/FLEXDRIVE_HUB_PLAN.md before Hub work; it separates
+  confirmed requirements, proposals, deferred decisions and phased acceptance.
+- Priorities: simple supplier inventory/sales, structured catalog data, mobile
+  product photos, Excel import/export, tenant isolation and the five-unit reserve.
+  Supplier cost changes MUST preserve the storefront sale price and use the
+  existing price-review queue; retain existing loss/unknown-cost purchase guards
+  unless separately resolved. Supplier order photos are not a required feature.
+- Supplier confirms availability, owner requests courier booking, then the same
+  shipment label becomes accessible in Hub without manual file forwarding.
+  Exact integration is unimplemented. Multi-supplier customer orders are D01,
+  explicitly deferred until order integration; no shipping policy chosen yet.
+- Documentation only: phase 0 complete; proposed next phase is targeted technical
+  discovery. No Hub code/schema/accounts/DB/provider/DNS/hosting changes, push or
+  deploy. Update the plan with later decisions and actual verification evidence.
+
+## Emergency LIVE R2 DNS Resolution Restored - 2026-12-06
+
+- Owner deployed/enabled R2 and reported all images ERR_NAME_NOT_RESOLVED.
+  Root cause proved: media.flexdrive.ge existed on both Cloudflare NS and Google
+  DNS, but BOTH old Namespace NS and1.1.1.1 returned NXDOMAIN. Cached old domain
+  delegation still existed. Previous advice to activate immediately was premature.
+  No missing/copied-file or app code error established. Do not repeat broad audit.
+- Owner urgently authorized repair. Native cPanel Zone Editor added EXACTLY two
+  temporary bridge A records TO OLD Namespace zone for media.flexdrive.ge, TTL300:
+  104.21.54.244 and172.67.169.167 (both current CF authoritative A answers).
+  Saved together using Save All Records; UI success 'saved2 records', total34
+  vs original32. No original site/API/mail records or nameservers altered.
+  Initial one-IP save was auto-review rejected; no action executed. Safer full
+  two-record RRset submitted and accepted, not a bypass of rejected action.
+- Purged media A and AAAA through public1.1.1.1 purge-cache UI (queued), cleared
+  Chrome Host Resolver Cache through chrome://net-internals/#dns. OS ipconfig
+  flushdns failed for lack of elevation; did NOT claim OS cache flushed.
+  Fresh direct reads from ns1/ns2.namespace.life,1.1.1.1 and8.8.8.8 now ALL return
+  BOTH correct IPv4s. Other recursive caches may retain earlier negative answers.
+- Actual live storefront opened in owner's Chrome after clear: screenshot proves
+  hero/banner and featured wing/hood/bumper photos restored visibly. No new
+  push/deploy, ENV edit, DB write, photo recopy/delete or provider security toggle.
+  Keep temporary old-zone bridge records during migration; they are NOT permanent
+  fixed origin addresses. Later remove only once delegation propagation/negative
+  caches have settled; never pin CF edge A addresses as permanent media design.
+- Owner explicitly stopped long public GET checks earlier. Full all20389 private
+  copies verified, public check PARTIAL only; don't claim full public completion.
+  Site now demonstrably uses R2, superseding earlier not-yet-activated notes.
+
 ## R2 Media Domain Active And Scoped Cache Rule Applied - 2026-12-06
 
 - Owner returned with active Cloudflare screenshot; continued previously approved

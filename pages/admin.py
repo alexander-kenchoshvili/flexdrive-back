@@ -4,6 +4,7 @@ from .models import (
     Page,
     ComponentType,
     Component,
+    HeroSlide,
     Content,
     ContentItem,
     BlogPost,
@@ -240,6 +241,14 @@ class ContactInquiryAdmin(admin.ModelAdmin):
     )
 
 
+class HeroSlideInline(admin.StackedInline):
+    model = HeroSlide
+    extra = 0
+    ordering = ("position", "id")
+    fields = ("enabled", "position", "title", "subtitle", "button_text", "button_url",
+              "image_mobile", "image_tablet", "image_desktop")
+
+
 @admin.register(Component)
 class ComponentAdmin(admin.ModelAdmin):
     list_display = ('page', 'position', 'component_type', 'title', 'content', 'enabled')
@@ -248,6 +257,12 @@ class ComponentAdmin(admin.ModelAdmin):
     search_fields = ('title', 'component_type__name', 'content__name', 'page__name')
     ordering = ('page', 'position', 'id')
     list_editable = ('position', 'enabled')
+    inlines = [HeroSlideInline]
+
+    def get_inlines(self, request, obj=None):
+        if obj and obj.component_type.name == "HeroSection":
+            return self.inlines
+        return []
 
 
 class ContentItemAdminForm(forms.ModelForm):
