@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from catalog.models import Category, Product, ProductStatus
+from catalog.collection_pages import collection_sitemap_entries, resolve_landing
 from common.cache_utils import (
     CACHE_GROUP_PAGES_BLOG_LIST,
     CACHE_GROUP_PAGES_CONTENT,
@@ -447,6 +448,7 @@ class SitemapEntriesAPIView(APIView):
                     "lastmod": vehicle_make_lastmod(landing),
                 })
 
+        entries.extend(collection_sitemap_entries())
         serializer = SitemapEntrySerializer({"entries": entries})
         return Response(serializer.data)
 
@@ -575,6 +577,10 @@ class BlogPostListAPIView(generics.ListAPIView):
 
 class GetCurrentContentAPIView(APIView):
     def post(self, request):
+        if "catalog_path" in request.data:
+            # The same CMS/SmartComponent contract, with validated derived data.
+            # Resolve publication and fitment existence before returning any page.
+            return Response(resolve_landing(request.data["catalog_path"]))
         # Validate before the response cache: older cached alias responses must
         # not bypass the authoritative route check after deployment.
         single_id = request.data.get("single_id")

@@ -1,0 +1,186 @@
+"""Public vehicle/part listings derived from published products and real fitments.
+
+No second compatibility table or editable per-combination CMS rows are required.
+Only exact name groups and actual inclusive fitment years produce landing URLs.
+"""
+from collections import defaultdict
+from hashlib import sha256
+import re
+from urllib.parse import quote, unquote
+
+from django.conf import settings
+from django.core.cache import cache
+from django.db.models import Exists, OuterRef, Q
+from django.http import Http404
+from django.utils.text import slugify
+
+from common.cache_utils import CACHE_GROUP_VEHICLE_PAGES, _cache_key
+from .models import Product, ProductFitment, ProductStatus
+
+
+_SIDE = re.compile(r"\(?\b(?:LH|RH|LEFT|RIGHT)\b\)?|\b(?:მარცხენა|მარჯვენა)\b", re.I)
+
+
+def part_label(name):
+    # Only side markers are grouped. LED/trim/material/front/rear facts survive.
+    label = re.sub(r"\(\s*\)", " ", _SIDE.sub(" ", str(name or "")))
+    return re.sub(r"\s+", " ", label).strip(" -–—,")
+
+
+def part_key(category_slug, name):
+    label = part_label(name)
+    digest = sha256(f"{category_slug}:{label.casefold()}".encode()).hexdigest()[:12]
+    return f"{slugify(label, allow_unicode=True)[:70] or 'part'}-{digest}"
+
+
+def landing_path(make, model, part, year=None):
+    segments = ["parts", make, model]
+    if year is not None:
+        segments.append(str(year))
+    segments.append(part)
+    return "/" + "/".join(quote(segment, safe="-") for segment in segments)
+
+
+def collection_inventory():
+    key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-collections-v1")
+    if settings.CACHE_ENABLED:
+        saved = cache.get(key)
+        if saved is not None:
+            return saved
+    products, parts = {}, {}
+    for row in Product.objects.filter(status=ProductStatus.PUBLISHED, category__is_active=True).values(
+        "id", "name", "category__slug", "category__name", "category__seo_noindex",
+        "seo_noindex", "updated_at", "category__updated_at",
+    ).iterator():
+        label = part_label(row["name"])
+        if not label:
+            continue
+        part = part_key(row["category__slug"], row["name"])
+        group = parts.setdefault(part, {
+            "key": part, "name": label, "category": row["category__slug"],
+            "category_name": row["category__name"], "noindex": row["category__seo_noindex"],
+            "product_ids": set(),
+        })
+        group["product_ids"].add(row["id"])
+        products[row["id"]] = {**row, "part": part}
+
+    groups, models = {}, {}
+    rows = ProductFitment.objects.filter(
+        product__status=ProductStatus.PUBLISHED, product__category__is_active=True,
+        vehicle_model__is_active=True, vehicle_model__make__is_active=True,
+    ).filter(Q(engine__isnull=True) | Q(engine__is_active=True)).values(
+        "product_id", "year_from", "year_to", "updated_at",
+        "vehicle_model_id", "vehicle_model__name", "vehicle_model__slug", "vehicle_model__updated_at",
+        "vehicle_model__make_id", "vehicle_model__make__name", "vehicle_model__make__slug",
+        "vehicle_model__make__updated_at",
+    )
+    for row in rows.iterator():
+        product = products.get(row["product_id"])
+        if not product:
+            continue
+        make, model = row["vehicle_model__make__slug"], row["vehicle_model__slug"]
+        models.setdefault((make, model), {
+            "make": {"id": row["vehicle_model__make_id"], "name": row["vehicle_model__make__name"], "slug": make},
+            "model": {"id": row["vehicle_model_id"], "name": row["vehicle_model__name"], "slug": model},
+        })
+        group = groups.setdefault((make, model, product["part"]), {
+            "years": defaultdict(set), "index_years": set(), "product_ids": set(), "lastmod": None,
+        })
+        group["product_ids"].add(row["product_id"])
+        for year in range(max(1900, row["year_from"]), min(2100, row["year_to"]) + 1):
+            group["years"][year].add(row["product_id"])
+            if not product["seo_noindex"]:
+                group["index_years"].add(year)
+        changed = max(row["updated_at"], row["vehicle_model__updated_at"], row["vehicle_model__make__updated_at"],
+                      product["updated_at"], product["category__updated_at"])
+        group["lastmod"] = max(group["lastmod"], changed) if group["lastmod"] else changed
+    result = {"parts": parts, "groups": groups, "models": models}
+    if settings.CACHE_ENABLED:
+        cache.set(key, result, timeout=settings.CACHE_TTL_CATALOG_VEHICLES)
+    return result
+
+
+def filter_part(queryset, key):
+    from rest_framework.exceptions import ValidationError
+    part = collection_inventory()["parts"].get(key)
+    if not part:
+        raise ValidationError({"part": "Unknown part group."})
+    return queryset.filter(pk__in=part["product_ids"])
+
+
+def _catalog_page():
+    from pages.models import Page
+    return Page.objects.filter(slug="catalog", components__enabled=True,
+                               components__component_type__name="ProductCatalog").distinct().first()
+
+
+def _model_pages():
+    from pages.models import Component, VehicleModelPage
+    enabled = Component.objects.filter(page_id=OuterRef("page_id"), enabled=True,
+                                       component_type__name="ProductCatalog")
+    return {row.vehicle_model_id: row for row in VehicleModelPage.objects.select_related("page").annotate(
+        catalog_enabled=Exists(enabled),
+    )}
+
+
+def resolve_landing(path):
+    segments = unquote(str(path or "")).strip("/").split("/")
+    if len(segments) not in (4, 5) or segments[0] != "parts":
+        raise Http404
+    _, make, model, *tail = segments
+    year = None
+    if len(tail) == 2:
+        if not re.fullmatch(r"(?:19|20|21)\d{2}", tail[0]):
+            raise Http404
+        year = int(tail.pop(0))
+    part = tail[0]
+    inventory = collection_inventory()
+    group = inventory["groups"].get((make, model, part))
+    if not group or (year is not None and year not in group["years"]):
+        raise Http404
+    catalog = _catalog_page()
+    if catalog is None:
+        raise Http404
+    vehicle = inventory["models"][(make, model)]
+    model_page = _model_pages().get(vehicle["model"]["id"])
+    if model_page and (not model_page.is_published or not model_page.catalog_enabled):
+        raise Http404
+    item = inventory["parts"][part]
+    canonical = landing_path(make, model, part, year)
+    heading = " ".join(str(value) for value in (vehicle["make"]["name"], vehicle["model"]["name"], year) if value is not None)
+    heading = f"{heading} — {item['name']}"
+    noindex = bool(catalog.seo_noindex or item["noindex"] or not group["index_years"]
+                   or (year is not None and year not in group["index_years"])
+                   or (model_page and model_page.page.seo_noindex))
+    breadcrumbs = [{"name": "მთავარი", "url": "/"}, {"name": "კატალოგი", "url": "/catalog"}]
+    if model_page:
+        breadcrumbs.append({"name": f"{vehicle['make']['name']} {vehicle['model']['name']}", "url": f"/{model_page.page.slug}"})
+    if year is not None:
+        breadcrumbs.append({"name": item["name"], "url": landing_path(make, model, part)})
+    breadcrumbs.append({"name": heading, "url": canonical})
+    description = f"{heading}. დაათვალიერე შესაბამისი ნაწილები, შეადარე ფასები და შეამოწმე პროდუქტის თავსებადობის დეტალები FlexDrive-ზე."
+    context = {**vehicle, "url": canonical, "breadcrumbs": breadcrumbs, "year": year,
+               "part": part, "part_name": item["name"], "category": item["category"]}
+    return {
+        "secondary": {"catalog_landing": {"conf": {"unicId": "catalog_landing", "enabled": "1", "componentName": "ProductCatalog"},
+            "data": {"title": heading, "subtitle": description, "vehicle_model": context}}},
+        "seo": {"title": f"{heading} | FlexDrive", "description": description, "canonical": canonical, "noindex": noindex, "image": None},
+        "canonical_path": canonical if str(path).rstrip("/") != canonical else None,
+    }
+
+
+def collection_sitemap_entries():
+    catalog = _catalog_page()
+    if catalog is None or catalog.seo_noindex:
+        return []
+    inventory, model_pages = collection_inventory(), _model_pages()
+    result = []
+    for (make, model, part), group in inventory["groups"].items():
+        model_page = model_pages.get(inventory["models"][(make, model)]["model"]["id"])
+        if (inventory["parts"][part]["noindex"] or not group["index_years"]
+                or (model_page and (not model_page.is_published or not model_page.catalog_enabled or model_page.page.seo_noindex))):
+            continue
+        for year in [None, *sorted(group["index_years"])]:
+            result.append({"loc": landing_path(make, model, part, year), "lastmod": group["lastmod"]})
+    return result
+

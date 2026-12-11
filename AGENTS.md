@@ -1,5 +1,42 @@
 # Project Instructions
 
+## Derived Vehicle Year Part Listings Prepared LOCALLY - 2026-12-11
+
+- Owner requested Google entry pages for make/model/year/part-name combinations,
+  excluding price/sort/arbitrary search. Added bounded real /parts/ listings via
+  existing getCurrentContent -> ProductCatalog, own SEO/canonical/breadcrumbs,
+  sitemap. Owner then removed the visual part/year link blocks entirely; no hidden
+  link lists remain. Sitemap discovery remains; internal discovery links are reduced.
+  No schema or per-combination CMS insert.
+- catalog.collection_pages derives normalized exact part groups from published
+  product names/category; only side markers merge, other supplied distinctions
+  survive. Existing ProductFitment inclusive years remain authoritative; gaps,
+  active engines, publication/noindex and configured model-component gates apply.
+  Unknown/empty paths404. New part filter intersects the existing catalog engine.
+- Existing versioned vehicle cache + admin on_commit invalidation refreshes new
+  names/years automatically. Local read-only inventory:990 model/part groups and
+  3067 year/part combinations; preview model noindex flags remain authoritative.
+- Source/API/cache and existing model-page regression tests run in disposable
+  SQLite with sockets blocked. Frontend type/lint/filter/history/pagination and
+  real component SSR checks; no browser/server/production/push/deploy action.
+  Owner deploys backend then frontend; no migration/media transfer. See
+  docs/CATALOG_COLLECTION_PAGES.md. Google inclusion/ranking remains unverified.
+
+## Homepage Session Migrations Applied On PRODUCTION - 2026-12-11
+
+- Owner explicitly authorized production migration; applied exactly pages0096–0102
+  on the supplied primary/TLS database after scoped verified backup. Atomic rollout
+  used bounded locks/statements and permitted only approved CMS/schema/metadata writes.
+- Fresh independent database-enforced READ ONLY verification confirms all7 migrations,
+  exact approved copy in15 ContentItems and1 HowItWorks subtitle. Other snapshotted
+  CMS rows and existing migration/content-type/permission metadata remain unchanged.
+  HeroSlide table added with1 content type and4 permissions; no hero rows created.
+- Owner will upload images and configure the new hero slide manually. No image upload,
+  provider/ENV change, push or deployment performed. Owner deploys backend then frontend.
+  Ignored backup/plan/result: local-docs/search/session-production/run-20261211T114401Z/.
+  Credentials were used only through hidden stdin/in-memory, never saved to files.
+  Supersedes production-pending notes below for this homepage session.
+
 ## Registered Tab Benefits Copy Updated LOCALLY - 2026-12-11
 
 - Owner corrected purpose: registered tab explains registration BENEFITS, not

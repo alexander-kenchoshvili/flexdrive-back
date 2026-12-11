@@ -43,6 +43,7 @@ from .seo import active_seo_fitment_queryset
 from .oem import oem_search_patterns
 from .recommendations import recommended_products
 from .variant_hints import annotate_variant_priority, parse_variant_query
+from .collection_pages import filter_part, part_label
 
 
 SEARCH_QUERY_MIN_LENGTH = 2
@@ -982,6 +983,7 @@ class CatalogPagination(PageNumberPagination):
                 "page_size": self.get_page_size(self.request),
                 "results": data,
                 "facets": getattr(self, "facets", {}),
+                "part_name": getattr(self, "part_name", None),
             }
         )
 
@@ -1091,6 +1093,8 @@ class ProductListAPIView(generics.ListAPIView):
             )
 
         queryset = _filter_product_categories(queryset, params)
+        if params.get("part"):
+            queryset = filter_part(queryset, params["part"])
 
         refinement_filters = {}
         brand_param = params.get("brand")
@@ -1229,6 +1233,7 @@ class ProductListAPIView(generics.ListAPIView):
         page = self.paginate_queryset(queryset)
         if page is not None:
             self.paginator.facets = facets
+            self.paginator.part_name = part_label(page[0].name) if page and request.query_params.get("part") else None
             serializer = self.get_serializer(page, many=True)
             return self.get_paginated_response(serializer.data)
 

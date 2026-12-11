@@ -1,0 +1,136 @@
+from django.core.cache import cache
+from django.test import override_settings
+from django.urls import reverse
+from rest_framework.test import APITestCase
+
+from catalog.collection_pages import collection_inventory, collection_sitemap_entries, landing_path, part_key, resolve_landing
+from catalog.models import Category, Product, ProductFitment, VehicleEngine, VehicleMake, VehicleModel
+from pages.models import Component, ComponentType, Page
+
+
+@override_settings(CACHE_ENABLED=False)
+class CollectionPageTests(APITestCase):
+    def setUp(self):
+        cache.clear()
+        self.make, _ = VehicleMake.objects.get_or_create(slug="collection-subaru", defaults={"name": "Subaru"})
+        self.model = VehicleModel.objects.create(make=self.make, name="Forester", slug="collection-forester")
+        self.category = Category.objects.create(name="ფარები", slug="collection-lights")
+        catalog, _ = Page.objects.get_or_create(slug="catalog", defaults={"name": "Catalog"})
+        catalog.seo_noindex = False
+        catalog.save()
+        component_type, _ = ComponentType.objects.get_or_create(name="ProductCatalog")
+        if not Component.objects.filter(page=catalog, enabled=True, component_type=component_type).exists():
+            Component.objects.create(page=catalog, component_type=component_type, enabled=True)
+        self.old = self.product("COLLECTION-1", "წინა ფარი (LH)", 2008, 2012)
+        self.right = self.product("COLLECTION-2", "წინა ფარი (RH)", 2008, 2012)
+        self.new = self.product("COLLECTION-3", "წინა ფარი (LH)", 2013, 2018)
+        self.bracket = self.product("COLLECTION-4", "წინა ფარის სალასკა (LH)", 2008, 2012)
+        self.part = part_key(self.category.slug, self.old.name)
+        self.path = landing_path(self.make.slug, self.model.slug, self.part, 2010)
+
+    def product(self, sku, name, start, end):
+        product = Product.objects.create(category=self.category, sku=sku, internal_sku=sku,
+                                        name=name, slug=sku.lower(), status="published", price="100.00")
+        ProductFitment.objects.create(product=product, vehicle_model=self.model, year_from=start, year_to=end)
+        return product
+
+    def test_real_year_and_exact_part_name_filter_with_inclusive_endpoints(self):
+        params = {"make": self.make.slug, "model": self.model.slug, "year": 2010, "part": self.part}
+        response = self.client.get(reverse("catalog-product-list"), params)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual({row["id"] for row in response.data["results"]}, {self.old.id, self.right.id})
+        params["year"] = 2012
+        self.assertEqual(self.client.get(reverse("catalog-product-list"), params).data["count"], 2)
+        params["year"] = 2013
+        self.assertEqual(self.client.get(reverse("catalog-product-list"), params).data["count"], 1)
+
+    def test_cms_contract_heading_canonical_context_and_no_database_page_creation(self):
+        count = Page.objects.count()
+        response = self.client.post(reverse("get-current-content"), {"catalog_path": self.path}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.data["seo"]["noindex"])
+        self.assertIn("Subaru Forester 2010 — წინა ფარი", response.data["seo"]["title"])
+        self.assertEqual(response.data["seo"]["canonical"], self.path)
+        context = response.data["secondary"]["catalog_landing"]["data"]["vehicle_model"]
+        self.assertEqual((context["year"], context["part"], context["category"]), (2010, self.part, self.category.slug))
+        self.assertEqual(context["breadcrumbs"][-1]["url"], self.path)
+        self.assertEqual(Page.objects.count(), count)
+
+    def test_unknown_empty_cross_make_and_unpublished_combinations_are_404(self):
+        for path in [self.path.replace("/2010/", "/2007/"), self.path.replace(self.make.slug, "wrong-make"),
+                     self.path + "-invented", "/parts/x/y/2010/unknown", "/parts/x/y/2010/unknown/extra"]:
+            self.assertEqual(self.client.post(reverse("get-current-content"), {"catalog_path": path}, format="json").status_code, 404)
+        self.old.status = self.right.status = "draft"
+        self.old.save(); self.right.save()
+        self.assertEqual(self.client.post(reverse("get-current-content"), {"catalog_path": self.path}, format="json").status_code, 404)
+
+    def test_future_published_product_automatically_adds_a_new_name_and_year(self):
+        before = {row["loc"] for row in collection_sitemap_entries()}
+        added = self.product("COLLECTION-NEW", "უკანა ფარი", 2025, 2026)
+        key = part_key(self.category.slug, added.name)
+        path = landing_path(self.make.slug, self.model.slug, key, 2025)
+        self.assertNotIn(path, before)
+        self.assertIn(path, {row["loc"] for row in collection_sitemap_entries()})
+        self.assertEqual(resolve_landing(path)["seo"]["canonical"], path)
+
+    def test_seo_exclusions_and_deactivation_remove_sitemap_entries(self):
+        self.category.seo_noindex = True
+        self.category.save()
+        self.assertTrue(resolve_landing(self.path)["seo"]["noindex"])
+        self.assertNotIn(self.path, {row["loc"] for row in collection_sitemap_entries()})
+        self.make.is_active = False
+        self.make.save()
+        self.assertEqual(self.client.post(reverse("get-current-content"), {"catalog_path": self.path}, format="json").status_code, 404)
+
+    def test_sitemap_contains_real_pages_without_visual_navigation_payload(self):
+        entries = collection_sitemap_entries()
+        locs = {row["loc"] for row in entries}
+        self.assertIn(self.path, locs)
+        self.assertEqual(len(locs), len(entries))
+        self.assertTrue(all("?" not in loc and "/parts/" in loc for loc in locs))
+        response = self.client.get(reverse("catalog-product-list"), {"make": self.make.slug, "model": self.model.slug,
+                                                                    "part": self.part, "year": 2010, "min_price": 999})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 0)
+        self.assertNotIn("seo_navigation", response.data)
+        self.assertIn(self.path, {row["loc"] for row in collection_sitemap_entries()})
+
+    def test_engine_inactive_fitment_is_not_a_landing_and_unknown_part_is_rejected(self):
+        engine = VehicleEngine.objects.create(model=self.model, name="inactive", slug="collection-inactive", is_active=False)
+        ProductFitment.objects.create(product=self.old, vehicle_model=self.model, engine=engine, year_from=1990, year_to=1991)
+        self.assertNotIn(1990, collection_inventory()["groups"][(self.make.slug, self.model.slug, self.part)]["years"])
+        response = self.client.get(reverse("catalog-product-list"), {"part": "made-up"})
+        self.assertEqual(response.status_code, 400)
+
+    @override_settings(CACHE_ENABLED=True, CACHE_TTL_CATALOG_VEHICLES=3600)
+    def test_admin_save_invalidates_inventory_without_waiting_for_cache_expiry(self):
+        self.assertNotIn("cached-new-part", collection_inventory()["parts"])
+        with self.captureOnCommitCallbacks(execute=True):
+            added = self.product("COLLECTION-CACHE", "ახალი განსხვავებული ნაწილი", 2027, 2027)
+        key = part_key(self.category.slug, added.name)
+        self.assertIn(key, collection_inventory()["parts"])
+        self.assertIn(2027, collection_inventory()["groups"][(self.make.slug, self.model.slug, key)]["years"])
+
+    def test_disjoint_ranges_and_overlapping_fitments_do_not_create_gaps_or_duplicates(self):
+        ProductFitment.objects.create(product=self.old, vehicle_model=self.model, year_from=2025, year_to=2026)
+        ProductFitment.objects.create(product=self.old, vehicle_model=self.model, year_from=2009, year_to=2011)
+        years = collection_inventory()["groups"][(self.make.slug, self.model.slug, self.part)]["years"]
+        self.assertNotIn(2020, years)
+        self.assertEqual(years[2010], {self.old.id, self.right.id})
+        self.assertEqual(years[2025], {self.old.id})
+
+    def test_grouping_only_removes_side_and_preserves_trim_information(self):
+        self.assertEqual(part_key("lights", "წინა ფარი (მარცხენა)"), part_key("lights", "წინა ფარი (RH)"))
+        self.assertNotEqual(part_key("lights", "წინა ფარი LED"), part_key("lights", "წინა ფარი"))
+
+    def test_configured_model_publication_and_component_gates_remain_authoritative(self):
+        from pages.models import VehicleModelPage
+        page = Page.objects.create(name="Forester", slug="collection-forester-page", seo_noindex=False)
+        meta = VehicleModelPage.objects.create(page=page, vehicle_model=self.model, is_published=True)
+        # A configured but disabled/empty model landing cannot publish collections.
+        self.assertEqual(self.client.post(reverse("get-current-content"), {"catalog_path": self.path}, format="json").status_code, 404)
+        component = Component.objects.create(page=page, component_type=ComponentType.objects.get(name="ProductCatalog"), enabled=True)
+        self.assertEqual(resolve_landing(self.path)["seo"]["noindex"], False)
+        component.enabled = False
+        component.save()
+        self.assertNotIn(self.path, {row["loc"] for row in collection_sitemap_entries()})
