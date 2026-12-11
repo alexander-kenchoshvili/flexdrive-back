@@ -14,6 +14,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .models import ProductFitment, ProductStatus, VehicleMake, VehicleModel
+from .category_tree import CategoryTree
 from .variant_hints import variant_keys
 
 
@@ -109,7 +110,7 @@ def resolve_vehicle(vehicle):
     model = models[0]
     coverage = ProductFitment.objects.filter(
         vehicle_model=model, year_from__lte=vehicle["year"], year_to__gte=vehicle["year"],
-        product__status=ProductStatus.PUBLISHED, product__category__is_active=True,
+        product__status=ProductStatus.PUBLISHED, product__category_id__in=CategoryTree().active_ids,
     ).filter(Q(engine__isnull=True) | Q(engine__is_active=True)).exists()
     if not coverage:
         return {"status": "no_coverage", "vehicle": vehicle}

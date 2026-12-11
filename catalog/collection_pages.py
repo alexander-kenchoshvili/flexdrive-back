@@ -16,6 +16,7 @@ from django.utils.text import slugify
 
 from common.cache_utils import CACHE_GROUP_VEHICLE_PAGES, _cache_key
 from .models import Product, ProductFitment, ProductStatus
+from .category_tree import CategoryTree
 
 
 _SIDE = re.compile(r"\(?\b(?:LH|RH|LEFT|RIGHT)\b\)?|\b(?:მარცხენა|მარჯვენა)\b", re.I)
@@ -42,31 +43,34 @@ def landing_path(make, model, part, year=None):
 
 
 def collection_inventory():
-    key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-collections-v1")
+    key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-collections-v2")
     if settings.CACHE_ENABLED:
         saved = cache.get(key)
         if saved is not None:
             return saved
     products, parts = {}, {}
-    for row in Product.objects.filter(status=ProductStatus.PUBLISHED, category__is_active=True).values(
-        "id", "name", "category__slug", "category__name", "category__seo_noindex",
+    tree = CategoryTree()
+    for row in Product.objects.filter(status=ProductStatus.PUBLISHED, category_id__in=tree.active_ids).values(
+        "id", "name", "collection_namespace", "category_id", "category__slug", "category__name", "category__seo_noindex",
         "seo_noindex", "updated_at", "category__updated_at",
     ).iterator():
         label = part_label(row["name"])
         if not label:
             continue
-        part = part_key(row["category__slug"], row["name"])
+        namespace = row["collection_namespace"] or tree.paths[row["category_id"]][0]["slug"]
+        part = part_key(namespace, row["name"])
         group = parts.setdefault(part, {
             "key": part, "name": label, "category": row["category__slug"],
-            "category_name": row["category__name"], "noindex": row["category__seo_noindex"],
+            "category_name": row["category__name"], "noindex": True,
             "product_ids": set(),
         })
         group["product_ids"].add(row["id"])
+        group["noindex"] = group["noindex"] and tree.noindex(row["category_id"])
         products[row["id"]] = {**row, "part": part}
 
     groups, models = {}, {}
     rows = ProductFitment.objects.filter(
-        product__status=ProductStatus.PUBLISHED, product__category__is_active=True,
+        product__status=ProductStatus.PUBLISHED, product__category_id__in=tree.active_ids,
         vehicle_model__is_active=True, vehicle_model__make__is_active=True,
     ).filter(Q(engine__isnull=True) | Q(engine__is_active=True)).values(
         "product_id", "year_from", "year_to", "updated_at",
@@ -89,7 +93,7 @@ def collection_inventory():
         group["product_ids"].add(row["product_id"])
         for year in range(max(1900, row["year_from"]), min(2100, row["year_to"]) + 1):
             group["years"][year].add(row["product_id"])
-            if not product["seo_noindex"]:
+            if not product["seo_noindex"] and not tree.noindex(product["category_id"]):
                 group["index_years"].add(year)
         changed = max(row["updated_at"], row["vehicle_model__updated_at"], row["vehicle_model__make__updated_at"],
                       product["updated_at"], product["category__updated_at"])
@@ -160,7 +164,7 @@ def resolve_landing(path):
     breadcrumbs.append({"name": heading, "url": canonical})
     description = f"{heading}. დაათვალიერე შესაბამისი ნაწილები, შეადარე ფასები და შეამოწმე პროდუქტის თავსებადობის დეტალები FlexDrive-ზე."
     context = {**vehicle, "url": canonical, "breadcrumbs": breadcrumbs, "year": year,
-               "part": part, "part_name": item["name"], "category": item["category"]}
+               "part": part, "part_name": item["name"]}
     return {
         "secondary": {"catalog_landing": {"conf": {"unicId": "catalog_landing", "enabled": "1", "componentName": "ProductCatalog"},
             "data": {"title": heading, "subtitle": description, "vehicle_model": context}}},

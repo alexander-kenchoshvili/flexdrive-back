@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from catalog.models import Category, Product, ProductStatus
+from catalog.category_tree import CategoryTree
 from catalog.collection_pages import collection_sitemap_entries, resolve_landing
 from common.cache_utils import (
     CACHE_GROUP_PAGES_BLOG_LIST,
@@ -362,34 +363,19 @@ class SitemapEntriesAPIView(APIView):
                 }
             )
 
-        category_queryset = (
-            Category.objects.filter(
-                is_active=True,
-                seo_noindex=False,
-                products__status=ProductStatus.PUBLISHED,
-            )
-            .annotate(last_product_update=Max("products__updated_at"))
-            .distinct()
-            .order_by("slug", "id")
-        )
-        for category in category_queryset:
-            loc = _normalize_sitemap_loc(
-                category.seo_canonical_url or f"/catalog/category/{category.slug}"
-            )
-            if not loc:
+        category_tree = CategoryTree()
+        category_counts, category_lastmods = category_tree.totals()
+        for category in Category.objects.filter(pk__in=category_counts).order_by("slug", "id"):
+            if category_tree.noindex(category.pk):
                 continue
-
-            entries.append(
-                {
-                    "loc": loc,
-                    "lastmod": category.last_product_update or category.updated_at,
-                }
-            )
+            loc = _normalize_sitemap_loc(category.seo_canonical_url or f"/catalog/category/{category.slug}")
+            if loc:
+                entries.append({"loc": loc, "lastmod": max(category.updated_at, category_lastmods.get(category.pk, category.updated_at))})
 
         product_queryset = (
             Product.objects.filter(
                 status=ProductStatus.PUBLISHED,
-                category__is_active=True,
+                category_id__in=CategoryTree().active_ids,
                 seo_noindex=False,
             )
             .select_related("category")

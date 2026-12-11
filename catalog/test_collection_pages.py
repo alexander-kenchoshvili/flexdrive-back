@@ -52,7 +52,8 @@ class CollectionPageTests(APITestCase):
         self.assertIn("Subaru Forester 2010 — წინა ფარი", response.data["seo"]["title"])
         self.assertEqual(response.data["seo"]["canonical"], self.path)
         context = response.data["secondary"]["catalog_landing"]["data"]["vehicle_model"]
-        self.assertEqual((context["year"], context["part"], context["category"]), (2010, self.part, self.category.slug))
+        self.assertEqual((context["year"], context["part"]), (2010, self.part))
+        self.assertNotIn("category", context)  # Part identity survives category reassignment.
         self.assertEqual(context["breadcrumbs"][-1]["url"], self.path)
         self.assertEqual(Page.objects.count(), count)
 
@@ -102,7 +103,9 @@ class CollectionPageTests(APITestCase):
         response = self.client.get(reverse("catalog-product-list"), {"part": "made-up"})
         self.assertEqual(response.status_code, 400)
 
-    @override_settings(CACHE_ENABLED=True, CACHE_TTL_CATALOG_VEHICLES=3600)
+    @override_settings(CACHE_ENABLED=True, CACHE_TTL_CATALOG_VEHICLES=3600,
+                       CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+                                           "LOCATION": "collection-invalidation-tests"}})
     def test_admin_save_invalidates_inventory_without_waiting_for_cache_expiry(self):
         self.assertNotIn("cached-new-part", collection_inventory()["parts"])
         with self.captureOnCommitCallbacks(execute=True):

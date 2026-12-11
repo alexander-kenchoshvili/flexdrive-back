@@ -1,5 +1,326 @@
 # Project Instructions
 
+## Paired Frontend Category Dropdown Regression Fixed LOCALLY - 2026-12-12
+
+- Owner screenshot: selected category + header Enter restores query.categories;
+  selectedCategorySlugs caused desktop/mobile category tree to switch to BaseSelect.
+  Paired frontend now always uses shared tree with ID/slug/plural highlighting,
+  all selected ancestor expansion and existing OR selection/mobile draft semantics.
+  ProductCatalog/header/route/API/SEO/backend/data untouched in this bug fix.
+-53 focused frontend filter/SSR/pagination tests and scoped ESLint/whitespace pass.
+  Actual component tests cover zero-count categories, query single/multiple/numeric
+  IDs, clear and desktop/mobile interactions. No browser/server/full storefront
+  claim, production/push/deploy/ENV/provider action. See frontend AGENTS.md.
+
+## Rear Links Moved LOCALLY Without Renaming - 2026-12-12
+
+- Owner explicitly approved moving local1461/2509 (OEM20250FG021/20250FL010) to
+  existing gitarebi-da-berketebi and RESERVED renaming for themselves. Names and
+  descriptions MUST stay unchanged in this task. All rear-link deferral notes below
+  are superseded. Suspension root now0 direct published rows;8 children/116
+  published descendants, arms child33. No new category created here.
+- Classifier handles these2 confirmed OEMs as arms (including if owner later
+  renames them); unidentified rear-nakanechnik names still fail closed for review.
+  Backup/all75-table comparison proves only2 category_id edits, ALL other fields/
+  categories unchanged.4057 collection paths/2037 product URL values preserved;
+  integrity/FKs/idempotence/API200 and14 focused offline tests pass. Evidence:
+  local-docs/search/category-planning/rear-links-local-20261211T213657Z/ (UTC).
+- No production/ENV/provider/frontend/browser/server/push/deploy/new migration.
+  Future live suspension organizer now includes both approved rear-link OEM moves;
+  local IDs/counts must not be copied. Owner still controls product-name edits.
+
+## Brake Child Added LOCALLY; Rear Links Still Deferred - 2026-12-12
+
+- Owner clarified approved name is 'სამუხრუჭე ნაწილები', NOT 'ხუნდები'. Added
+  samukhruche-natsilebi under savali-natsilebi and moved ONLY local1780 'ხუნდები'
+  OEM26296FJ020. Suspension now8 children/114 published descendants;2 rear-link
+  rows1461/2509 stay directly at root, unchanged pending owner decision. This
+  supersedes the brake-excluded/three-deferred note below ONLY for the pads.
+- Classifier/organizer/tests updated; no new main category or rear-link rename/
+  move. Backup/all75-table comparison proves exactly1 category_id edit +1 category;
+ 4057 collection paths/2037 product URL values and all other fields unchanged.
+  Integrity/FKs/idempotence/API200 pass;14 focused offline suspension/collection
+  tests pass. Receipt: local-docs/search/category-planning/brake-local-20261211T212646Z/.
+- No production/ENV/provider/frontend/browser/server/push/deploy or new migration.
+  Future live suspension plan includes this eighth child, still excludes rear links.
+
+## Suspension Split Applied LOCALLY With Explicit Exclusions - 2026-12-12
+
+- Owner approved7 proposed children but EXCLUDED the rear-knuckle/link decision
+  and brake category. No brake child created. Leave exactly3 published source-root
+  rows unchanged: local1461/2509 'უკანა უდარნი ნაკანეჩნიკი' OEM20250FG021/20250FL010,
+  local1780 'ხუნდები' OEM26296FJ020. Do not move these even if OEM indicates arm;
+  owner must decide separately. Do not claim all suspension products are assigned.
+- Seven children/counts: amortizatorebi-da-saqrdenebi19; gitarebi-da-berketebi31;
+  sharavoebi-da-sachis-detalebi14; stabilizatoris-detalebi9; tulkebi-da-rezinebi12;
+  tsabkebi-da-borblis-detalebi20; qumbarebi-da-nakhevargherdzebi8.113 moved inside
+  suspension. Owner-approved2 padmatorni mounts moved to existing engine details,
+  1 padkarobachni to existing gearbox child.116 category moves total;8 archives stay.
+- organize_suspension_categories uses shared digest/atomic/category-only organizer,
+  external targets must be active under ENGINE_ROOT. Excluded names/OEMs first,
+  no SKU-based classification. Manual children, other roots and custom copy stay.
+- Backup/all75-table comparison proves only116 category_id changes and7 new rows.
+ 4057 part/year paths/2037 product URL values unchanged; all other data preserved.
+  Integrity/FKs/replay (exact3 exclusions) and affected category APIs200 pass.
+ 28 scoped suspension/engine/hierarchy/collection offline tests pass. Evidence:
+  local-docs/search/category-planning/suspension-local-20261211T211916Z/ (UTC).
+- No production/ENV/provider/frontend/browser/server/push/deploy or new migration.
+  Future rollout needs catalog0034 and engine+gearbox destination children, then
+  fresh reviewed live suspension plan and separately authorized commit. Local IDs/
+  counts are evidence only; never copy to production. Electrical intentionally flat.
+
+## Cooling/Washer Subcategories Completed LOCALLY - 2026-12-12
+
+- Owner approved6 children under existing cooling root: radiatorebi ('რადიატორები')24;
+  ventilatorebi-da-difuzorebi ('ვენტილატორები და დიფუზორები')20;
+  radiatoris-zhaluzebi ('რადიატორის ჟალუზები')5; gafartoebis-avzebi
+  ('გაფართოების ავზები')6; tsylis-pompebi-da-milebi ('წყლის პომპები და მილები')4;
+  minis-saretskhi-sistema ('მინის სარეცხი სისტემა')23. Washer system MUST remain
+  a child of COOLING, superseding earlier suggestion to move it to body.
+-15 radiator/tank mounts (incl rubber holder, upper metal support, bracket) moved
+  to existing body dzaris-samagrebi-da-breketebi. Fan/diffuser frames stay with fans.
+  Exactly97 published products moved;82 remain cooling descendants, zero direct
+  published rows.3 archived rows preserved. No root renames or new main categories.
+- New organize_cooling_categories reuses guarded digest/atomic/category-only
+  organizer; validates external body mount parent. Washer/coolant tanks separated
+  with approved names/known OEMs, PFM suffix normalized for matching only. Unknown
+  generic tanks and charge-air pipe conflicts stay for review; no SKU classification.
+  Existing manual children/custom metadata/archives/other roots untouched.
+- Backup/all75-table comparison proves only97 category_id changes and6 new rows.
+ 4057 part/year paths and2037 product URL values unchanged, all other data preserved.
+  Integrity/FKs/idempotence and affected API counts/ancestors200 pass;28 focused
+  cooling/engine/hierarchy/collection offline tests pass. Receipt:
+  local-docs/search/category-planning/cooling-local-20261211T211200Z/ (UTC folder).
+- No production/ENV/provider/frontend/browser/server/push/deploy or new migration.
+  Future rollout needs prior catalog0034, existing body mounts, fresh live cooling
+  plan/digest and separately authorized commit; never copy local IDs/counts.
+  Electrical stays intentionally FLAT (5 published local); suspension not split yet.
+
+## Gearbox Child Completed LOCALLY - 2026-12-12
+
+- Owner replaced earlier transmission deferral with approval for child
+  'გადაცემათა კოლოფის ნაწილები' (gadacemis-kolofis-natsilebi) under existing
+  dzravi-zetebi-da-filtrebi. NO separate transmission root, no root rename.
+  Moved exactly3 formerly deferred published products: local1743/2287/2288.
+  Engine family now4 children,32 published descendants and ZERO direct published
+  rows. This SUPERSEDES older three-deferred/three-children instructions below.
+- Engine classifier/organizer updated;04E103600 engine-sump exception still takes
+  precedence over gearbox name.09G321370 gasket and gearbox pans use the approved
+  child. Existing product names (including 'მატორის პრაკლადკა'), descriptions,
+  OEM/SKU/namespace/URLs remain unchanged; owner authorized placement here.
+- Backup/all75-table comparison proves only3 category_id edits and1 new child.
+ 4057 collection paths/2037 product URL values unchanged, integrity/FKs/idempotence
+  and category APIs200/counts/ancestors pass.25 focused engine/hierarchy/collection
+  offline tests pass. Evidence:
+  local-docs/search/category-planning/gearbox-local-20261211T210129Z/ (UTC folder).
+- No production/ENV/provider/frontend/browser/server/push/deploy or new migration.
+  Future engine organizer includes fourth child automatically in fresh live plan;
+  prior catalog0034 and separately authorized production data rollout still needed.
+
+## Engine/Filter Subcategories Completed LOCALLY - 2026-12-12
+
+- Owner approved3 children: filtrebi ('ფილტრები')8; haeris-filtris-korpusebi-da-khufebi
+  ('ჰაერის ფილტრის კორპუსები და ხუფები')10; dzravis-detalebi ('ძრავის დეტალები')11.
+  Five cooling items moved to existing cooling root; ambient sensor1J0919379
+  moved to existing electrical root.35 published products moved in total.
+- Owner explicitly REJECTED creating transmission root for now. Leave3 published
+  products at engine root: local1743 gearbox pan/no OEM,2287 gasket09G321370,
+  2288 gearbox pan09G321359. Do not claim engine has zero unassigned products.
+  These3 are deliberately deferred, plus archived product unchanged. Other
+  previously completed families still have zero direct published products.
+- OEM conflicts matter:04E103600 is engine-sump family despite gearbox label;
+  09G321370 is transmission gasket despite engine label.5C0145770A/04E145673
+  are charge-air pipes despite water-pipe labels and stay engine details;
+  5C0129618C intake duct stays engine details.03C145749B cooler and2 coolant
+  pipes/2 water-pump products go cooling. Names/OEM/fitments were NOT corrected
+  or invented; categorization only. No SKU-series classification.
+- organize_engine_categories reuses guarded preview/digest/atomic organizer,
+  requiring external destinations to be active ROOTS. Unknowns/deferred gearbox
+  parts stay for review; manual children/archives/other roots untouched.
+  Backup/all75-table comparison allows only35 category_id changes and3 new rows;
+  all other category/product/CMS/commerce data unchanged.4057 collection paths,
+  2037 product URL values preserved; integrity/FKs/idempotence/API200 pass.
+  41 focused offline tests pass. Receipt:
+  local-docs/search/category-planning/engine-local-20261211T205518Z/ (UTC folder).
+- No production/ENV/provider/frontend/server/browser/push/deploy or new migration.
+  Future production needs catalog0034 plus fresh reviewed live engine organizer
+  plan and separately authorized commit; do not copy local counts/IDs. Keep
+  deferred transmission products until owner chooses their final family.
+
+## Mirror Subcategories Completed LOCALLY - 2026-12-12
+
+- Owner approved only2 children: gverditi-sarkeebi ('გვერდითი სარკეები')56 and
+  sarkis-khufebi ('სარკის ხუფები')28. All84 published local mirror products moved;
+  zero published mirror-root rows remain. Covers stay under mirrors; no cross-root
+  move, functional/mirrored-side subdivisions or speculative future categories.
+- organize_mirror_categories reuses guarded dry-run/digest/atomic organizer,
+  explicitly no external targets. Type-name rules distinguish covers (including
+  comma-separated names) and mirror assemblies; unknown glass/mount names stay
+  for review. Existing manual children, custom names, archived/other roots preserved.
+- Backup/all75-table comparison allows ONLY84 category_id changes and2 new children.
+  Existing categories, product SKU/namespace/prices/stock/images/fitments/timestamps
+  and all other rows unchanged.4057 part/year paths and2037 product URL values
+  preserved; integrity/FKs/idempotence and category APIs200 pass.38 focused offline
+  tests pass. Receipt: local-docs/search/category-planning/mirrors-local-20261211T204931Z/
+  (UTC directory; local date Dec12). Local counts are not production constraints.
+- No frontend/production/provider/ENV/browser/server/push/deploy action or new
+  schema migration. Prior catalog0034 still required for future production rollout,
+  followed by separate authorized fresh live mirror plan/digest/commit. Shared
+  frontend category tree handles data; homepage/header roots only, top chips absent.
+
+## Lighting Subcategories Completed LOCALLY - 2026-12-12
+
+- Owner approved FOUR children, specifically the simple name 'წინა ფარები':
+  tsina-farebi81 (includes2 existing front-lamp plastic parts),
+  ukana-farebi-da-stopebi66, sanisle-farebi31 (includes rear fog lamp), amreklebi25.
+  Approved corrections:8 fog trims/frames to existing exterior fog-frame child,
+  2 fog mounts to body mounts,2 rear-reflector bezels to exterior bumper details.
+  Bezel OEM57731FN640/650 confirmed in rear-bumper parts catalogs. Names/SKU
+  prefixes were NOT used to infer vehicle generation or change product codes.
+- New organize_lighting_categories reuses preview/digest/atomic/category-only
+  organizer and validates external parent families. Classifier separates mounts/
+  trims before lamp keywords; unknowns stay for review. Manual children, other
+  roots, archived products and custom category metadata remain unchanged.
+- Exactly215 local published products moved,4 categories added. Zero published
+  root-direct rows remain in lighting/body/exterior. Backup + all75-table comparison
+  proves only these category_id changes and4 additions; all other data including
+  SKU/namespace/prices/stock/images/fitments/orders preserved.4057 part/year paths
+  and2037 product URL values unchanged. Integrity/FKs/idempotence and all affected
+  category detail APIs200/counts/ancestors pass.36 focused offline tests pass.
+  Evidence: local-docs/search/category-planning/lighting-local-20261211T204404Z/
+  (UTC folder; user-facing date Dec12). Production snapshot had213 lighting rows;
+  local has215, so do not hardcode local counts/IDs for future production plans.
+- No frontend/browser/server/production/provider/ENV/push/deploy changes, no new
+  migration. Future rollout needs previous catalog0034, approved destinations in
+  body/exterior, then fresh live lighting dry-run/reviewed digest and separately
+  authorized commit. Shared frontend tree already shows the new data; top chips
+  stay absent and homepage/header keep roots only. Other families still pending.
+
+## Remaining Exterior 200 Completed LOCALLY - 2026-12-12
+
+- Owner approved exact200 mapping. Moved120 to existing body children:109 mounts/
+  rails/battery tray,7 covers/liners/cowl panels,2 hood hinges,2 beam feet.
+  Other80:18 bumper details,14 fog frames/trim,17 mouldings/decorative details,
+  7 complete bumpers/kits,4 grilles,20 doors/trunk. ONLY new child is
+  karebi-da-sabarguli ('კარები და საბარგული'), under exterior root.
+- Both body and exterior roots now have ZERO direct published products; all are
+  in children. Other families remain outside this step. Classifier uses part
+  names, not SKU series. Full bumper kits stay bumpers even with fog lights;
+  all mounts/rails share body mounts. External destinations must be active and
+  under the approved body parent; manual child assignments are preserved.
+- Backup + all75-table comparison proves exactly200 category_id changes and1
+  new category, no edits to existing categories or any other data. All4057 part/
+  year paths and2037 product URL values unchanged; integrity/FKs/idempotence and
+  affected category APIs200/counts/ancestors pass.33 focused offline tests pass.
+  Receipt: local-docs/search/category-planning/exterior-complete-local-20261211T203622Z/
+  (UTC folder; local date Dec12). Proposal JSON retained unchanged as approved input.
+- No production/ENV/provider/frontend/browser/server/push/deploy action, no new
+  migration beyond earlier catalog0034. Future production must FIRST prepare
+  approved destination children in BOTH families without product moves, then
+  dry-run/review/commit each organizer against LIVE root rows after0034/deploys.
+  This supersedes older exterior-first-only rollout advice: exterior now needs
+  body destinations, while body needs exterior bumper details. Never copy local
+  IDs to production; production writes still require separate authorization.
+
+## Remaining Body Products Completed LOCALLY - 2026-12-12
+
+- Owner approved all remaining21 assignments, rejecting a lower-guards group.
+  Seven air-filter housing covers moved to existing engine/filter root; two
+  confirmed bumper lower valance/diffuser parts moved to existing exterior
+  bamperis-detalebi. Six body covers joined the existing liner child, renamed
+  'ძარის საფარები და დამცავები' IN PLACE (same PK/slug); six trim/frunk/airbag-cover
+  items moved to new 'სალონისა და საბარგულის დეტალები'. Engine-guards unchanged.
+- Body now has8 children and405 published products in descendants, zero directly
+  unassigned published products. Body organizer includes these rules, confirmed
+  OEM exceptions, guarded generated-copy-only metadata refresh and exact external
+  parent validation. Custom SEO stays intact; plans bind desired metadata and
+  actual changes into digest. Existing manual child assignments remain untouched.
+- Backup + all75-table comparison permits ONLY21 category_id values,1 new child
+  and the old liner child's approved name/SEO/updated_at. All product names/SKUs/
+  price/stock/images/fitments/CMS/orders/namespace/migration metadata preserved;
+ 4057 part/year paths and2037 product URL values identical. Idempotence,
+  integrity/FKs and actual destination detail APIs200/counts/ancestors pass.
+  Receipt: local-docs/search/category-planning/body-complete-local-20261211T201334Z/
+  (UTC run name; user-facing date is Dec12 Asia/Tbilisi).
+-30 focused body/hierarchy/collection offline tests pass, no external sockets.
+  No frontend/ENV/provider/server/browser/production/push/deploy action here.
+  No new schema migration. Production rollout still needs prior catalog0034 and
+  both code deployments; apply reviewed exterior plan FIRST to create the bumper
+  destination, then reviewed body plan on live root data. No production writes
+  authorized in this step, and no local category IDs copied to production.
+
+## Body Subcategories Prepared LOCALLY - 2026-12-11
+
+- Owner approved the seven proposed body children after excluding cooling parts.
+  Added BODY_CHILDREN/type classifier and organize_body_categories, reusing the
+  existing dry-run/digest/atomic organizer. It reads ONLY body-root draft/published
+  products; manual children, other roots and archived rows stay unchanged.
+  Classification uses actual name and confirmed OEM references, NEVER SKU series.
+- Seven local children: hood hinges/locks83; inner fender liners63; brackets115;
+  screens/frame details68; beams23; engine guards24; air guides/intakes17.
+ 393 products moved to children,11 confirmed cooling fan/shroud/shutter items moved
+  to the existing cooling root;21 ambiguous items remain at body root for review.
+  Owner-confirmed body-root water tank is covered by the correction rule; it is
+  not present as a body-root row in this local copy, so no missing product imported.
+- Local backup and all75-table comparison prove ONLY product.category_id and7
+  additional category rows changed. Existing exterior children, SKU/namespace/
+  prices/stock/fitments/images/content/orders/migration metadata preserved.
+ 4057 old part/year paths +2037 existing product URL property values unchanged;
+  integrity/FKs and idempotence pass. Actual7 child detail APIs200 with correct
+  counts and body ancestors. Ignored receipt/plan/backup:
+  local-docs/search/category-planning/body-local-20261211T180759Z/.
+-28 focused body/hierarchy/collection offline tests pass (6 new body tests),
+  external sockets blocked; whitespace pass. No browser/frontend code/server/
+  production/ENV/provider/push/deploy action. Existing frontend tree automatically
+  displays the family; top chips remain removed at every resolution.
+- No additional schema migration beyond previously prepared catalog0034.
+  Future production needs its own body organizer dry-run on correct live roots,
+  reviewed digest, backup and separately authorized commit after0034/both code
+  deployments. Never copy local category IDs or infer roots from SKU codes.
+
+## Category Hierarchy First Exterior Family Prepared LOCALLY - 2026-12-11
+
+- Owner clarified legacy SKU prefixes may reflect old category mistakes. NEVER
+  classify/reassign category from SKU digits/series. Correct production category
+  and confirmed part name/type determine classification; old SKU matching was
+  only cross-database record comparison. Keep assigned codes. Agree names and
+  membership before other families. Small/homogeneous categories may stay flat;
+  owner can later add children via Category Parent and assign products in admin
+  without a code deployment. Direct parent products and children may coexist.
+- Owner authorized implementation after CATEGORY_HIERARCHY_PLAN.md. Shared
+  CategoryTree handles active ancestry, descendants, deduplicated parent counts/
+  facets, category/suggestion/vehicle/VIN filtering, ancestors and sitemap/noindex.
+  Paired frontend uses shared mobile/desktop tree and category/product visible+
+  JSON-LD breadcrumbs; homepage keeps roots. Owner subsequently removed the
+  duplicate top subcategory chips at every viewport; only filter tree remains.
+  No global scroll/router/loader/hero/media/checkout change.
+- catalog0034 adds collection_namespace in place and seeds exact prior category
+  slugs without Product.save side effects. Existing /parts/ identities survive
+  category moves, including across roots; new publication fixes root namespace.
+  Removed redundant fixed category from part listing context. Existing SKU root
+  counter/preservation remains. Admin category labels show full ancestry; bulk
+  Publish fills namespace and status actions invalidate page/vehicle/category cache.
+- Owner clarified LOCAL category allocation is incorrect; PRODUCTION is correct.
+  Production received NO writes. Local IDs differ: align only by unique public
+  company SKU, never by public DB IDs.1977 published local matches aligned to public
+  production root assignments;18 public SKUs missing locally left unimported.
+  Undo prior trial cross-root inference. Reusable organizer only splits existing
+  exterior-root assignments; other roots/manual children/archived stay unchanged.
+- Seven exterior children populated in reviewed local scope;188 uncertain names
+  remain at root. Backup + full75-table preservation comparison permits ONLY
+  category_id/new namespace,7 new categories and1 migration row.4057 prior part
+  paths identical; integrity/FKs clean. Other data, prices/SKUs/stock/images/
+  fitments/CMS/orders intact. Actual local category/product API200 and ancestors.
+-146 offline backend tests pass;1 PostgreSQL concurrency test skipped on SQLite.
+ 59 frontend filter/route/SSR/pagination tests, scoped ESLint, strict app vue-tsc,
+  migration drift and whitespace pass. No browser/server/full build performed.
+  Ignored receipts/backups: local-docs/search/category-planning/; final baseline
+  production-aligned-local-20261211T172403Z/. Owner local visual review next.
+- No push/deploy/ENV/provider/production action. Future rollout is NOT push-only:
+  backup + additive0034, both deployments, THEN fresh production organizer dry-run
+  and separately authorized digest-bound data commit/cache invalidation. No local
+  FK/IDs copied to production. See updated category plan and collection docs.
+
 ## Derived Vehicle Year Part Listings Prepared LOCALLY - 2026-12-11
 
 - Owner requested Google entry pages for make/model/year/part-name combinations,

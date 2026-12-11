@@ -44,6 +44,7 @@ from .oem import oem_search_patterns
 from .recommendations import recommended_products
 from .variant_hints import annotate_variant_priority, parse_variant_query
 from .collection_pages import filter_part, part_label
+from .category_tree import CategoryTree
 
 
 SEARCH_QUERY_MIN_LENGTH = 2
@@ -989,34 +990,25 @@ class CatalogPagination(PageNumberPagination):
 
 
 def _filter_product_categories(queryset, params):
-    # Keep the existing single-category contract. The plural parameter is an OR
-    # selection within it, and all other search/vehicle filters still intersect.
     category = params.get("category")
-    if category:
-        queryset = queryset.filter(
-            **({"category_id": int(category)} if str(category).isdigit()
-               else {"category__slug": category})
-        )
-
     raw_values = params.getlist("categories")
+    if not category and not raw_values:
+        return queryset
+    tree = CategoryTree()
+    if category:
+        queryset = queryset.filter(category_id__in=tree.ids_for(category))
     if not raw_values:
         return queryset
     values = [value.strip() for raw in raw_values for value in raw.split(",")]
     if len(values) > 100 or any(not value or len(value) > 255 for value in values):
         raise ValidationError({"categories": "Expected 1 to 100 category IDs or slugs."})
-    ids = {int(value) for value in values if value.isascii() and value.isdigit()}
-    if any(value < 1 or value > 9223372036854775807 for value in ids):
-        raise ValidationError({"categories": "Invalid category ID."})
-    slugs = set(values) - {value for value in values if value.isascii() and value.isdigit()}
-    # Reject invalid selections instead of silently broadening the result set.
-    matches = list(Category.objects.filter(is_active=True).filter(
-        Q(pk__in=ids) | Q(slug__in=slugs)
-    ).values_list("id", "slug"))
-    known = {str(pk) for pk, _slug in matches} | {slug for _pk, slug in matches}
-    if any((str(int(value)) if value.isascii() and value.isdigit() else value) not in known
-           for value in values):
-        raise ValidationError({"categories": "Unknown or inactive category."})
-    return queryset.filter(category_id__in=[pk for pk, _slug in matches])
+    selected = set()
+    for value in values:
+        ids = tree.ids_for(value)
+        if not ids:
+            raise ValidationError({"categories": "Unknown or inactive category."})
+        selected.update(ids)
+    return queryset.filter(category_id__in=selected)
 
 
 class ProductListAPIView(generics.ListAPIView):
@@ -1050,7 +1042,7 @@ class ProductListAPIView(generics.ListAPIView):
     def get_queryset(self):
         self.vehicle_filter = None
         queryset = (
-            Product.objects.filter(status=ProductStatus.PUBLISHED, category__is_active=True)
+            Product.objects.filter(status=ProductStatus.PUBLISHED, category_id__in=CategoryTree().active_ids)
             .select_related("category", "brand")
             .prefetch_related(
                 Prefetch(
@@ -1246,21 +1238,11 @@ class ProductListAPIView(generics.ListAPIView):
         })
 
     def _build_facets(self, queryset):
-        category_rows = (
-            queryset.values("category_id", "category__name", "category__slug")
-            .annotate(count=Count("id", distinct=True))
-            .order_by("category__name")
-        )
-
-        category_facets = [
-            {
-                "id": row["category_id"],
-                "name": row["category__name"],
-                "slug": row["category__slug"],
-                "count": row["count"],
-            }
-            for row in category_rows
-        ]
+        tree = CategoryTree()
+        counts, _ = tree.totals(queryset)
+        category_facets = [{"id": pk, "name": tree.rows[pk]["name"],
+                            "slug": tree.rows[pk]["slug"], "parent": tree.rows[pk]["parent_id"], "count": count}
+                           for pk, count in sorted(counts.items(), key=lambda pair: tree.rows[pair[0]]["name"])]
 
         brand_rows = (
             self.refinement_choices_queryset.exclude(brand__isnull=True)
@@ -1358,7 +1340,7 @@ class ProductSuggestionAPIView(generics.ListAPIView):
         search_query = _validated_search_query(raw_query)
 
         queryset = (
-            Product.objects.filter(status=ProductStatus.PUBLISHED, category__is_active=True)
+            Product.objects.filter(status=ProductStatus.PUBLISHED, category_id__in=CategoryTree().active_ids)
             .select_related("category", "brand")
             .prefetch_related(
                 Prefetch(
@@ -1473,7 +1455,7 @@ class ProductDetailAPIView(generics.RetrieveAPIView):
             )
 
         return (
-            Product.objects.filter(status=ProductStatus.PUBLISHED, category__is_active=True)
+            Product.objects.filter(status=ProductStatus.PUBLISHED, category_id__in=CategoryTree().active_ids)
             .select_related("category", "brand")
             .prefetch_related(*prefetches)
         )
@@ -1519,7 +1501,7 @@ class VehicleMakeListAPIView(generics.ListAPIView):
             vehicle_model__make_id=OuterRef("pk"),
             vehicle_model__is_active=True,
             product__status=ProductStatus.PUBLISHED,
-            product__category__is_active=True,
+            product__category_id__in=CategoryTree().active_ids,
         )
         engine_choices = VehicleModel.objects.filter(make_id=OuterRef("pk")).filter(
             Q(product_fitments__engine__isnull=True)
@@ -1547,7 +1529,7 @@ class VehicleModelListAPIView(generics.ListAPIView):
                 make=make,
                 is_active=True,
                 product_fitments__product__status=ProductStatus.PUBLISHED,
-                product_fitments__product__category__is_active=True,
+                product_fitments__product__category_id__in=CategoryTree().active_ids,
             )
             .filter(
                 Q(product_fitments__engine__isnull=True)
@@ -1581,7 +1563,7 @@ class VehicleYearListAPIView(generics.GenericAPIView):
                 vehicle_model__is_active=True,
                 vehicle_model__make=make,
                 product__status=ProductStatus.PUBLISHED,
-                product__category__is_active=True,
+                product__category_id__in=CategoryTree().active_ids,
             )
             .filter(Q(engine__isnull=True) | Q(engine__is_active=True))
         )
@@ -1621,7 +1603,7 @@ class VehicleEngineListAPIView(generics.ListAPIView):
                 product_fitments__year_from__lte=year,
                 product_fitments__year_to__gte=year,
                 product_fitments__product__status=ProductStatus.PUBLISHED,
-                product_fitments__product__category__is_active=True,
+                product_fitments__product__category_id__in=CategoryTree().active_ids,
             )
             .distinct()
             .order_by("sort_order", "name")
@@ -1634,17 +1616,15 @@ class CategoryListAPIView(generics.ListAPIView):
 
     def get_queryset(self):
         include_empty = _parse_bool(self.request.query_params.get("include_empty"), "include_empty")
-        queryset = (
-            Category.objects.filter(is_active=True)
-            .annotate(
-                product_count=Count(
-                    "products",
-                    filter=Q(products__status=ProductStatus.PUBLISHED),
-                )
-            )
-            .order_by("sort_order", "name")
-        )
-        return queryset if include_empty else queryset.filter(product_count__gt=0)
+        self.category_tree = CategoryTree()
+        self.category_counts, _ = self.category_tree.totals()
+        ids = self.category_tree.active_ids if include_empty else set(self.category_counts)
+        return Category.objects.filter(pk__in=ids).order_by("sort_order", "name")
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context.update(category_tree=self.category_tree, category_counts=self.category_counts)
+        return context
 
     @cache_api_response(CACHE_GROUP_CATALOG_CATEGORIES, "CACHE_TTL_CATALOG_CATEGORIES")
     def list(self, request, *args, **kwargs):
@@ -1657,6 +1637,11 @@ class CategoryDetailAPIView(generics.RetrieveAPIView):
     lookup_field = "slug"
 
     def get_queryset(self):
-        return Category.objects.filter(is_active=True).annotate(
-            product_count=Count("products", filter=Q(products__status=ProductStatus.PUBLISHED)),
-        )
+        self.category_tree = CategoryTree()
+        self.category_counts, _ = self.category_tree.totals()
+        return Category.objects.filter(pk__in=self.category_tree.active_ids)
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context.update(category_tree=self.category_tree, category_counts=self.category_counts)
+        return context

@@ -6,6 +6,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Max, Q
 
 from catalog.models import Product, ProductFitment, ProductStatus
+from catalog.category_tree import CategoryTree
 
 
 def public_make_fitments(make_id):
@@ -14,7 +15,7 @@ def public_make_fitments(make_id):
         vehicle_model__make__is_active=True,
         vehicle_model__is_active=True,
         product__status=ProductStatus.PUBLISHED,
-        product__category__is_active=True,
+        product__category_id__in=CategoryTree().active_ids,
     ).filter(Q(engine__isnull=True) | Q(engine__is_active=True))
 
 

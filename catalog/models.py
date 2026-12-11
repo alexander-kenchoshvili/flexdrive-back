@@ -164,8 +164,16 @@ class Category(TimeStampedModel):
     def clean(self):
         if self.pk and self.parent_id == self.pk:
             raise ValidationError({"parent": "Category cannot be parent of itself."})
+        seen = {self.pk} if self.pk else set()
+        current = self.parent
+        while current is not None:
+            if current.pk in seen:
+                raise ValidationError({"parent": "Category hierarchy cannot contain cycles."})
+            seen.add(current.pk)
+            current = current.parent
 
     def save(self, *args, **kwargs):
+        self.clean()
         tracked_fields = {
             "image_original",
             "image_desktop",
@@ -465,6 +473,7 @@ class Product(TimeStampedModel):
     )
     slug = models.SlugField(max_length=255, unique=True)
     sku = models.CharField(max_length=64, unique=True)
+    collection_namespace = models.CharField(max_length=255, blank=True, default="", db_default="", editable=False)
     internal_sku = models.CharField(
         "FlexDrive SKU", max_length=64, blank=True, null=True, unique=True,
         validators=[RegexValidator(r"\A[A-Z0-9][A-Z0-9._-]*\Z", "Use uppercase letters, digits, dots, underscores or hyphens.")],
@@ -697,6 +706,14 @@ class Product(TimeStampedModel):
             if existing_code:
                 # A stale importer/admin instance must never clear or replace a code.
                 self.internal_sku = existing_code
+            namespace = type(self).objects.filter(pk=self.pk).values_list("collection_namespace", flat=True).get()
+            if namespace:
+                self.collection_namespace = namespace
+        if not self.collection_namespace and self.status == ProductStatus.PUBLISHED:
+            from .category_tree import category_namespace
+            self.collection_namespace = category_namespace(self.category)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"collection_namespace"}
         update_fields = kwargs.get("update_fields")
         update_field_set = set(update_fields) if update_fields is not None else None
         supplier_changed = (

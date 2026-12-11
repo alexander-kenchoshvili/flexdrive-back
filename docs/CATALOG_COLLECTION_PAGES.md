@@ -1,15 +1,21 @@
 # Vehicle, year and part listings
 
-Local code prepared on 2026-12-11. Owner controls push/deployment. No database
-migration, CMS insertion, production write or Google indexing request is required
-for this implementation; actual inclusion/ranking remains Google's decision.
+Local code prepared on 2026-12-11. Owner controls push/deployment. The original
+listing feature needed no migration; the subsequent category hierarchy adds
+catalog0034 to preserve its existing URL identities during category moves.
+No production write or Google indexing request has been performed.
 
 The new `/parts/{make}/{model}/{part}` and
 `/parts/{make}/{model}/{year}/{part}` paths are filtered catalog pages. They use
 the normal getCurrentContent -> Smart ProductCatalog contract, its SSR products,
 existing APIs/controls, CMS SEO, canonical, breadcrumbs and pagination.
 
-The part key comes from the published product's category and actual name.
+The part key comes from the published product's saved collection_namespace and
+actual name. catalog0034 seeds every existing product with its exact original
+category slug; new publications use their category root. Saved namespaces are
+immutable through normal saves and bulk publication initializes missing values.
+Part listings no longer apply a second category default that could exclude a
+product moved to another family. Their exact part membership and fitments remain.
 Only LH/RH/left/right side markers are grouped. Front/rear, material, LED,
 trim and other supplied name distinctions survive; no compatibility facts are
 inferred from names. The short suffix prevents slug collisions. URLs are stable
@@ -52,6 +58,7 @@ checks; strict app TypeScript, scoped ESLint and whitespace checks. No browser o
 production test is claimed. A read-only local inventory had 990 model/part groups
 and 3067 real year/part combinations (preview indexing gates still apply).
 
-Rollout: owner deploys backend first, then frontend. No migration or media transfer.
+Rollout: see CATEGORY_HIERARCHY_PLAN.md for the additive0034 migration and
+reviewed category-data step. No media transfer is required.
 Use eligible /parts/ URLs from the normal sitemap to review the rendered listings.
 The catalog does not show additional part/year link blocks. Discovery/indexing has no guaranteed schedule or search position.

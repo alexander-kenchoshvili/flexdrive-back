@@ -17,11 +17,12 @@ from decimal import Decimal, ROUND_HALF_UP
 from datetime import timedelta
 from functools import wraps
 
-from common.cache_utils import CACHE_GROUP_CATALOG_CATEGORIES, invalidate_groups
+from common.cache_utils import CACHE_GROUP_CATALOG_CATEGORIES, CACHE_GROUP_PAGES_CONTENT, CACHE_GROUP_VEHICLE_PAGES, invalidate_groups
 
 from .background_removal import remove_background_to_white
 from .admin_product_sections import PRODUCT_SECTIONS, ProductSectionChangeList
 from .internal_skus import assign_admin_sku, category_sequence
+from .category_tree import CategoryTree, category_namespace
 from .fitment_content import corrected_notes, fitment_spec_values, replace_years, year_replacements
 from .oem import is_oem_key, oem_search_patterns, sync_oem_specs
 
@@ -577,6 +578,15 @@ class ProductAdminForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if "category" in self.fields:
+            tree = CategoryTree()
+            self.fields["category"].label_from_instance = lambda obj: " → ".join(
+                item["name"] for item in tree.references(obj.pk)
+            ) or obj.name
+            self.fields["category"].help_text = (
+                "აირჩიე შესაბამისი ქვეკატეგორია; მთავარი კატეგორია გზაში ჩანს. "
+                "არსებული SKU კატეგორიის შეცვლისას შენარჩუნდება."
+            )
         if "price" in self.fields:
             self.fields["price"].required = False
             self.fields["price"].label = "ჩვენი გასაყიდი ფასი (₾)"
@@ -1437,34 +1447,40 @@ class ProductAdmin(admin.ModelAdmin):
         image.image_padding = value.quantize(Decimal("0.01"))
 
     @admin.action(description="Publish selected products")
+    @transaction.atomic
     def action_publish(self, request, queryset):
-        if queryset.filter(Q(internal_sku__isnull=True) | Q(internal_sku="")).exists():
+        products = list(queryset.select_for_update().select_related("category"))
+        if any(not product.internal_sku for product in products):
             self.message_user(request, "ჯერ შეინახეთ თითოეული პროდუქტი საბოლოო კატეგორიით — საჭიროა FlexDrive SKU. არაფერი გამოქვეყნებულა.", level=messages.ERROR)
             return
-        queryset.exclude(internal_sku__isnull=True).exclude(internal_sku="").update(status=ProductStatus.PUBLISHED, supplier_missing=False)
+        for product in products:
+            product.collection_namespace = product.collection_namespace or category_namespace(product.category)
+            product.status = ProductStatus.PUBLISHED
+            product.supplier_missing = False
+        Product.objects.bulk_update(products, ["collection_namespace", "status", "supplier_missing"], batch_size=200)
         transaction.on_commit(
-            lambda: invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES)
+            lambda: invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES, CACHE_GROUP_PAGES_CONTENT, CACHE_GROUP_VEHICLE_PAGES)
         )
 
     @admin.action(description="Move selected products to draft")
     def action_unpublish(self, request, queryset):
         queryset.update(status=ProductStatus.DRAFT, supplier_missing=False)
         transaction.on_commit(
-            lambda: invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES)
+            lambda: invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES, CACHE_GROUP_PAGES_CONTENT, CACHE_GROUP_VEHICLE_PAGES)
         )
 
     @admin.action(description="პროდუქტების ხელით დაარქივება", permissions=["change"])
     def action_archive(self, request, queryset):
         queryset.update(status=ProductStatus.ARCHIVED, supplier_missing=False)
         transaction.on_commit(
-            lambda: invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES)
+            lambda: invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES, CACHE_GROUP_PAGES_CONTENT, CACHE_GROUP_VEHICLE_PAGES)
         )
 
     @admin.action(description="Mark selected products as featured")
     def action_mark_featured(self, request, queryset):
         queryset.update(is_featured=True)
         transaction.on_commit(
-            lambda: invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES)
+            lambda: invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES, CACHE_GROUP_PAGES_CONTENT, CACHE_GROUP_VEHICLE_PAGES)
         )
 
     @admin.action(description="Block selected Cross Motors products from supplier import")
@@ -1495,7 +1511,7 @@ class ProductAdmin(admin.ModelAdmin):
             Product.objects.filter(sku__in=skus).update(status=ProductStatus.ARCHIVED, supplier_missing=False)
 
         transaction.on_commit(
-            lambda: invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES)
+            lambda: invalidate_groups(CACHE_GROUP_CATALOG_CATEGORIES, CACHE_GROUP_PAGES_CONTENT, CACHE_GROUP_VEHICLE_PAGES)
         )
         self.message_user(
             request,

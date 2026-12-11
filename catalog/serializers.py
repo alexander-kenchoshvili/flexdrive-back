@@ -13,6 +13,13 @@ from .models import (
     VehicleModel,
 )
 from .seo import product_fitment_labels, product_seo_description
+from .category_tree import CategoryTree
+
+
+def _category_tree(context):
+    if "category_tree" not in context:
+        context["category_tree"] = CategoryTree()
+    return context["category_tree"]
 
 
 PLACEMENT_LABELS_KA = {
@@ -76,7 +83,8 @@ def _resolve_product_seo_payload(request, product, primary_image=None):
 
 
 class CategorySerializer(serializers.ModelSerializer):
-    product_count = serializers.IntegerField(read_only=True)
+    product_count = serializers.SerializerMethodField()
+    ancestors = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
     seo = serializers.SerializerMethodField()
 
@@ -89,6 +97,7 @@ class CategorySerializer(serializers.ModelSerializer):
             "parent",
             "sort_order",
             "product_count",
+            "ancestors",
             "image",
             "seo",
         )
@@ -104,7 +113,17 @@ class CategorySerializer(serializers.ModelSerializer):
 
     def get_seo(self, obj):
         request = self.context["request"]
-        return _resolve_category_seo_payload(request, obj)
+        payload = _resolve_category_seo_payload(request, obj)
+        payload["noindex"] = _category_tree(self.context).noindex(obj.pk)
+        return payload
+
+    def get_product_count(self, obj):
+        if "category_counts" not in self.context:
+            self.context["category_counts"], _ = _category_tree(self.context).totals()
+        return self.context["category_counts"].get(obj.pk, 0)
+
+    def get_ancestors(self, obj):
+        return _category_tree(self.context).references(obj.pk, include_self=False)
 
 
 class VehicleMakeSerializer(serializers.ModelSerializer):
@@ -238,6 +257,8 @@ class ProductListSerializer(serializers.ModelSerializer):
             "id": obj.category_id,
             "name": obj.category.name,
             "slug": obj.category.slug,
+            "ancestors": (_category_tree(self.context).references(obj.category_id, include_self=False)
+                          if obj.category.parent_id else []),
         }
 
     def get_on_sale(self, obj):
