@@ -42,7 +42,7 @@ from .search_cache import get_vehicle_search_catalog
 from .seo import active_seo_fitment_queryset
 from .oem import oem_search_patterns
 from .recommendations import recommended_products
-from .variant_hints import annotate_variant_priority, parse_variant_query
+from .variant_hints import LABELS, allowed_variants, annotate_variant_priority, parse_variant_query
 from .collection_pages import filter_part, part_label
 from .category_tree import CategoryTree
 
@@ -959,12 +959,15 @@ def _resolve_vehicle_filter(params):
     if variants and (not model or year is None):
         raise ValidationError({"variant": "Vehicle model and year are required."})
 
+    variant_scope = allowed_variants(make.name, model.name, year) if variants else frozenset()
     return {
         "make": make,
         "model": model,
         "year": year,
         "engine": engine,
         "variants": variants,
+        "variant_scope": variant_scope,
+        "variant_label": LABELS[variants[0]] if len(variants) == 1 and variants[0] in variant_scope else None,
     }
 
 
@@ -985,6 +988,7 @@ class CatalogPagination(PageNumberPagination):
                 "results": data,
                 "facets": getattr(self, "facets", {}),
                 "part_name": getattr(self, "part_name", None),
+                "vehicle_variant_label": getattr(self, "vehicle_variant_label", None),
             }
         )
 
@@ -1175,20 +1179,22 @@ class ProductListAPIView(generics.ListAPIView):
 
         ordering_param = params.get("ordering")
         is_recommended = not ordering_param or ordering_param == "recommended"
-        variants = self.vehicle_filter.get("variants", ()) if self.vehicle_filter else ()
-        if variants and is_recommended and search_context:
-            queryset = annotate_variant_priority(queryset, variants, matching_fitments)
+        rank_variants = self.vehicle_filter and self.vehicle_filter["variant_label"]
+        if rank_variants and is_recommended and search_context:
+            queryset = annotate_variant_priority(
+                queryset, self.vehicle_filter["variants"], matching_fitments, self.vehicle_filter["variant_scope"],
+            )
         if search_context and is_recommended:
             return queryset.annotate(
                 **_search_relevance_annotations(search_context),
             ).order_by(
                 "-search_identifier_match",
+                *(["-variant_priority"] if rank_variants else []),
                 "-search_exact_name_match",
                 "-in_stock_order",
                 "-search_direct_name_match",
                 "-search_startswith_match",
                 "-search_contains_match",
-                *(["-variant_priority"] if variants else []),
                 "-is_featured",
                 "search_name_length",
                 "name",
@@ -1202,9 +1208,11 @@ class ProductListAPIView(generics.ListAPIView):
             ordered = recommended_products(recommendation_queryset.filter(
                 pk__in=queryset.order_by().values("pk"),
             ))
-            if variants:
-                ordered = annotate_variant_priority(ordered, variants, matching_fitments)
-                ordered = ordered.order_by("-merch_stock", "-variant_priority", *ordered.query.order_by[1:])
+            if rank_variants:
+                ordered = annotate_variant_priority(
+                    ordered, self.vehicle_filter["variants"], matching_fitments, self.vehicle_filter["variant_scope"],
+                )
+                ordered = ordered.order_by("-variant_priority", *ordered.query.order_by)
             return ordered
 
         ordering_key = ordering_param
@@ -1223,14 +1231,16 @@ class ProductListAPIView(generics.ListAPIView):
         facets = self._build_facets(queryset)
 
         page = self.paginate_queryset(queryset)
+        variant_label = self.vehicle_filter["variant_label"] if self.vehicle_filter else None
         if page is not None:
             self.paginator.facets = facets
+            self.paginator.vehicle_variant_label = variant_label
             self.paginator.part_name = part_label(page[0].name) if page and request.query_params.get("part") else None
             serializer = self.get_serializer(page, many=True)
             return self.get_paginated_response(serializer.data)
 
         serializer = self.get_serializer(queryset, many=True)
-        return Response({"results": serializer.data, "facets": facets})
+        return Response({"results": serializer.data, "facets": facets, "vehicle_variant_label": variant_label})
 
     def _refinement_facet_queryset(self, field):
         return self.refinement_queryset.filter(**{
@@ -1373,22 +1383,24 @@ class ProductSuggestionAPIView(generics.ListAPIView):
                 Q(is_universal_fitment=True) | Q(fitments__in=matching_fitments)
             ).distinct()
         search_context = _build_search_context(search_query)
-        variants = vehicle_filter.get("variants", ()) if vehicle_filter else ()
-        if variants:
-            queryset = annotate_variant_priority(queryset, variants, matching_fitments)
+        queryset = _apply_catalog_search(queryset, search_context)
+        rank_variants = vehicle_filter and vehicle_filter["variant_label"]
+        if rank_variants:
+            queryset = annotate_variant_priority(
+                queryset, vehicle_filter["variants"], matching_fitments, vehicle_filter["variant_scope"],
+            )
         queryset = (
-            _apply_catalog_search(queryset, search_context)
-            .annotate(
+            queryset.annotate(
                 **_search_relevance_annotations(search_context),
             )
             .order_by(
                 "-search_identifier_match",
+                *(["-variant_priority"] if rank_variants else []),
                 "-search_exact_name_match",
                 "-in_stock_order",
                 "-search_direct_name_match",
                 "-search_startswith_match",
                 "-search_contains_match",
-                *(["-variant_priority"] if variants else []),
                 "-is_featured",
                 "search_name_length",
                 "name",
@@ -1425,7 +1437,14 @@ class ProductDetailAPIView(generics.RetrieveAPIView):
         return context
 
     def get_queryset(self):
-        self.vehicle_filter = _resolve_vehicle_filter(self.request.query_params)
+        params = self.request.query_params
+        try:
+            self.vehicle_filter = _resolve_vehicle_filter(params)
+        except ValidationError:
+            if not params.get("variant"):
+                raise
+            # Old VIN links can outlive a model or a recognized trim.
+            self.vehicle_filter = None
         fitment_queryset = (
             ProductFitment.objects.filter(
                 vehicle_model__is_active=True,
@@ -1468,6 +1487,13 @@ class ProductDetailAPIView(generics.RetrieveAPIView):
         return Response(serializer.data)
 
     def _get_related_products(self, product):
+        related_fitments = []
+        if self.vehicle_filter and self.vehicle_filter["variants"]:
+            related_fitments.append(Prefetch(
+                "fitments",
+                queryset=ProductFitment.objects.filter(_matching_fitment_filter(self.vehicle_filter)),
+                to_attr="matching_fitments",
+            ))
         return (
             Product.objects.filter(
                 status=ProductStatus.PUBLISHED,
@@ -1482,6 +1508,7 @@ class ProductDetailAPIView(generics.RetrieveAPIView):
                     queryset=ProductImage.objects.order_by("-is_primary", "sort_order", "id"),
                 ),
                 Prefetch("fitments", queryset=active_seo_fitment_queryset()),
+                *related_fitments,
             )
             .annotate(
                 in_stock_order=_in_stock_order_annotation()

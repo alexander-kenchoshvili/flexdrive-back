@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
 from catalog.models import VehicleMake, VehicleModel
-from catalog.variant_hints import parse_variant_query
+from catalog.variant_hints import decoded_variants, parse_variant_query
 from .models import VehicleInterest
 
 TBILISI = ZoneInfo("Asia/Tbilisi")
@@ -22,8 +22,7 @@ def lookup_interest_token(result):
     if result.get("status") not in ("matched", "no_coverage", "not_in_catalog"):
         return None
     vehicle = result["vehicle"]
-    from catalog.variant_hints import variant_keys
-    variants = variant_keys(*(vehicle.get(field, "") for field in ("trim", "trim2", "series", "series2")))
+    variants = decoded_variants(vehicle)
     return signing.dumps({
         "make": vehicle["make"], "model": vehicle["model"], "year": vehicle["year"],
         "variant": ",".join(variants), "outcome": result["status"],

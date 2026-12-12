@@ -329,10 +329,13 @@ class ProductListSerializer(serializers.ModelSerializer):
             "match_type": "engine" if match.engine_id else "vehicle_year",
             "notes": match.notes,
         }
-        variants = self.context["vehicle_filter"].get("variants", ())
+        vehicle_filter = self.context["vehicle_filter"]
+        variants = vehicle_filter.get("variants", ())
         if variants:
             from .variant_hints import variant_hint
-            result["variant"] = variant_hint(variants, obj.name, [f.notes for f in matching_fitments])
+            result["variant"] = variant_hint(
+                variants, obj.name, [f.notes for f in matching_fitments], allowed=vehicle_filter["variant_scope"],
+            )
         return result
 
     def get_seo(self, obj):
@@ -411,7 +414,11 @@ class ProductDetailSerializer(ProductListSerializer):
 
     def get_related_products(self, obj):
         related_products = self.context.get("related_products") or []
-        context = {**self.context, "vehicle_filter": None}
+        vehicle_filter = self.context.get("vehicle_filter")
+        context = {
+            **self.context,
+            "vehicle_filter": vehicle_filter if vehicle_filter and vehicle_filter["variants"] else None,
+        }
         serializer = ProductListSerializer(
             related_products,
             many=True,

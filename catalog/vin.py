@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from .models import ProductFitment, ProductStatus, VehicleMake, VehicleModel
 from .category_tree import CategoryTree
-from .variant_hints import variant_keys
+from .variant_hints import LABELS, decoded_variants
 
 
 VIN_PATTERN = re.compile(r"[A-HJ-NPR-Z0-9]{17}", re.ASCII)
@@ -95,6 +95,9 @@ def decode_vehicle(vin):
 
 
 def resolve_vehicle(vehicle):
+    variants = decoded_variants(vehicle)
+    if variants:
+        vehicle = {**vehicle, "variant_label": LABELS[variants[0]]}
     make_key = _key(vehicle["make"])
     make_keys = {make_key}
     if make_key == "mercedesbenz":
@@ -114,7 +117,6 @@ def resolve_vehicle(vehicle):
     ).filter(Q(engine__isnull=True) | Q(engine__is_active=True)).exists()
     if not coverage:
         return {"status": "no_coverage", "vehicle": vehicle}
-    variants = variant_keys(*(vehicle.get(field, "") for field in ("trim", "trim2", "series", "series2")))
     return {
         "status": "matched", "vehicle": {**vehicle, "make": make.name, "model": model.name},
         "filters": {"make": make.slug, "model": model.slug, "year": str(vehicle["year"]),

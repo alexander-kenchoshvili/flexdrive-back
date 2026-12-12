@@ -1,5 +1,65 @@
 # Project Instructions
 
+## Published Category Hierarchy Applied On PRODUCTION - 2026-12-12
+
+- Owner confirmed BOTH deployments and explicitly authorized PUBLISHED products
+  only, excluding drafts/archives. Fresh primary/TLS/DB-enforced READ ONLY plan:
+ 1995 published,166 draft,53 archived. Applied1991 category_id moves and40 approved
+  new children atomically.4 pre-existing electrical products stayed flat;1 sensor
+  joined them, so electrical remains5. All other7 active families have NO direct
+  published root rows. No unknown cases, no namespace seeds needed, no new schema.
+- Uses real live root/category/type/OEM data, NEVER local IDs or SKU-prefix
+  inference. Root-to-root corrections resolve to final approved children before
+  writing.40 destinations created together to avoid cross-family dependency loop.
+  No existing category metadata edited; owner-reserved product names unchanged.
+- Verified compressed catalog/category/admin-metadata backup, reviewed digest,
+  advisory lock, bounded locks/statements, published-only SQL/write guard and
+  before/after preservation. ALL existing product fields except1991 category IDs
+  unchanged, including ALL fields of166 drafts and53 archives. Category IDs,
+  names/SEO/images/prices/SKU/stock/fitments/metadata otherwise preserved.
+ 6269 pre-existing part/year paths and2214 product URL values unchanged.
+  Fresh independent READ ONLY connection verifies moves and protected rows.
+- Evidence/operator (ignored): local-docs/search/category-planning/
+  production-rollout-20261211T221110Z/ with before.json.gz,plan.json,old-urls.json,
+  result.json,public-verification.json,search-regression-public.json;
+  rollout_categories_production.py. Credentials only hidden stdin/memory.
+- Normal public category API now48 populated categories (8 roots+40 children),
+  all40 child counts/parents/ancestors match DB. Public sitemap contains all40.
+ 3 representative category SSR pages200/self-canonical/no noindex/breadcrumbs.
+  Production zero-result categories=eleqtrooba&q=ნაკანეჩნიკი API0/SSR200 retains
+  catalog-filter-scroll tree and no old dropdown. This is HTTP/SSR evidence,
+  NOT interactive browser verification or Google index/ranking confirmation.
+- Initial public list was temporarily stale; repeat normal GET confirmed fresh
+ 48-row cached response. No manual Redis purge/provider/ENV change claimed.
+  No image transfer, push, deployment, names/SEO rewrite or further migration.
+  Owner refreshes/reviews production; ALL older production-data-pending notes
+  below are superseded. Future additions use category admin; drafts stay owner-managed.
+
+## Category Identity Migration Applied On PRODUCTION - 2026-12-12
+
+- Owner confirmed both pushes and authorized planned production migration before
+  owner-controlled deploy. Applied EXACTLY catalog0034_product_collection_namespace
+  to supplied primary/TLS DB after database-enforced read-only exact pending-plan
+  check and verified compressed scoped backup.2214 existing products/13 categories.
+- Atomic write guard allowed only additive column, namespace backfill and its
+  migration record. Bounded locks/statements, advisory lock and drift check used.
+  In-transaction comparison proves all prior product fields/category assignments,
+  ALL categories, existing indexes/content types/permissions/migration rows intact.
+  Fresh independent READ ONLY connection verifies all2214 namespace identities,
+  old category IDs and migration completion. No category moves or child creation.
+- Ignored backup/plan/receipt:
+  local-docs/search/category-planning/production-migration-20261211T215645Z/ (UTC).
+  Credentials only hidden stdin/in-memory, never saved in files or outputs.
+  Operator: local-docs/search/category-planning/migrate_category_production.py.
+- Owner now deploys BACKEND then FRONTEND and reports completion; do NOT deploy
+  for them. NEXT production category data rollout still pending: fresh live rows,
+  reviewed classification (no local IDs/SKU-prefix inference), approved destination
+  preparation in both families before moves, preservation/URLs/cache/SEO checks.
+  Recheck any namespace-empty products created by OLD runtime after migration;
+  seed their exact pre-move current category slug before category rollout, with
+  separate scoped plan/backup. No ENV/provider/cache/publication/DNS change here.
+  This supersedes all older catalog0034-production-pending notes below.
+
 ## Paired Frontend Category Dropdown Regression Fixed LOCALLY - 2026-12-12
 
 - Owner screenshot: selected category + header Enter restores query.categories;
