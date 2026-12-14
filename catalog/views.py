@@ -1517,18 +1517,46 @@ class ProductDetailAPIView(generics.RetrieveAPIView):
         )
 
 
+def _available_vehicle_models(active_category_ids):
+    # Preserve the two independent fitment checks without a quadratic self-join.
+    fitments = ProductFitment.objects.filter(vehicle_model_id=OuterRef("pk"))
+    published = fitments.filter(
+        product__status=ProductStatus.PUBLISHED,
+        product__category_id__in=active_category_ids,
+    )
+    engine_choices = fitments.filter(Q(engine__isnull=True) | Q(engine__is_active=True))
+    return (
+        VehicleModel.objects.filter(is_active=True)
+        .filter(Exists(published), Exists(engine_choices))
+        .order_by("sort_order", "name")
+    )
+
+
+def _vehicle_year_fitments(active_category_ids):
+    return (
+        ProductFitment.objects.filter(
+            vehicle_model__is_active=True,
+            product__status=ProductStatus.PUBLISHED,
+            product__category_id__in=active_category_ids,
+        )
+        .filter(Q(engine__isnull=True) | Q(engine__is_active=True))
+        .order_by()
+    )
+
+
 class VehicleMakeListAPIView(generics.ListAPIView):
     serializer_class = VehicleMakeSerializer
     pagination_class = None
 
     def get_queryset(self):
+        self.active_category_ids = CategoryTree().active_ids
         # These are deliberately independent checks, matching the previous two
         # filter() calls without multiplying every fitment by other fitments.
         published_fitments = ProductFitment.objects.filter(
             vehicle_model__make_id=OuterRef("pk"),
             vehicle_model__is_active=True,
             product__status=ProductStatus.PUBLISHED,
-            product__category_id__in=CategoryTree().active_ids,
+            product__category_id__in=self.active_category_ids,
         )
         engine_choices = VehicleModel.objects.filter(make_id=OuterRef("pk")).filter(
             Q(product_fitments__engine__isnull=True)
@@ -1539,6 +1567,29 @@ class VehicleMakeListAPIView(generics.ListAPIView):
             .filter(Exists(published_fitments), Exists(engine_choices))
             .order_by("sort_order", "name")
         )
+
+    def list(self, request, *args, **kwargs):
+        include_options = _parse_bool(request.query_params.get("include_options"), "include_options")
+        response = super().list(request, *args, **kwargs)
+        if not include_options or not response.data:
+            return response
+
+        # Send each model once. The make's years are the union of its models' years.
+        by_make = {make["id"]: [] for make in response.data}
+        models = _available_vehicle_models(self.active_category_ids).filter(make_id__in=by_make)
+        years = {}
+        for model in models.values("make_id", "id", "name", "slug", "sort_order"):
+            by_make[model.pop("make_id")].append(model)
+            years[model["id"]] = set()
+
+        ranges = _vehicle_year_fitments(self.active_category_ids).filter(vehicle_model_id__in=years)
+        for model_id, start, end in ranges.values_list("vehicle_model_id", "year_from", "year_to").distinct():
+            years[model_id].update(range(start, end + 1))
+        for make in response.data:
+            make["models"] = by_make[make["id"]]
+            for model in make["models"]:
+                model["years"] = sorted(years[model["id"]])
+        return response
 
 
 class VehicleModelListAPIView(generics.ListAPIView):
@@ -1551,21 +1602,7 @@ class VehicleModelListAPIView(generics.ListAPIView):
             _required_param(self.request.query_params, "make"),
             "make",
         )
-        return (
-            VehicleModel.objects.filter(
-                make=make,
-                is_active=True,
-                product_fitments__product__status=ProductStatus.PUBLISHED,
-                product_fitments__product__category_id__in=CategoryTree().active_ids,
-            )
-            .filter(
-                Q(product_fitments__engine__isnull=True)
-                | Q(product_fitments__engine__is_active=True)
-            )
-            .select_related("make")
-            .distinct()
-            .order_by("sort_order", "name")
-        )
+        return _available_vehicle_models(CategoryTree().active_ids).filter(make=make).select_related("make")
 
 
 class VehicleYearListAPIView(generics.GenericAPIView):
@@ -1585,15 +1622,7 @@ class VehicleYearListAPIView(generics.GenericAPIView):
                 model_param,
                 "model",
             )
-        fitments = (
-            ProductFitment.objects.filter(
-                vehicle_model__is_active=True,
-                vehicle_model__make=make,
-                product__status=ProductStatus.PUBLISHED,
-                product__category_id__in=CategoryTree().active_ids,
-            )
-            .filter(Q(engine__isnull=True) | Q(engine__is_active=True))
-        )
+        fitments = _vehicle_year_fitments(CategoryTree().active_ids).filter(vehicle_model__make=make)
         if model:
             fitments = fitments.filter(vehicle_model=model)
 

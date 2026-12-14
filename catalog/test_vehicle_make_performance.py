@@ -11,7 +11,7 @@ from .models import (
     Category, Product, ProductFitment, ProductStatus,
     VehicleEngine, VehicleMake, VehicleModel,
 )
-from .views import VehicleMakeListAPIView
+from .views import VehicleMakeListAPIView, VehicleModelListAPIView, VehicleYearListAPIView
 
 
 @override_settings(CACHE_ENABLED=False)
@@ -126,8 +126,47 @@ class VehicleMakeQueryTests(TestCase):
         ids = [item["id"] for item in response.data]
         self.assertEqual(set(ids), self.expected)
         self.assertEqual(len(ids), len(self.expected))
-        self.assertEqual(len(queries), 1)
+        self.assertEqual(len(queries), 2)  # Active category tree, then makes.
         self.assertEqual(set(response.data[0]), {"id", "name", "slug", "sort_order"})
+
+    def test_bundled_options_match_individual_endpoints_in_four_queries(self):
+        second = VehicleModel.objects.create(
+            make=self.many_make, name="Second", slug="second", sort_order=4,
+        )
+        for start, end in [(2015, 2017), (2016, 2018), (2021, 2021)]:
+            ProductFitment.objects.create(
+                vehicle_model=second, product=self.many_product, year_from=start, year_to=end,
+            )
+        factory = APIRequestFactory()
+        request = factory.get("/api/catalog/vehicles/makes/", {"include_options": "true"})
+        with self.assertNumQueries(4):
+            response = VehicleMakeListAPIView.as_view()(request)
+            response.render()
+        self.assertEqual(response.status_code, 200)
+        plain = VehicleMakeListAPIView.as_view()(factory.get("/"))
+        self.assertEqual([row["id"] for row in response.data], [row["id"] for row in plain.data])
+        for make in response.data:
+            params = {"make": make["id"]}
+            models = VehicleModelListAPIView.as_view()(factory.get("/", params)).data
+            self.assertEqual([m["slug"] for m in make["models"]], [m["slug"] for m in models])
+            all_years = set()
+            for option, model in zip(make["models"], models):
+                self.assertEqual({k: v for k, v in option.items() if k != "years"},
+                                 {k: v for k, v in model.items() if k != "make"})
+                years = VehicleYearListAPIView.as_view()(factory.get("/", {**params, "model": model["id"]}))
+                self.assertEqual(option["years"], [item["year"] for item in years.data])
+                all_years.update(option["years"])
+            years = VehicleYearListAPIView.as_view()(factory.get("/", params))
+            self.assertEqual(sorted(all_years), [item["year"] for item in years.data])
+        by_slug = {row["slug"]: row["models"] for row in response.data}
+        self.assertEqual(by_slug["valid-many"][1]["years"], [2015, 2016, 2017, 2018, 2021])
+        self.assertEqual(by_slug["independent-empty"], [])
+        self.assertEqual(by_slug["independent-draft"][0]["years"], [])
+        self.assertEqual(by_slug["independent-inactive-model"], [])
+
+    def test_invalid_options_flag_is_rejected(self):
+        request = APIRequestFactory().get("/", {"include_options": "sometimes"})
+        self.assertEqual(VehicleMakeListAPIView.as_view()(request).status_code, 400)
 
     def test_saved_product_visibility_and_vehicle_changes_are_seen_immediately(self):
         self.many_product.status = ProductStatus.DRAFT
