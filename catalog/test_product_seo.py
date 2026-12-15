@@ -202,6 +202,52 @@ class ProductSeoTests(ProductSeoFixture):
         self.assertEqual(listing.status_code, 200)
         self.assertEqual(listing.data["results"][0]["seo"]["title"], detail.data["seo"]["title"])
 
+    def test_card_fitment_uses_catalog_ranges_without_changing_seo_or_description(self):
+        self.product.short_description = "მარჯვენა სარკე - Subaru Forester - 2012-2024"
+        self.product.seo_description = self.product.short_description
+        self.product.status = ProductStatus.PUBLISHED
+        self.product.save(update_fields=["short_description", "seo_description", "status"])
+        ProductFitment.objects.create(product=self.product, vehicle_model=self.model, year_from=2021, year_to=2023)
+        other = VehicleModel.objects.create(make=self.make, name="XV", slug="xv")
+        ProductFitment.objects.create(product=self.product, vehicle_model=other, year_from=2015, year_to=2019)
+        expected_seo = product_seo_description(self.product)
+        client = APIClient()
+        url = reverse("catalog-product-list")
+
+        row = client.get(url).data["results"][0]
+        self.assertEqual(row["card"], {
+            "description": "მარჯვენა სარკე",
+            "fitment": "Subaru Forester · 2012–2018, 2021–2023",
+            "additional_models": 1,
+        })
+        self.assertEqual(row["short_description"], self.product.short_description)
+        self.assertEqual(row["seo"]["description"], expected_seo)
+        detail = client.get(reverse("catalog-product-detail", args=[self.product.public_slug])).data
+        self.assertEqual(detail["seo"]["description"], expected_seo)
+        self.assertEqual(detail["short_description"], self.product.short_description)
+
+        row = client.get(url, {"make": "subaru", "model": "xv"}).data["results"][0]
+        self.assertEqual(row["card"]["fitment"], "Subaru XV · 2015–2019")
+
+        self.product.short_description = "მარჯვენა სარკე - Subaru XV - 2015-2019; Subaru Forester - 2012-2018"
+        self.assertEqual(ProductListSerializer().get_card(self.product)["description"], "მარჯვენა სარკე")
+
+    def test_card_keeps_unrecognized_copy_and_omits_inactive_or_universal_fitment(self):
+        self.product.short_description = "სარკე - Toyota RAV4 - 2012-2018"
+        serializer = ProductListSerializer()
+        active_card = serializer.get_card(self.product)
+        self.assertEqual(active_card["description"], self.product.short_description)
+        self.assertEqual(active_card["fitment"], "Subaru Forester · 2012–2018")
+
+        self.product.is_universal_fitment = True
+        self.assertEqual(serializer.get_card(self.product), {
+            "description": self.product.short_description, "fitment": "", "additional_models": 0,
+        })
+        self.product.is_universal_fitment = False
+        self.model.is_active = False
+        self.model.save(update_fields=["is_active"])
+        self.assertEqual(serializer.get_card(self.product)["fitment"], "")
+
     def test_serializing_prefetched_titles_does_not_issue_per_product_queries(self):
         self.product.status = ProductStatus.PUBLISHED
         self.product.save(update_fields=["status"])

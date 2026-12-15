@@ -1,3 +1,5 @@
+import re
+
 from rest_framework import serializers
 
 from .models import (
@@ -214,6 +216,7 @@ class ProductListSerializer(serializers.ModelSerializer):
     side_label = serializers.SerializerMethodField()
     primary_image = serializers.SerializerMethodField()
     compatibility = serializers.SerializerMethodField()
+    card = serializers.SerializerMethodField()
     seo = serializers.SerializerMethodField()
 
     class Meta:
@@ -243,6 +246,7 @@ class ProductListSerializer(serializers.ModelSerializer):
             "side_label",
             "primary_image",
             "compatibility",
+            "card",
             "seo",
         )
 
@@ -337,6 +341,27 @@ class ProductListSerializer(serializers.ModelSerializer):
                 variants, obj.name, [f.notes for f in matching_fitments], allowed=vehicle_filter["variant_scope"],
             )
         return result
+
+    def get_card(self, obj):
+        labels = product_fitment_labels(
+            obj,
+            separator=" · ",
+            preferred_model_ids={fitment.vehicle_model_id for fitment in getattr(obj, "matching_fitments", ())},
+        )
+        description = obj.short_description
+        if labels and description:
+            # Only strip an exact trailing vehicle label or a list of dated vehicle labels.
+            vehicles = "|".join(re.escape(label.rsplit(" · ", 1)[0]) for label in labels)
+            years = r"\d{4}(?:\s*[-–—]\s*\d{4})?"
+            vehicle_year = rf"(?:{vehicles}) - {years}"
+            suffix = rf" - (?:{vehicle_year}(?:\s*;\s*{vehicle_year})*|{vehicles})\s*\Z"
+            description = re.sub(suffix, "", description, flags=re.IGNORECASE)
+
+        return {
+            "description": description,
+            "fitment": labels[0] if labels else "",
+            "additional_models": max(0, len(labels) - 1),
+        }
 
     def get_seo(self, obj):
         request = self.context["request"]

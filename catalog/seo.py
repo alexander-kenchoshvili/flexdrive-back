@@ -96,13 +96,14 @@ def _group_label(group, *, separator=" ", year_separator="–"):
     return f"{_text(model.make.name)} {_text(model.name)}{separator}{years}"
 
 
-def product_fitment_labels(product, *, separator=" ", year_separator="–"):
+def product_fitment_labels(product, *, separator=" ", year_separator="–", preferred_model_ids=()):
     """All active model/range labels, without widening ranges or repeated engines."""
     if product.is_universal_fitment:
         return []
-    return [_group_label(group, separator=separator, year_separator=year_separator) for group in _fitment_groups(
-        _fitments(product), preferred_text=_text(product.name),
-    )]
+    groups = _fitment_groups(_fitments(product), preferred_text=_text(product.name))
+    if preferred_model_ids:
+        groups.sort(key=lambda group: group["fitment"].vehicle_model_id not in preferred_model_ids)
+    return [_group_label(group, separator=separator, year_separator=year_separator) for group in groups]
 
 
 def _automatic_product_title(product):
