@@ -28,6 +28,7 @@ SUMMARY = ("totalUsers", "sessions", "engagedSessions", "screenPageViews")
 DAY = ("sessions", "totalUsers")
 SOURCE = ("sessions", "engagedSessions")
 SEARCH = ("eventCount", "averageCustomEvent:search_result_count")
+NO_RESULT_OUTCOME = "no_results"
 
 
 class AnalyticsUnavailable(Exception):
@@ -50,14 +51,21 @@ def report_definitions(period, *, search=False):
         scope = {"andGroup": {"expressions": [public, _filter("eventName", "search"),
                     _filter("customEvent:search_tracking_version", "2")]}}
         definitions = [(("customEvent:search_outcome",), SEARCH, 10, "eventCount"),
-                       (("searchTerm", "customEvent:search_outcome"), SEARCH, 30, "eventCount")]
+                       (("searchTerm", "customEvent:search_outcome"), SEARCH, 30, "eventCount"),
+                       (("searchTerm",), ("eventCount",), 30, "eventCount")]
     else:
         scope = public
         definitions = [((), SUMMARY, 1, None), (("date",), DAY, 366, "date"),
                        (("sessionSourceMedium",), SOURCE, 20, "sessions")]
     requests = []
     for dimensions, metrics, limit, order in definitions:
-        body = build_ga4_report_request(period, dimensions, metrics, dimension_filter=scope)
+        report_scope = scope
+        if search and dimensions == ("searchTerm",):
+            report_scope = {"andGroup": {"expressions": [
+                *scope["andGroup"]["expressions"],
+                _filter("customEvent:search_outcome", NO_RESULT_OUTCOME),
+            ]}}
+        body = build_ga4_report_request(period, dimensions, metrics, dimension_filter=report_scope)
         body["limit"] = str(limit)
         if order:
             body["orderBys"] = [{"dimension": {"dimensionName": order}, "desc": False}] if order == "date" else [
@@ -187,15 +195,29 @@ def _read(period):
         try:
             definitions = report_definitions(period, search=True)
             search_reports = _batch(session, definitions)
-            outcomes, terms = [_rows(report, definition) for report, definition in zip(search_reports, definitions)]
+            outcomes = _rows(search_reports[0], definitions[0])
+            terms = _rows(search_reports[1], definitions[1])
             # Never turn missing/unknown outcomes into apparent successful searches.
             if any(row["customEvent:search_outcome"] not in ("results", "no_results") for row in outcomes + terms):
                 raise AnalyticsUnavailable()
             search = {"status": "ready", "total": sum(row["eventCount"] for row in outcomes),
-                      "no_results": sum(row["eventCount"] for row in outcomes if row["customEvent:search_outcome"] == "no_results"),
+                      "no_results": sum(row["eventCount"] for row in outcomes if row["customEvent:search_outcome"] == NO_RESULT_OUTCOME),
                       "terms": [{"term": row["searchTerm"][:100], "outcome": row["customEvent:search_outcome"],
                                  "count": row["eventCount"], "average_results": row[SEARCH[1]]} for row in terms],
                       "row_count": int(search_reports[1].get("rowCount", len(terms)))}
+            try:
+                misses = _rows(search_reports[2], definitions[2])
+                miss_count = int(search_reports[2].get("rowCount", len(misses)))
+                if miss_count < len(misses) or (not misses and miss_count):
+                    raise AnalyticsUnavailable()
+                search["no_result_terms"] = [
+                    {"term": row["searchTerm"][:100], "count": row["eventCount"]}
+                    for row in misses
+                ]
+                search["no_result_term_row_count"] = miss_count
+            except (AnalyticsUnavailable, ValueError, TypeError):
+                # An invalid dedicated list must not erase the existing search report.
+                pass
             warnings.extend(_warnings(search_reports))
         except (AnalyticsUnavailable, ValueError, TypeError):
             search["message"] = "ძიების ანგარიში დროებით მიუწვდომელია. Google-ში ახალი ველების დამუშავებასაც შეიძლება დრო დასჭირდეს."
@@ -216,7 +238,7 @@ def build_analytics_report(period):
         return {**base, "status": "not_configured", "fetched_at": None,
                 "message": "Google Analytics-ის ნახვის უფლება მომზადებულია; სერვერის ავტორიზაცია ჯერ დასასრულებელია."}
     identity = sha256(f"{raw}\0{path}".encode()).hexdigest()[:16]
-    key = f"business:ga4:v1:{GA4_PROPERTY_ID}:{GA4_HOSTNAME}:{identity}:{period.start}:{period.end}"
+    key = f"business:ga4:v2:{GA4_PROPERTY_ID}:{GA4_HOSTNAME}:{identity}:{period.start}:{period.end}"
     fresh = cache.get(key)
     if fresh is not None:
         return {**base, **fresh}

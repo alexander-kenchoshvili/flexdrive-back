@@ -52,7 +52,8 @@ class AnalyticsTests(SimpleTestCase):
                 report(self.core[1], [] if empty else [("20261002", 10, 7)]),
                 report(self.core[2], [] if empty else [("google / organic", 8, 3), ("(direct) / (none)", 2, 1)])]
         search = [report(self.search[0], [] if empty else [("results", 6, "12.5"), ("no_results", 2, "0")]),
-                  report(self.search[1], [] if empty else [("ფარი", "results", 6, "12.5"), ("ბამპერი", "no_results", 2, "0")])]
+                  report(self.search[1], [] if empty else [("ფარი", "results", 6, "12.5")]),
+                  report(self.search[2], [] if empty else [("ბამპერი", 2)])]
         return response({"reports": core}), response({"reports": search})
 
     def test_real_rows_summary_unique_users_and_search_contract(self):
@@ -67,6 +68,8 @@ class AnalyticsTests(SimpleTestCase):
         self.assertEqual(result["search"]["total"], 8)
         self.assertEqual(result["search"]["no_results"], 2)
         self.assertEqual(result["search"]["terms"][0]["average_results"], 12.5)
+        self.assertEqual(result["search"]["no_result_terms"], [{"term": "ბამპერი", "count": 2}])
+        self.assertEqual(result["search"]["no_result_term_row_count"], 1)
         self.assertEqual(result["report_timezone"], "Asia/Tbilisi")
         for call in self.session.post.call_args_list:
             self.assertEqual(call.args, (BATCH_URL,))
@@ -81,6 +84,9 @@ class AnalyticsTests(SimpleTestCase):
             self.assertIn("'value': '2'", str(body))
             self.assertIn("'value': 'search'", str(body))
             self.assertNotIn("view_search_results", str(body))
+        filtered = self.session.post.call_args_list[1].kwargs["json"]["requests"][2]
+        self.assertIn("'value': 'no_results'", str(filtered["dimensionFilter"]))
+        self.assertEqual(filtered["orderBys"], [{"metric": {"metricName": "eventCount"}, "desc": True}])
 
     def test_successful_empty_is_distinct_from_unconfigured_and_failure(self):
         self.session.post.side_effect = self.answers(empty=True)
@@ -88,6 +94,7 @@ class AnalyticsTests(SimpleTestCase):
         self.assertEqual(result["status"], "empty")
         self.assertEqual(result["summary"]["sessions"], 0)
         self.assertEqual(result["search"]["total"], 0)
+        self.assertEqual(result["search"]["no_result_terms"], [])
         with override_settings(BUSINESS_GA4_CREDENTIALS_FILE=""):
             missing = build_analytics_report(PERIOD)
         self.assertEqual(missing["status"], "not_configured")
@@ -136,6 +143,14 @@ class AnalyticsTests(SimpleTestCase):
         self.assertEqual(result["summary"]["sessions"], 10)
         self.assertEqual(result["search"]["status"], "unavailable")
         self.assertIsNone(result["search"]["total"])
+
+    def test_invalid_dedicated_list_preserves_unsuccessful_total(self):
+        core, search = self.answers()
+        search.json.return_value["reports"][2] = {"rows": []}
+        self.session.post.side_effect = [core, search]
+        result = build_analytics_report(PERIOD)
+        self.assertEqual(result["search"]["no_results"], 2)
+        self.assertNotIn("no_result_terms", result["search"])
 
     def test_timeouts_access_and_quota_errors_never_look_like_zero_data(self):
         for error in (Timeout("PRIVATE_TOKEN"), response(status=403), response(status=429)):
