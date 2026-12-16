@@ -29,8 +29,8 @@ def inventory_changed():
 def consume_order_inventory(*, order, allow_safety_reserve=False):
     """Called inside the checkout transaction, after its reservation checks.
 
-    The verified paid callback retains the existing ability to use the external
-    safety margin after a supplier count drops. Direct checkout cannot use it.
+    Confirmed, already paid sales may use the storefront safety margin.
+    Direct checkout cannot use it.
     """
     items = list(order.items.order_by("product_id", "pk"))
     if not items or any(item.product_id is None for item in items):
@@ -95,6 +95,8 @@ def restore_allocated_inventory(*, order):
     Returns manual external quantities. Supplier quantities restore through their
     holds, owned quantities restore their original allocations exactly once.
     """
+    if order.stock_already_adjusted:
+        return []
     manual = {}
     now = timezone.now()
     for item in order.items.select_related("inventory", "product").order_by("product_id", "pk"):

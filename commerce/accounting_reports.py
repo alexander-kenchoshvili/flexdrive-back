@@ -151,6 +151,10 @@ def order_row(order, *, tax_rates=None):
         buffer, carrier_quote = ZERO, None
         if order.delivery_margin != ZERO:
             issues.append("internal_delivery_buffer_unexpected")
+    elif order.delivery_provider == "taxi":
+        buffer = carrier_quote = ZERO
+        if any((order.delivery_price, order.carrier_delivery_cost, order.delivery_margin)):
+            issues.append("delivery_total_mismatch")
     else:
         buffer = carrier_quote = None
         issues.append("delivery_provider_unknown")

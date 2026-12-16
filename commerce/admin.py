@@ -18,6 +18,7 @@ from .bog_refunds import (
     get_bog_sale_payment_for_order,
     request_bog_full_refund,
 )
+from .manual_orders import ManualOrderForm, record_manual_order
 from .models import (
     Cart,
     CartItem,
@@ -274,6 +275,7 @@ class OrderAdmin(OrderWingoAdminMixin, admin.ModelAdmin):
         return "დიახ" if obj.company_is_vat_registered else "არა"
 
     form = OrderAdminForm
+    change_list_template = "admin/commerce/order/change_list.html"
     change_form_template = "admin/commerce/order/change_form.html"
     list_display = (
         "order_number",
@@ -295,6 +297,7 @@ class OrderAdmin(OrderWingoAdminMixin, admin.ModelAdmin):
         "status",
         "payment_status",
         "payment_method",
+        "checkout_source",
         "created_at",
     )
     search_fields = (
@@ -310,6 +313,7 @@ class OrderAdmin(OrderWingoAdminMixin, admin.ModelAdmin):
         "company_vat_status",
         "wingo_overview",
         "order_number",
+        "checkout_source",
         "public_token",
         "subtotal",
         "delivery_provider",
@@ -336,6 +340,7 @@ class OrderAdmin(OrderWingoAdminMixin, admin.ModelAdmin):
         "terms_ip_address",
         "terms_user_agent",
         "stock_restored_at",
+        "stock_already_adjusted",
         "supplier_stock_holds_readonly",
         "created_at",
         "updated_at",
@@ -348,11 +353,13 @@ class OrderAdmin(OrderWingoAdminMixin, admin.ModelAdmin):
             {
                 "fields": (
                     "order_number",
+                    "checkout_source",
                     "public_token",
                     "buyer_type",
                     "payment_method",
                     "payment_status",
                     "status",
+                    "stock_already_adjusted",
                 )
             },
         ),
@@ -480,6 +487,44 @@ class OrderAdmin(OrderWingoAdminMixin, admin.ModelAdmin):
             ),
         ]
         return custom_urls + super().get_urls()
+
+    def add_view(self, request, form_url="", extra_context=None):
+        if not self.has_add_permission(request):
+            raise PermissionDenied
+        form = ManualOrderForm(
+            request.POST if request.method == "POST" else None, admin_site=self.admin_site,
+        )
+        orders_url = reverse(f"{self.admin_site.name}:commerce_order_changelist")
+        if request.method == "POST" and form.is_valid():
+            try:
+                with transaction.atomic():
+                    order, created = record_manual_order(form.cleaned_data)
+                    if created:
+                        self.log_addition(request, order, "შეკვეთა ხელით აღირიცხა.")
+            except DjangoValidationError as error:
+                if hasattr(error, "error_dict"):
+                    for name, errors in error.error_dict.items():
+                        form.add_error(name, errors)
+                else:
+                    form.add_error(None, error)
+            else:
+                self.message_user(
+                    request,
+                    f"{order.order_number} — შეკვეთა შენახულია." if created
+                    else f"{order.order_number} — შეკვეთა უკვე შენახულია.",
+                    messages.SUCCESS,
+                )
+                if self.has_view_or_change_permission(request, order):
+                    return HttpResponseRedirect(reverse(
+                        f"{self.admin_site.name}:commerce_order_change", args=[order.pk],
+                    ))
+                return HttpResponseRedirect(orders_url)
+        request.current_app = self.admin_site.name
+        return TemplateResponse(request, "admin/commerce/order/manual_add.html", {
+            **self.admin_site.each_context(request), **(extra_context or {}),
+            "title": "ხელით შეკვეთის შექმნა", "opts": self.model._meta,
+            "form": form, "orders_url": orders_url,
+        })
 
     def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
         extra_context = extra_context or {}

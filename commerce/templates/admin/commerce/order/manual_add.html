@@ -1,0 +1,40 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">
+{% endblock %}
+{% block extrahead %}{{ block.super }}{{ form.media }}{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs"><a href="{{ orders_url }}">შეკვეთები</a> › {{ title }}</div>
+{% endblock %}
+
+{% block content %}
+  <form method="post">
+    {% csrf_token %}
+    {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+    {{ form.non_field_errors }}
+    <p>გადახდა საბანკო გადარიცხვით · მიწოდება ტაქსით. ტაქსის საფასურს მყიდველი მძღოლს უხდის.</p>
+    <fieldset class="module aligned">
+      {% for field in form.visible_fields %}
+        <div class="form-row field-{{ field.name }}">
+          {{ field.errors }}
+          <div class="flex-container">
+            {% if field.field.widget.input_type == 'checkbox' %}
+              {{ field }} {{ field.label_tag }}
+            {% else %}
+              {{ field.label_tag }} {{ field }}
+            {% endif %}
+          </div>
+          {% if field.help_text %}<div class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    </fieldset>
+    <div class="submit-row">
+      <input type="submit" value="შეკვეთის შენახვა" class="default">
+      <a href="{{ orders_url }}" class="closelink">უკან</a>
+    </div>
+  </form>
+{% endblock %}

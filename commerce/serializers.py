@@ -138,7 +138,10 @@ class CheckoutSerializer(serializers.Serializer):
             "required": "შეკვეთის დასადასტურებლად დაეთანხმეთ წესებსა და პირობებს."
         },
     )
-    payment_method = serializers.ChoiceField(choices=OrderPaymentMethod.choices)
+    payment_method = serializers.ChoiceField(choices=[
+        choice for choice in OrderPaymentMethod.choices
+        if choice[0] != OrderPaymentMethod.BANK_TRANSFER
+    ])
 
     def validate_terms_accepted(self, value):
         if not value:

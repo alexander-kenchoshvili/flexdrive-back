@@ -147,6 +147,7 @@ class OrderPaymentMethod(models.TextChoices):
     CASH_ON_DELIVERY = "cash_on_delivery", "Cash on delivery"
     CARD = "card", "Card"
     CREDO = "credo", "კრედოს დაფინანსება"
+    BANK_TRANSFER = "bank_transfer", "საბანკო გადარიცხვა"
 
 
 class OrderPaymentStatus(models.TextChoices):
@@ -163,6 +164,10 @@ class OrderPaymentStatus(models.TextChoices):
 class OrderCheckoutSource(models.TextChoices):
     CART = "cart", "Cart"
     BUY_NOW = "buy_now", "Buy now"
+    MANUAL = "manual", "ადმინიდან დამატებული"
+
+
+ONLINE_CHECKOUT_SOURCES = (OrderCheckoutSource.CART, OrderCheckoutSource.BUY_NOW)
 
 
 class OrderBuyerType(models.TextChoices):
@@ -565,6 +570,10 @@ class Order(TimeStampedModel):
         db_index=True,
     )
     stock_restored_at = models.DateTimeField(null=True, blank=True)
+    stock_already_adjusted = models.BooleanField(
+        "მარაგი შეკვეთის შექმნამდე დაკლებული იყო",
+        default=False, db_default=False, editable=False,
+    )
     subtotal = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -687,7 +696,7 @@ class CheckoutAttempt(TimeStampedModel):
     key = models.UUIDField(unique=True, db_index=True, editable=False)
     source = models.CharField(
         max_length=20,
-        choices=OrderCheckoutSource.choices,
+        choices=[(source.value, source.label) for source in ONLINE_CHECKOUT_SOURCES],
     )
     owner_fingerprint = models.CharField(max_length=64)
     request_fingerprint = models.CharField(max_length=64)
@@ -896,7 +905,7 @@ class StockReservation(TimeStampedModel):
     guest_token = models.UUIDField(null=True, blank=True, db_index=True)
     source = models.CharField(
         max_length=20,
-        choices=OrderCheckoutSource.choices,
+        choices=[(source.value, source.label) for source in ONLINE_CHECKOUT_SOURCES],
         default=OrderCheckoutSource.CART,
         db_index=True,
     )
