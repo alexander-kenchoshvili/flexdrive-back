@@ -1367,7 +1367,7 @@ class CatalogAPITests(APITestCase):
         related_category = Category.objects.create(name="Adapters", slug="adapters", sort_order=4)
         product = Product.objects.create(
             category=related_category,
-            name="Current Adapter",
+            name="Adapter",
             slug="current-adapter",
             sku="CUR-1",
             short_description="Current adapter",
@@ -1379,17 +1379,17 @@ class CatalogAPITests(APITestCase):
 
         featured_in_older = Product.objects.create(
             category=related_category,
-            name="Featured In Older",
+            name="Adapter",
             slug="featured-in-older",
             sku="REL-1",
             price=Decimal("40.00"),
-            stock_qty=5,
+            stock_qty=6,
             is_featured=True,
             status=ProductStatus.PUBLISHED,
         )
         featured_in_newer = Product.objects.create(
             category=related_category,
-            name="Featured In Newer",
+            name="Adapter",
             slug="featured-in-newer",
             sku="REL-2",
             price=Decimal("41.00"),
@@ -1399,27 +1399,27 @@ class CatalogAPITests(APITestCase):
         )
         featured_out = Product.objects.create(
             category=related_category,
-            name="Featured Out",
+            name="Adapter",
             slug="featured-out",
             sku="REL-3",
             price=Decimal("42.00"),
-            stock_qty=0,
+            stock_qty=5,
             is_featured=True,
             status=ProductStatus.PUBLISHED,
         )
         regular_in_older = Product.objects.create(
             category=related_category,
-            name="Regular In Older",
+            name="Adapter",
             slug="regular-in-older",
             sku="REL-4",
             price=Decimal("43.00"),
-            stock_qty=4,
+            stock_qty=6,
             is_featured=False,
             status=ProductStatus.PUBLISHED,
         )
         regular_in_newer = Product.objects.create(
             category=related_category,
-            name="Regular In Newer",
+            name="Adapter",
             slug="regular-in-newer",
             sku="REL-5",
             price=Decimal("44.00"),
@@ -1458,6 +1458,14 @@ class CatalogAPITests(APITestCase):
             status=ProductStatus.PUBLISHED,
         )
 
+        for matching_product in (
+            product, featured_in_older, featured_in_newer, featured_out,
+            regular_in_older, regular_in_newer,
+        ):
+            ProductFitment.objects.create(
+                product=matching_product, vehicle_model=self.camry, year_from=2018, year_to=2020,
+            )
+
         for image_product in (
             featured_in_older,
             featured_in_newer,
@@ -1491,7 +1499,7 @@ class CatalogAPITests(APITestCase):
         self.assertNotIn("exterior-published", [item["slug"] for item in response.data["related_products"]])
         self.assertEqual(
             response.data["related_products"][0]["primary_image"]["alt_text"],
-            "Featured In Newer image",
+            "Adapter image",
         )
 
     def test_product_detail_returns_404_for_draft_product(self):

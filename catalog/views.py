@@ -42,6 +42,7 @@ from .search_cache import get_vehicle_search_catalog
 from .seo import active_seo_fitment_queryset
 from .oem import oem_search_patterns
 from .recommendations import recommended_products
+from .related_products import related_product_ids
 from .variant_hints import LABELS, allowed_variants, annotate_variant_priority, parse_variant_query
 from .collection_pages import filter_part, part_label
 from .category_tree import CategoryTree
@@ -1487,34 +1488,37 @@ class ProductDetailAPIView(generics.RetrieveAPIView):
         return Response(serializer.data)
 
     def _get_related_products(self, product):
-        related_fitments = []
+        fitments = active_seo_fitment_queryset()
+        source_fitments = product.fitments.all()
+        matching_fitments = fitments
+        if self.vehicle_filter:
+            source_fitments = product.matching_fitments
+            matching_fitments = fitments.filter(_matching_fitment_filter(self.vehicle_filter))
+        candidates = Product.objects.filter(
+            status=ProductStatus.PUBLISHED,
+            category_id=product.category_id,
+        ).exclude(pk=product.pk).order_by("-is_featured", "-created_at", "-id")
+        ids = related_product_ids(product, candidates, source_fitments,
+                                  matching_fitments, self.vehicle_filter)
+        if not ids:
+            return []
+        prefetches = [Prefetch("fitments", queryset=fitments)]
         if self.vehicle_filter and self.vehicle_filter["variants"]:
-            related_fitments.append(Prefetch(
-                "fitments",
-                queryset=ProductFitment.objects.filter(_matching_fitment_filter(self.vehicle_filter)),
-                to_attr="matching_fitments",
-            ))
-        return (
-            Product.objects.filter(
-                status=ProductStatus.PUBLISHED,
-                category__is_active=True,
-                category_id=product.category_id,
-            )
-            .exclude(pk=product.pk)
+            prefetches.append(Prefetch("fitments", queryset=matching_fitments, to_attr="matching_fitments"))
+        products = (
+            candidates.filter(pk__in=ids)
+            .filter(customer_in_stock_q())
             .select_related("category", "brand")
             .prefetch_related(
                 Prefetch(
                     "images",
                     queryset=ProductImage.objects.order_by("-is_primary", "sort_order", "id"),
                 ),
-                Prefetch("fitments", queryset=active_seo_fitment_queryset()),
-                *related_fitments,
+                *prefetches,
             )
-            .annotate(
-                in_stock_order=_in_stock_order_annotation()
-            )
-            .order_by("-in_stock_order", "-is_featured", "-created_at", "-id")[:4]
         )
+        by_id = {item.pk: item for item in products}
+        return [by_id[pk] for pk in ids if pk in by_id]
 
 
 def _available_vehicle_models(active_category_ids):

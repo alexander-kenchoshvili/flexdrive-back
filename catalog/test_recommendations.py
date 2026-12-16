@@ -38,6 +38,52 @@ class CatalogRecommendationTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         return response.data
 
+    def test_product_detail_recommends_only_matching_buyable_alternatives(self):
+        hybrid = VehicleEngine.objects.create(model=self.model, name="Hybrid", slug="hybrid")
+        gas = VehicleEngine.objects.create(model=self.model, name="Gas", slug="gas")
+
+        def part(slug, *, name="წინა ფარი LED მარცხენა", model=self.model, start=2018, end=2021,
+                 engine=None, stock=8, side="", status="published"):
+            serial = Product.objects.count() + 1
+            item = Product.objects.create(
+                name=name, slug=slug, sku=slug, category=self.category, price=Decimal("100"),
+                internal_sku=f"FD-01-{serial:04d}",
+                stock_qty=stock, side=side, status=status, is_featured=slug != "related-exact",
+            )
+            if model:
+                ProductFitment.objects.create(
+                    product=item, vehicle_model=model, year_from=start, year_to=end, engine=engine,
+                )
+            return item
+
+        source = part("related-source", engine=hybrid)
+        exact = part("related-exact", name="წინა ფარი (LH) LED")
+        narrower = part("related-narrow", start=2020, engine=hybrid)
+        opposite = part("related-opposite", name="წინა ფარი LED", side="right")
+        part("related-opposite-sold-out", name="წინა ფარი LED მარჯვენა", stock=0)
+        part("related-opposite-wrong-model", name="წინა ფარი LED მარჯვენა", model=self.other_model)
+        part("related-conflicting-side", side="right")
+        part("related-halogen", name="წინა ფარი ჰალოგენი მარცხენა")
+        part("related-bracket", name="წინა ფარის სამაგრი LED მარცხენა")
+        part("related-wrong-model", model=self.other_model)
+        part("related-wrong-engine", engine=gas)
+        part("related-wrong-generation", start=2022, end=2025)
+        part("related-unknown", model=None)
+        part("related-sold-out", stock=0)
+        part("related-reserve-only", stock=5)
+        part("related-draft", status="draft")
+        url = reverse("catalog-product-detail", kwargs={"slug": source.slug})
+
+        unfiltered = self.client.get(url)
+        self.assertEqual(unfiltered.status_code, 200)
+        self.assertEqual([p["id"] for p in unfiltered.data["related_products"]], [exact.pk, narrower.pk, opposite.pk])
+        selected_year = self.client.get(url, {"make": self.make.slug, "model": self.model.slug, "year": "2018"})
+        self.assertEqual([p["id"] for p in selected_year.data["related_products"]], [exact.pk, opposite.pk])
+        Product.objects.filter(pk__in=[exact.pk, narrower.pk]).update(stock_qty=0)
+        self.assertEqual([p["id"] for p in self.client.get(url).data["related_products"]], [opposite.pk])
+        Product.objects.filter(pk=opposite.pk).update(stock_qty=0)
+        self.assertEqual(self.client.get(url).data["related_products"], [])
+
     def test_first_page_mixes_main_types_even_with_a_hundred_hoods(self):
         page = self.listing()
         ids = [p["id"] for p in page["results"]]
