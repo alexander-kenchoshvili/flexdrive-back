@@ -38,7 +38,7 @@ def is_oem_key(key):
     return str(key or "").strip().casefold() == "oem"
 
 
-def sync_oem_specs(products, *, batch_size=1000):
+def sync_oem_specs(products, *, batch_size=1000, changed_product_ids=None):
     # Callers hold product locks. Do this in batches for the bulk supplier import.
     products = {product.pk: product for product in products}
     if not products:
@@ -49,12 +49,12 @@ def sync_oem_specs(products, *, batch_size=1000):
     now = timezone.now()
     seen = set()
     updated = []
-    deleted = []
+    deleted = set()
     for spec in existing:
         seen.add(spec.product_id)
         value = products[spec.product_id].manufacturer_part_number
         if not value:
-            deleted.append(spec.pk)
+            deleted.add(spec.pk)
         elif spec.value != value:
             spec.value = value
             spec.updated_at = now
@@ -70,4 +70,7 @@ def sync_oem_specs(products, *, batch_size=1000):
         ProductSpec.objects.bulk_update(updated, ["value", "updated_at"], batch_size=batch_size)
     if created:
         ProductSpec.objects.bulk_create(created, batch_size=batch_size)
+    if changed_product_ids is not None:
+        changed_product_ids.update(spec.product_id for spec in [*updated, *created])
+        changed_product_ids.update(spec.product_id for spec in existing if spec.pk in deleted)
     return {"created": len(created), "updated": len(updated)}

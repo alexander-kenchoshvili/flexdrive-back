@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import Mock, patch
 
@@ -25,6 +26,54 @@ from catalog.models import (
 
 
 class CrossMotorsImportTests(TestCase):
+    def test_sync_timestamp_is_independent_of_public_product_changes(self):
+        item = {
+            "code": "000015", "oem": "84001FJ090BK", "name": "წინა ფარი (RH)",
+            "brand": "Subaru", "model": "XV", "generation": "XV 12-17",
+            "manufacturer": "Suo Lun", "qty": 12, "dealer_price": 100, "currency": "GEL",
+        }
+        category = Category.objects.create(name="Lighting", slug="sync-date-lighting")
+        base = datetime(2026, 12, 10, tzinfo=timezone.utc)
+        for index, importer in enumerate((import_crossmotors_report, import_crossmotors_report_bulk), start=1):
+            with self.subTest(importer=importer.__name__):
+                item["code"] = f"{index:06d}"
+                sku = f"CM-{item['code']}"
+                product = Product.objects.create(
+                    sku=sku, internal_sku=f"FD-01-{index:04d}", name="Existing lamp",
+                    slug=f"sync-date-lamp-{index}", category=category,
+                    price=Decimal("300"), status=ProductStatus.PUBLISHED,
+                )
+
+                def sync(day, **changes):
+                    timestamp = base + timedelta(days=day)
+                    report = build_crossmotors_report([{**item, **changes}], synced_at=timestamp)
+                    with patch("django.utils.timezone.now", return_value=timestamp):
+                        importer(report)
+                    product.refresh_from_db()
+                    self.assertEqual(product.supplier_stock_synced_at, timestamp)
+                    return timestamp
+
+                initial = sync(0)
+                fitment_timestamp = product.fitments.get().updated_at
+                spec_dates = dict(product.specs.values_list("key", "updated_at"))
+                sync(1)
+                self.assertEqual(product.updated_at, initial)
+                self.assertEqual(product.fitments.get().updated_at, fitment_timestamp)
+                self.assertEqual(dict(product.specs.values_list("key", "updated_at")), spec_dates)
+                sync(2, dealer_price=110)
+                self.assertEqual(product.updated_at, initial)
+                self.assertEqual(product.supplier_price, Decimal("110"))
+                self.assertTrue(product.price_available)
+                changed = sync(3, dealer_price=300, qty=0)
+                self.assertEqual(product.updated_at, changed)
+                self.assertFalse(product.price_available)
+                self.assertFalse(product.in_stock)
+                changed = sync(4, dealer_price=300, qty=0, generation="XV 12-18")
+                self.assertEqual(product.updated_at, changed)
+                self.assertEqual(product.fitments.get().year_to, 2018)
+                sync(5, dealer_price=300, qty=0, generation="XV 12-18")
+                self.assertEqual(product.updated_at, changed)
+
     @patch("catalog.crossmotors_import.requests.get")
     def test_fetch_stock_omits_in_stock_only_by_default(self, mock_get):
         response = Mock(status_code=200)

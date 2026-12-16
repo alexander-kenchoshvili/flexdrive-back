@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
@@ -43,6 +45,21 @@ class CollectionPageTests(APITestCase):
         self.assertEqual(self.client.get(reverse("catalog-product-list"), params).data["count"], 2)
         params["year"] = 2013
         self.assertEqual(self.client.get(reverse("catalog-product-list"), params).data["count"], 1)
+
+    def test_sitemap_year_date_only_uses_products_present_in_that_year(self):
+        def entries():
+            return {entry["loc"]: entry["lastmod"] for entry in collection_sitemap_entries()}
+
+        before = entries()
+        newer_year = landing_path(self.make.slug, self.model.slug, self.part, 2014)
+        all_years = landing_path(self.make.slug, self.model.slug, self.part)
+        changed = datetime(2090, 1, 1, tzinfo=timezone.utc)
+        Product.objects.filter(pk=self.new.pk).update(price="120.00", updated_at=changed)
+        after = entries()
+        self.assertEqual(after.keys(), before.keys())
+        self.assertEqual(after[self.path], before[self.path])
+        self.assertEqual(after[newer_year], changed)
+        self.assertEqual(after[all_years], changed)
 
     def test_cms_contract_heading_canonical_context_and_no_database_page_creation(self):
         count = Page.objects.count()

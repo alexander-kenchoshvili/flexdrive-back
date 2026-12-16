@@ -43,7 +43,7 @@ def landing_path(make, model, part, year=None):
 
 
 def collection_inventory():
-    key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-collections-v2")
+    key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-collections-v3")
     if settings.CACHE_ENABLED:
         saved = cache.get(key)
         if saved is not None:
@@ -88,15 +88,17 @@ def collection_inventory():
             "model": {"id": row["vehicle_model_id"], "name": row["vehicle_model__name"], "slug": model},
         })
         group = groups.setdefault((make, model, product["part"]), {
-            "years": defaultdict(set), "index_years": set(), "product_ids": set(), "lastmod": None,
+            "years": defaultdict(set), "index_years": set(), "product_ids": set(),
+            "lastmod": None, "year_lastmods": {},
         })
         group["product_ids"].add(row["product_id"])
-        for year in range(max(1900, row["year_from"]), min(2100, row["year_to"]) + 1):
-            group["years"][year].add(row["product_id"])
-            if not product["seo_noindex"] and not tree.noindex(product["category_id"]):
-                group["index_years"].add(year)
         changed = max(row["updated_at"], row["vehicle_model__updated_at"], row["vehicle_model__make__updated_at"],
                       product["updated_at"], product["category__updated_at"])
+        for year in range(max(1900, row["year_from"]), min(2100, row["year_to"]) + 1):
+            group["years"][year].add(row["product_id"])
+            group["year_lastmods"][year] = max(group["year_lastmods"].get(year, changed), changed)
+            if not product["seo_noindex"] and not tree.noindex(product["category_id"]):
+                group["index_years"].add(year)
         group["lastmod"] = max(group["lastmod"], changed) if group["lastmod"] else changed
     result = {"parts": parts, "groups": groups, "models": models}
     if settings.CACHE_ENABLED:
@@ -185,6 +187,7 @@ def collection_sitemap_entries():
                 or (model_page and (not model_page.is_published or not model_page.catalog_enabled or model_page.page.seo_noindex))):
             continue
         for year in [None, *sorted(group["index_years"])]:
-            result.append({"loc": landing_path(make, model, part, year), "lastmod": group["lastmod"]})
+            lastmod = group["lastmod"] if year is None else group["year_lastmods"][year]
+            result.append({"loc": landing_path(make, model, part, year), "lastmod": lastmod})
     return result
 

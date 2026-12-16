@@ -60,6 +60,25 @@ DEFAULT_TIMEOUT = 30
 DEFAULT_MAX_PAGES = 200
 DEFAULT_UNCATEGORIZED_CATEGORY = "დასაკატეგორიზებელი"
 
+SUPPLIER_PRODUCT_FIELDS = (
+    "brand", "name", "manufacturer_part_number", "short_description", "description",
+    "supplier_price", "supplier_price_review_pending", "price", "old_price",
+    "placement", "side", "stock_qty", "supplier_source", "supplier_stock_qty",
+    "supplier_stock_synced_at", "status", "supplier_missing", "seo_description",
+    "is_universal_fitment",
+)
+
+
+def _public_product_state(product):
+    """Compare storefront content separately from supplier bookkeeping."""
+    return (
+        product.brand_id, product.name, product.manufacturer_part_number,
+        product.short_description, product.description, product.price, product.old_price,
+        product.placement, product.side, product.status, product.seo_description,
+        product.is_universal_fitment, product.customer_available_stock_qty, product.price_available,
+    )
+
+
 PLACEMENT_LABELS = {
     ProductPlacement.FRONT: "წინა",
     ProductPlacement.REAR: "უკანა",
@@ -546,16 +565,23 @@ def _archive_missing_products(report):
     # stock or leave the last supplier count sellable on the storefront.
     products = list(_missing_products(report).select_for_update().order_by("pk"))
     archived = 0
+    changed = []
     for product in products:
+        previous_state = _public_product_state(product)
+        already_marked_missing = product.supplier_missing and product.stock_qty == 0 and product.supplier_stock_qty == 0
         if not product.owned_stock_qty:
             product.status = ProductStatus.ARCHIVED
             archived += 1
         product.supplier_missing = True
         product.stock_qty = 0
         product.supplier_stock_qty = 0
-        product.updated_at = timezone.now()
-    if products:
-        Product.objects.bulk_update(products, [
+        public_changed = _public_product_state(product) != previous_state
+        if public_changed:
+            product.updated_at = timezone.now()
+        if public_changed or not already_marked_missing:
+            changed.append(product)
+    if changed:
+        Product.objects.bulk_update(changed, [
             "status", "supplier_missing", "stock_qty", "supplier_stock_qty", "updated_at",
         ])
     return archived
@@ -623,23 +649,26 @@ def import_crossmotors_report(report, *, archive_missing=False, max_missing_perc
         else:
             counters.updated_products += 1
 
-        oem_result = sync_oem_specs([product])
+        changed_details = set()
+        oem_result = sync_oem_specs([product], changed_product_ids=changed_details)
         counters.created_specs += oem_result["created"]
         counters.updated_specs += oem_result["updated"]
-        if product.preserve_manual_fitment_content:
-            continue
+        if not product.preserve_manual_fitment_content:
+            spec_result = _upsert_specs(product, values)
+            counters.created_specs += spec_result["created"]
+            counters.updated_specs += spec_result["updated"]
 
-        spec_result = _upsert_specs(product, values)
-        counters.created_specs += spec_result["created"]
-        counters.updated_specs += spec_result["updated"]
-
-        fitment_result = _replace_fitment(
-            product,
-            values,
-            make_sort_orders=make_sort_orders,
-        )
-        for key, created in fitment_result.items():
-            _increment_counter(counters, key, created)
+            fitment_result, fitment_changed = _replace_fitment(
+                product,
+                values,
+                make_sort_orders=make_sort_orders,
+            )
+            for key, created in fitment_result.items():
+                _increment_counter(counters, key, created)
+            if spec_result["created"] or spec_result["updated"] or fitment_changed:
+                changed_details.add(product.pk)
+        if changed_details:
+            Product.objects.filter(pk__in=changed_details).update(updated_at=timezone.now())
 
     if archive_missing:
         counters.archived_missing_products = _archive_missing_products(report)
@@ -723,11 +752,14 @@ def import_crossmotors_report_bulk(
     )
     counters.created_specs = spec_result["created"]
     counters.updated_specs = spec_result["updated"]
-    oem_result = sync_oem_specs(product_result["products"].values(), batch_size=batch_size)
+    changed_details = spec_result["changed_product_ids"]
+    oem_result = sync_oem_specs(
+        product_result["products"].values(), batch_size=batch_size, changed_product_ids=changed_details,
+    )
     counters.created_specs += oem_result["created"]
     counters.updated_specs += oem_result["updated"]
 
-    counters.created_fitments = _bulk_replace_fitments(
+    counters.created_fitments, changed_fitments = _bulk_replace_fitments(
         valid_rows,
         products=product_result["products"],
         makes=makes,
@@ -735,6 +767,8 @@ def import_crossmotors_report_bulk(
         now=now,
         batch_size=batch_size,
     )
+    if changed_details or changed_fitments:
+        Product.objects.filter(pk__in=changed_details | changed_fitments).update(updated_at=now)
 
     if archive_missing:
         counters.archived_missing_products = _archive_missing_products(report)
@@ -989,6 +1023,7 @@ def _bulk_upsert_products(
         values = row.values
         product = existing.get(values["sku"])
         is_created = product is None
+        previous_public_state = None if is_created else _public_product_state(product)
         if is_created:
             category = categories[NEW_SUPPLIER_CATEGORY_NAME.casefold()]
             product = Product(
@@ -1033,7 +1068,8 @@ def _bulk_upsert_products(
         if not product.preserve_manual_fitment_content:
             product.seo_description = values["short_description"]
         product.is_universal_fitment = False
-        product.updated_at = now
+        if is_created or _public_product_state(product) != previous_public_state:
+            product.updated_at = now
 
         if is_created:
             created.append(product)
@@ -1045,28 +1081,7 @@ def _bulk_upsert_products(
     if updated:
         Product.objects.bulk_update(
             updated,
-            [
-                "brand",
-                "name",
-                "manufacturer_part_number",
-                "short_description",
-                "description",
-                "supplier_price",
-                "supplier_price_review_pending",
-                "price",
-                "old_price",
-                "placement",
-                "side",
-                "stock_qty",
-                "supplier_source",
-                "supplier_stock_qty",
-                "supplier_stock_synced_at",
-                "status",
-                "supplier_missing",
-                "seo_description",
-                "is_universal_fitment",
-                "updated_at",
-            ],
+            [*SUPPLIER_PRODUCT_FIELDS, "updated_at"],
             batch_size=batch_size,
         )
 
@@ -1099,14 +1114,17 @@ def _bulk_upsert_specs(rows, *, products, now, batch_size):
             )
 
     if not desired:
-        return {"created": 0, "updated": 0}
+        return {"created": 0, "updated": 0, "changed_product_ids": set()}
 
     product_ids = {spec.product_id for spec in desired}
     keys = {spec.key for spec in desired}
-    existing = set(
-        ProductSpec.objects.filter(product_id__in=product_ids, key__in=keys)
-        .values_list("product_id", "key")
-    )
+    existing = {
+        (product_id, key): (value, order)
+        for product_id, key, value, order in ProductSpec.objects.filter(
+            product_id__in=product_ids, key__in=keys,
+        ).values_list("product_id", "key", "value", "sort_order")
+    }
+    desired = [spec for spec in desired if existing.get((spec.product_id, spec.key)) != (spec.value, spec.sort_order)]
     ProductSpec.objects.bulk_create(
         desired,
         update_conflicts=True,
@@ -1115,7 +1133,10 @@ def _bulk_upsert_specs(rows, *, products, now, batch_size):
         batch_size=batch_size,
     )
     created = sum(1 for spec in desired if (spec.product_id, spec.key) not in existing)
-    return {"created": created, "updated": len(desired) - created}
+    return {
+        "created": created, "updated": len(desired) - created,
+        "changed_product_ids": {spec.product_id for spec in desired},
+    }
 
 
 def _bulk_replace_fitments(rows, *, products, makes, models, now, batch_size):
@@ -1126,7 +1147,7 @@ def _bulk_replace_fitments(rows, *, products, makes, models, now, batch_size):
     ]
     product_ids = [products[row.values["sku"]].id for row in rows]
     if not product_ids:
-        return 0
+        return 0, set()
     fitments = []
     for row in rows:
         values = row.values
@@ -1167,7 +1188,7 @@ def _bulk_replace_fitments(rows, *, products, makes, models, now, batch_size):
     replacements = [fitment for fitment in fitments if fitment.product_id in changed_ids]
     if replacements:
         ProductFitment.objects.bulk_create(replacements, batch_size=batch_size)
-    return len(fitments)
+    return len(fitments), changed_ids
 
 
 def _desired_specs(values):
@@ -1548,6 +1569,7 @@ def _upsert_product(values, *, category, brand, synced_at):
         .first()
     )
     created = product is None
+    previous_public_state = None if created else _public_product_state(product)
     if product is None:
         product = Product(
             sku=values["sku"],
@@ -1563,6 +1585,8 @@ def _upsert_product(values, *, category, brand, synced_at):
     if not product.preserve_manual_fitment_content:
         product.short_description = values["short_description"]
         product.description = values["description"]
+    if not created and product.supplier_price != values["supplier_price"]:
+        product.supplier_price_review_pending = True
     product.supplier_price = values["supplier_price"]
     if created:
         product.price = (
@@ -1590,42 +1614,31 @@ def _upsert_product(values, *, category, brand, synced_at):
     if not product.preserve_manual_fitment_content:
         product.seo_description = values["short_description"]
     product.is_universal_fitment = False
-    product.save()
+    if created:
+        product.save()
+    else:
+        fields = list(SUPPLIER_PRODUCT_FIELDS)
+        if _public_product_state(product) != previous_public_state:
+            fields.append("updated_at")
+        product.save(update_fields=fields)
 
     return product, created
 
 
 def _upsert_specs(product, values):
-    desired_specs = []
-    sort_order = 1
-
-    def add_spec(key, value):
-        nonlocal sort_order
-        if value in (None, ""):
-            return
-        desired_specs.append((key, str(value), sort_order))
-        sort_order += 1
-
-    add_spec("OEM", values.get("oem"))
-    add_spec("მწარმოებელი", values.get("part_manufacturer"))
-    add_spec("მანქანა", _vehicle_label(values))
-    add_spec("თაობა", values.get("generation_raw"))
-    add_spec("მდებარეობა", PLACEMENT_LABELS.get(values.get("placement"), ""))
-    add_spec("მხარე", SIDE_LABELS.get(values.get("side"), ""))
-
     created_count = 0
     updated_count = 0
-    for key, value, order in desired_specs:
+    existing = {spec.key: spec for spec in product.specs.all()}
+    for key, value, order in _desired_specs(values):
         if key == "OEM":
             continue
-        _spec, created = ProductSpec.objects.update_or_create(
-            product=product,
-            key=key,
-            defaults={"value": value, "sort_order": order},
-        )
-        if created:
+        spec = existing.get(key)
+        if spec is None:
+            ProductSpec.objects.create(product=product, key=key, value=value, sort_order=order)
             created_count += 1
-        else:
+        elif (spec.value, spec.sort_order) != (value, order):
+            spec.value, spec.sort_order = value, order
+            spec.save(update_fields=["value", "sort_order", "updated_at"])
             updated_count += 1
 
     return {"created": created_count, "updated": updated_count}
@@ -1641,8 +1654,8 @@ def _replace_fitment(product, values, *, make_sort_orders):
     year_from = values.get("year_from")
     year_to = values.get("year_to")
     if not (make_name and model_name and year_from and year_to):
-        product.fitments.all().delete()
-        return {}
+        deleted, _ = product.fitments.all().delete()
+        return {}, bool(deleted)
 
     counters = {}
     make, make_created = _get_or_create_vehicle_make(
@@ -1661,14 +1674,15 @@ def _replace_fitment(product, values, *, make_sort_orders):
         year_to=year_to,
         notes=values.get("generation_raw", ""),
     )
-    if [_supplier_fitment_identity(fitment) for fitment in product.fitments.all()] != [
+    changed = [_supplier_fitment_identity(fitment) for fitment in product.fitments.all()] != [
         _supplier_fitment_identity(desired)
-    ]:
+    ]
+    if changed:
         product.fitments.all().delete()
         desired.save()
     counters["fitments"] = True
 
-    return counters
+    return counters, changed
 
 
 def _get_or_create_category(name, *, sort_order):

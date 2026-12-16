@@ -165,6 +165,11 @@ class OwnedInventoryTests(TestCase):
         self.assertEqual(self.product.status, ProductStatus.PUBLISHED)
         self.assertEqual(self.product.customer_available_stock_qty, 2)
         self.assertEqual(self.product.supplier_stock_qty, 0)
+        lastmod = self.product.updated_at
+        with transaction.atomic():
+            _archive_missing_products(report)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.updated_at, lastmod)
 
     def test_stale_product_save_cannot_overwrite_owned_balance(self):
         stale = Product.objects.get(pk=self.product.pk)
