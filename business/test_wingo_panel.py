@@ -94,7 +94,11 @@ class WingoBusinessPanelTests(TestCase):
         self.assertEqual(ledger["courier_bookings"]["total"], D(15))
         with ZipFile(BytesIO(export_response(ledger).content)) as archive:
             ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-            sheet = ET.fromstring(archive.read("xl/worksheets/sheet3.xml"))
+            # Buyer and financing tabs can precede the courier report.
+            book = ET.fromstring(archive.read("xl/workbook.xml"))
+            tab = book.find('.//s:sheet[@name="Wingo გზავნილები"]', ns)
+            self.assertIsNotNone(tab)
+            sheet = ET.fromstring(archive.read(f'xl/worksheets/sheet{tab.attrib["sheetId"]}.xml'))
             for cell, value in (("D8", 15), ("E8", 12), ("F8", 15), ("G8", 3), ("H8", 3)):
                 self.assertEqual(D(sheet.find(f'.//s:c[@r="{cell}"]/s:v', ns).text), D(value))
         self.paid_order("NO-PRICE", state="created", price=None)

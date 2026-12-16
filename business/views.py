@@ -201,6 +201,18 @@ class BusinessAnalyticsView(BusinessAPIView):
         return Response(self.get_report(period, values))
 
 
+class CashFlowInput(BusinessReportInput):
+    currency = serializers.ChoiceField(choices=("GEL", "USD", "EUR"), default="GEL")
+
+
+class BusinessCashFlowView(BusinessAnalyticsView):
+    input_serializer = CashFlowInput
+
+    def get_report(self, period, values):
+        from .cash_flow import cash_flow_report
+        return cash_flow_report(period, values["currency"], self.request.user.pk)
+
+
 class BusinessMarketingView(BusinessAnalyticsView):
     def build_report(self, period):
         return build_marketing_report(period)

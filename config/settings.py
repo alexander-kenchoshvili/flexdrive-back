@@ -405,6 +405,17 @@ CROSSMOTORS_SALE_HOLD_SECONDS = max(
 # Set to true in the environment to re-enable cash checkout for testing.
 CASH_ON_DELIVERY_ENABLED = _parse_bool_env("CASH_ON_DELIVERY_ENABLED", False)
 BOG_PAYMENTS_ENABLED = _parse_bool_env("BOG_PAYMENTS_ENABLED", False)
+# Business Online is independent of checkout. No fallback to acquiring credentials.
+BUSINESS_BOG_ENABLED = _parse_bool_env("BUSINESS_BOG_ENABLED", False)
+BUSINESS_BOG_CLIENT_ID = os.getenv("BUSINESS_BOG_CLIENT_ID", "").strip()
+BUSINESS_BOG_CLIENT_SECRET = os.getenv("BUSINESS_BOG_CLIENT_SECRET", "").strip()
+BUSINESS_BOG_VIEWER_IDS = _parse_csv_env("BUSINESS_BOG_VIEWER_IDS")
+BUSINESS_BOG_ACCOUNTS = {
+    currency: _parse_csv_env(f"BUSINESS_BOG_{currency}_ACCOUNTS")
+    for currency in ("GEL", "USD", "EUR")
+}
+BUSINESS_BOG_OWN_ACCOUNTS = _parse_csv_env("BUSINESS_BOG_OWN_ACCOUNTS")
+BUSINESS_BOG_SUPPLIER_ACCOUNTS = _parse_csv_env("BUSINESS_BOG_SUPPLIER_ACCOUNTS")
 # Separate fail-closed Credo controls; credentials alone cannot enable checkout.
 globals().update(load_credo_environment(os.environ))
 
