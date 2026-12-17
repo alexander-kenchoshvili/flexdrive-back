@@ -201,6 +201,18 @@ class BusinessAnalyticsView(BusinessAPIView):
         return Response(self.get_report(period, values))
 
 
+class BusinessPeriodAnalysisView(BusinessAnalyticsView):
+    def build_report(self, period):
+        from .period_analysis import build_period_analysis
+        return build_period_analysis(period)
+
+    def get(self, request):
+        try:
+            return super().get(request)
+        except (ValueError, OverflowError):
+            return Response({"detail": "აირჩიეთ შედარებისთვის გამოსადეგი პერიოდი."}, status=400)
+
+
 class CashFlowInput(BusinessReportInput):
     currency = serializers.ChoiceField(choices=("GEL", "USD", "EUR"), default="GEL")
 

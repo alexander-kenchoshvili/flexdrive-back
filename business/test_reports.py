@@ -272,3 +272,25 @@ class DashboardReportTests(TestCase):
         for query in [{"start": "bad", "end": "2026-09-30"}, {"start": "2026-09-01"},
                       {"start": "2026-10-01", "end": "2026-09-01"}, {"start": "2024-01-01", "end": "2026-01-01"}]:
             self.assertEqual(client.get(url, query).status_code, 400)
+
+    def test_period_analysis_uses_private_sales_totals_and_dated_events(self):
+        caches["throttling"].clear()
+        client = APIClient()
+        url = reverse("business:period-analysis")
+        dates = {"start": "2026-09-01", "end": "2026-09-30"}
+        self.assertEqual(client.get(url, dates).status_code, 401)
+        user = get_user_model().objects.create_superuser("analysis-owner", "analysis@example.test", "Report-password-123")
+        with patch("business.views.validate_recaptcha", return_value=True):
+            client.post(reverse("business:login"), {"username": user.username, "password": "Report-password-123", "recaptcha_token": "test"}, format="json")
+        self.sale()
+        response = client.get(url, dates)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(response.data["previous_period"], {"start": "2026-08-01", "end": "2026-08-31"})
+        self.assertEqual(response.data["shop"]["net_received"], "133.00")
+        self.assertEqual(response.data["net_received_change"], "133.00")
+        event, = response.data["events"]
+        self.assertEqual((event["kind"], event["amount"]), ("peak_receipts", "133.00"))
+        self.assertTrue("2026-09-01" <= event["date"] <= "2026-09-30")
+        for invalid in ({"start": "0001-01-01", "end": "0001-01-01"}, {"start": "2099-01-01", "end": "2099-01-02"}):
+            self.assertEqual(client.get(url, invalid).status_code, 400)

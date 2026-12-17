@@ -2,7 +2,7 @@ from django.urls import path
 from .checkout_views import BusinessCartView, BusinessCheckoutView, CheckoutProgressView
 from .views import BusinessAudienceView, BusinessCashFlowView, BusinessMetaEventsView
 from .views import BusinessDecisionView, BusinessSearchConsoleView, BusinessPagesView, BusinessDevicesView
-from .views import BusinessVehicleDemandView
+from .views import BusinessPeriodAnalysisView, BusinessVehicleDemandView
 from .views import BusinessAccessView, BusinessLoginView, BusinessLogoutView, BusinessSessionView, BusinessReportView, BusinessOperationsView, BusinessAnalyticsView, BusinessMarketingView
 
 app_name = "business"
@@ -24,6 +24,7 @@ urlpatterns = [
     path("logout/", BusinessLogoutView.as_view(), name="logout"),
     path("report/", BusinessReportView.as_view(), name="report"),
     path("cash-flow/", BusinessCashFlowView.as_view(), name="cash-flow"),
+    path("period-analysis/", BusinessPeriodAnalysisView.as_view(), name="period-analysis"),
     path("operations/", BusinessOperationsView.as_view(), name="operations"),
     path("analytics/", BusinessAnalyticsView.as_view(), name="analytics"),
     path("marketing/", BusinessMarketingView.as_view(), name="marketing"),
