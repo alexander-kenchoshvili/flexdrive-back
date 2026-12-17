@@ -51,10 +51,39 @@ class AccountingAdminTests(TestCase):
         self.assertEqual(response.context["rows"][0][9], "12.71")
         self.assertEqual(response.context["rows"][0][10], "16.95")
         self.assertEqual(response.context["totals"][14], "45.00")
+        self.assertContains(response, '<th scope="col">თვითღირებულება</th>', count=2)
+        self.assertContains(response, '<th scope="col">მოგება</th>', count=2)
         self.assertNotContains(response, "id_tax_mode")
         self.assertNotContains(response, "accounting-tabs")
         self.assertContains(response, "&lt;script&gt;")
         self.assertIn("no-store", response.headers["Cache-Control"])
+
+    def test_newest_created_order_comes_first_even_if_an_older_order_was_paid_later(self):
+        from io import BytesIO
+        from xml.etree import ElementTree as ET
+        from zipfile import ZipFile
+
+        newest = Order.objects.create(order_number="ACC-NEWEST", subtotal=35, total=45,
+                                      delivery_provider="internal", delivery_price=10)
+        Order.objects.filter(pk=newest.pk).update(created_at=datetime(2026, 9, 17, tzinfo=timezone.utc))
+        OrderItem.objects.create(order=newest, product_name="New part", sku="PART", unit_price=35, quantity=1,
+                                 line_total=35, purchase_unit_gross=15)
+        PaymentTransaction.objects.create(order=newest, provider="bog", action="sale", status="paid",
+                                          amount=45, captured_at=datetime(2026, 9, 18, tzinfo=timezone.utc))
+        PaymentTransaction.objects.filter(pk=self.payment.pk).update(
+            captured_at=datetime(2026, 9, 19, tzinfo=timezone.utc),
+        )
+        self.client.force_login(self.superuser)
+        self.assertEqual([group["number"] for group in self.get().context["groups"]],
+                         [newest.order_number, self.order.order_number])
+        ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+        with ZipFile(BytesIO(self.get(export="xlsx").content)) as archive:
+            sheet = ET.fromstring(archive.read("xl/worksheets/sheet1.xml"))
+            self.assertEqual(sheet.find('.//s:c[@r="B8"]/s:is/s:t', ns).text, newest.order_number)
+            self.assertEqual(sheet.find('.//s:c[@r="B9"]/s:is/s:t', ns).text, self.order.order_number)
+            headings = [cell.text for cell in sheet.findall('.//s:row[@r="7"]/s:c/s:is/s:t', ns)]
+            self.assertIn("თვითღირებულება", headings)
+            self.assertIn("მოგება", headings)
 
     def test_unpaid_excluded(self):
         PaymentTransaction.objects.filter(pk=self.payment.pk).update(status="pending", captured_at=None)

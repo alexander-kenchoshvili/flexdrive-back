@@ -265,6 +265,8 @@ class CredoFinanceTests(CredoCheckoutFixture):
         self.assertNotContains(page, "ანა <მყიდველი>")
         self.assertNotContains(page, "CHANGED-CATALOG-NAME")
         self.assertEqual(page.context["rows"], [])
+        self.assertEqual(len(page.context["order_cards"]), 1)
+        self.assertEqual(page.context["pending_credo_count"], 1)
         self.assertEqual(page.context["totals"][14], "0.00")
         details = page.context["credo_financing"]["rows"][0]["order_details"]
         self.assertEqual(details["items"][0]["unit_price"], Decimal("150.00"))
@@ -321,8 +323,16 @@ class CredoFinanceTests(CredoCheckoutFixture):
         self.assertContains(page, "სატესტო კომპანია")
         self.assertContains(page, "012345678")
         self.assertNotContains(page, "00000000001")
+        self.assertContains(page, "კრედო · ჩარიცხვა დადასტურებულია", count=1)
+        self.assertNotContains(page, "კრედო — მოსალოდნელი და დადასტურებული თანხები")
+        self.assertEqual(len(page.context["order_cards"]), 1)
+        self.assertEqual(page.context["pending_credo_count"], 0)
         self.assertEqual(page.context["totals"][14], "159.00")
-        buyers, ns = self.sheet(self.waybill_get(export="xlsx").content, "მყიდველები")
+        workbook = self.waybill_get(export="xlsx").content
+        sales, ns = self.sheet(workbook, "წარმატებული")
+        statuses = [cell.text for cell in sales.findall('.//s:row[@r="8"]/s:c/s:is/s:t', ns)]
+        self.assertIn("გადახდილი · კრედოს ჩარიცხვა დადასტურებულია", statuses)
+        buyers, ns = self.sheet(workbook, "მყიდველები")
         self.assertEqual(len(buyers.findall('.//s:row', ns)), 8)
         self.assertEqual(buyers.find('.//s:c[@r="D8"]/s:is/s:t', ns).text, "012345678")
         self.assertIsNone(buyers.find('.//s:c[@r="G8"]/s:is/s:t', ns))

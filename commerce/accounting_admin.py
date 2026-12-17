@@ -9,7 +9,7 @@ from django.template.response import TemplateResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 from .accounting_reports import ReportPeriod, TBILISI
-from .accounting_ledger import build_ledger, visible_columns
+from .accounting_ledger import build_ledger, newest_orders_first, visible_columns
 from .accounting_access import can_view_accounting
 from .accounting_buyers import buyer_fields
 
@@ -54,6 +54,7 @@ def order_block(group, columns):
         values = [r[column] for r in rows]
         subtotal.append(None if any(v is None for v in values) else sum(values, Decimal(0)))
     return {"event_id": group["event_id"], "number": first[1], "date": first[0], "status": first[15],
+            "credo_confirmed": group["credo_received_on"] is not None,
             "buyer_fields": buyer_fields(group["buyer"]),
             "line_count": len(rows), "unit_count": sum(abs(r[4]) for r in rows),
             "buyer_type": first[16], "buyer_vat": first[17],
@@ -97,15 +98,27 @@ def accounting_view(request):
             if request.GET.get("export") == "xlsx":
                 from .accounting_export import export_response
                 return export_response(report)
-            page = Paginator(report["groups"], 20).get_page(request.GET.get("page"))
+            headers = report["headers"]
+            pending = []
+            if report["status"] != "refunded":
+                pending = [{"pending_credo": row, "order_created_at": row["order_created_at"],
+                            "order_id": row["order_id"]}
+                           for row in report["credo_financing"]["rows"] if row["actual_net"] is None]
+            orders = newest_orders_first([*report["groups"], *pending])
+            page = Paginator(orders, 20).get_page(request.GET.get("page"))
+            groups = [order for order in page if "pending_credo" not in order]
+            order_cards = [order if "pending_credo" in order else order_block(order, product_columns)
+                           for order in page]
             context.update(period=form.period, status=report["status"], sku=report["sku"], order_count=report["order_count"],
+                pending_credo_count=len(pending),
                 return_costs=report["return_costs"],
                 courier_bookings=report["courier_bookings"],
                 credo_financing=report["credo_financing"],
-                headers=report["headers"], rows=[[display(v) for v in row] for group in page for row in group["rows"]],
-                groups=[order_block(group, product_columns) for group in page],
-                product_headers=[report["headers"][i] for i in product_columns],
-                total_headers=[report["headers"][i] for i in total_columns],
+                headers=headers, rows=[[display(v) for v in row] for group in groups for row in group["rows"]],
+                groups=[card for card in order_cards if "pending_credo" not in card],
+                order_cards=order_cards,
+                product_headers=[headers[i] for i in product_columns],
+                total_headers=[headers[i] for i in total_columns],
                 total_values=[display(report["totals"][i]) for i in total_columns],
                 totals=[display(v) for v in report["totals"]], page=page,
                 export_url="?" + urlencode({**data, "export": "xlsx"}),

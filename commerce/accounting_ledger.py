@@ -1,5 +1,6 @@
 """One product ledger for confirmed, unreturned sales or completed refunds."""
 from decimal import Decimal
+from operator import itemgetter
 from django.db.models import Exists, OuterRef, Q
 from .models import PaymentTransaction
 from .accounting_reports import event_queryset, order_row, _allocation, _bounded, MAX_REPORT_ROWS, TBILISI
@@ -9,7 +10,7 @@ from .accounting_buyers import order_buyer
 
 HEADERS = ["თარიღი", "შეკვეთა", "პროდუქტი", "SKU", "რაოდენობა", "შესაძენი ერთეული ₾",
            "გასაყიდი ერთეული ₾", "შესაძენი ჯამი ₾", "გასაყიდი ჯამი ₾",
-           "თვითღირებულება დღგ-ის გარეშე ₾", "პროდუქტის მოგება დღგ-ის გარეშე ₾", "შიდა მიტანა (ძველი) ₾",
+           "თვითღირებულება", "მოგება", "შიდა მიტანა (ძველი) ₾",
            "ჩექაუთის საკურიერო ტარიფი ₾", "ბუფერი ₾", "გადახდილი / დაბრუნებული თანხა ₾", "გადახდა", "მყიდველის ტიპი", "მყიდველი კომპანია დღგ-ის გადამხდელია",
            "უკუმიტანისთვის დაქვითული ₾", "უკუმიტანის ხარჯი (საინფორმაციო) ₾",
            "Wingo-ს ფასი (საინფორმაციო) ₾", "ფასთა სხვაობა (საინფორმაციო) ₾",
@@ -20,6 +21,10 @@ HEADERS = ["თარიღი", "შეკვეთა", "პროდუქტ
 
 def visible_columns(show_purchase=False, *, include_credo=False):
     return [i for i in range(len(HEADERS)) if (show_purchase or i not in (5, 7)) and (include_credo or i < 23)]
+
+
+def newest_orders_first(orders):
+    return sorted(orders, key=itemgetter("order_created_at", "order_id"), reverse=True)
 
 
 def build_ledger(period, status, sku=""):
@@ -87,7 +92,9 @@ def build_ledger(period, status, sku=""):
         if len(rows) > group_start:
             buyer = order_buyer(payment.order)
             buyers[payment.order_id] = buyer
-            groups.append({"event_id": payment.pk, "delivery_provider": order["delivery_provider"],
+            groups.append({"event_id": payment.pk, "order_id": order["order_id"], "order_created_at": order["created_at"],
+                           "delivery_provider": order["delivery_provider"],
+                           "credo_received_on": settlement.received_on if settlement else None,
                            "original_total": payment.order.total, "refund": refund, "rows": rows[group_start:],
                            "buyer": buyer})
     totals = ["სულ", None, None, None, sum(r[4] for r in rows), None, None]

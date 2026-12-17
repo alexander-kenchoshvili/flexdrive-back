@@ -3,7 +3,7 @@
     <div><span class="accounting-order-kicker">კრედო · {{ row.offer }}</span><h3>{{ row.order_number }}</h3></div>
     <div class="accounting-order-meta">
       <span>{{ row.created_at|date:"d.m.Y H:i" }}</span><span>{{ row.order_details.buyer.buyer_type }}</span>
-      <strong class="accounting-order-status">{% if row.actual_net != None %}ჩარიცხვა დადასტურებულია{% else %}ჩარიცხვა ჯერ დაუდასტურებელია{% endif %}</strong>
+      <strong class="accounting-order-status">ჩარიცხვა ჯერ დაუდასტურებელია</strong>
       {% if row.needs_review %}<strong>გადასამოწმებელია</strong>{% endif %}
     </div>
   </header>
@@ -22,12 +22,8 @@
     <div><span>შეკვეთის სრული თანხა</span><strong>{{ row.order_details.total }} ₾</strong></div>
   </div>
   <div class="accounting-order-delivery">
-    <div><span>დაფინანსება</span><strong>{{ row.gross }} ₾</strong></div>
     <div><span>მოსალოდნელი 3%</span><strong>{{ row.expected_fee }} ₾</strong></div>
     <div><span>მოსალოდნელი ჩარიცხვა</span><strong>{{ row.expected_net }} ₾</strong></div>
     <div><span>ბანკში დასრულებულია</span><strong>{{ row.bank_completed|yesno:"კი,არა" }}</strong></div>
-    <div><span>დადასტურებული საკომისიო</span><strong>{{ row.actual_fee|default_if_none:"—" }} ₾</strong></div>
-    <div><span>დადასტურებული ჩარიცხვა</span><strong>{{ row.actual_net|default_if_none:"—" }} ₾</strong></div>
-    <div><span>ამონაწერის თარიღი</span><strong>{{ row.received_on|date:"d.m.Y"|default:"—" }}</strong></div>
   </div>
 </article>

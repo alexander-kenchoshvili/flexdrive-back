@@ -169,6 +169,7 @@ def credo_financing_report(period, search=""):
         expected = expected_credo_amounts(app)
         settlement = getattr(app, "statement_settlement", None)
         rows.append({"created_at": app.created_at, "order_number": app.order.order_number,
+            "order_id": app.order_id, "order_created_at": app.order.created_at,
             "order_details": order_waybill_details(app.order),
             "order_code": app.order_code, "offer": app.get_requested_offer_display(),
             "gross": expected["gross"], "expected_fee": expected["fee"], "expected_net": expected["net"],

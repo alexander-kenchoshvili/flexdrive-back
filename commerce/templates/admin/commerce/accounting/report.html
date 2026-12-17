@@ -7,15 +7,19 @@
 {% for field in form %}<div class="accounting-field" data-field="{{ field.name }}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
 <div class="accounting-filter-actions"><button type="submit" class="button">ჩვენება</button>{% if export_url %}<a class="button" href="{{ export_url }}">Excel-ის ჩამოტვირთვა</a>{% endif %}</div></form>
 {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
-{% if period %}<h2>{% if status == "paid" %}წარმატებული შეკვეთები{% elif status == "refunded" %}დაბრუნებული შეკვეთები{% else %}ყველა გადახდა და დაბრუნება{% endif %}</h2>
-<p>{{ period.start|date:"d.m.Y" }} — {{ period.end|date:"d.m.Y" }} · {{ order_count }} შეკვეთა · თანხები ლარში · დღგ 18%</p>
+{% if period %}<h2>{% if status == "paid" and pending_credo_count %}შეკვეთები{% elif status == "paid" %}წარმატებული შეკვეთები{% elif status == "refunded" %}დაბრუნებული შეკვეთები{% else %}ყველა გადახდა და დაბრუნება{% endif %}</h2>
+<p>{{ period.start|date:"d.m.Y" }} — {{ period.end|date:"d.m.Y" }} · {{ order_count }} შეკვეთა ფინანსურ ანგარიშში · თანხები ლარში · დღგ 18%</p>
 <p>{% if status == "paid" %}გადახდის თარიღით; დაბრუნებული შეკვეთები გამორიცხულია.{% elif status == "refunded" %}დაბრუნების თარიღით; ნაჩვენებია დაბრუნებული თანხები.{% else %}გადახდები დადებითად, დაბრუნებები უარყოფითად; საწყისი გადახდაც ჩანს, ჯამში დაბრუნება გამოაკლდება.{% endif %} მიტანა და ბუფერი თითო შეკვეთაზე ერთხელ ითვლება.</p>
 {% if sku %}<p>ძიება: <strong>{{ sku }}</strong> · ნაჩვენებია მხოლოდ შესაბამისი პროდუქტები. მიტანა და შეკვეთის სრული თანხა პროდუქტზე არ ნაწილდება და ამ ძიებაში არ ჯამდება.</p>{% endif %}
-{% for group in groups %}
+{% if pending_credo_count %}<p>{{ pending_credo_count }} კრედოს შეკვეთა ჩარიცხვის დადასტურებას ელოდება და ფინანსურ ჯამებში არ შედის.</p>{% endif %}
+{% for group in order_cards %}
+{% if group.pending_credo %}
+{% include "admin/commerce/accounting/financing_order.html" with row=group.pending_credo %}
+{% else %}
 <section class="accounting-order" aria-labelledby="order-{{ group.event_id }}">
 <header class="accounting-order-heading">
 <div><span class="accounting-order-kicker">შეკვეთა</span><h3 id="order-{{ group.event_id }}">{{ group.number }}</h3></div>
-<div class="accounting-order-meta"><span>{{ group.date }}</span><span>{{ group.buyer_type }}</span>{% if group.is_company %}<span>კომპანია დღგ-ის გადამხდელია: <strong>{{ group.buyer_vat }}</strong></span>{% endif %}<strong class="accounting-order-status">{{ group.status }}</strong><span>{{ group.line_count }} პროდუქტის პოზიცია · {{ group.unit_count }} ერთეული</span></div>
+<div class="accounting-order-meta"><span>{{ group.date }}</span><span>{{ group.buyer_type }}</span>{% if group.is_company %}<span>კომპანია დღგ-ის გადამხდელია: <strong>{{ group.buyer_vat }}</strong></span>{% endif %}<strong class="accounting-order-status">{{ group.status }}</strong>{% if group.credo_confirmed %}<span>კრედო · ჩარიცხვა დადასტურებულია</span>{% endif %}<span>{{ group.line_count }} პროდუქტის პოზიცია · {{ group.unit_count }} ერთეული</span></div>
 </header>
 <dl class="accounting-buyer" aria-label="მყიდველის მონაცემები">
 {% for label,value in group.buyer_fields %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
@@ -27,6 +31,7 @@
 </table></div>
 {% if not sku %}<footer class="accounting-order-delivery">{% for label,value in group.delivery %}<div><span>{{ label }}</span><strong>{{ value }} ₾</strong></div>{% endfor %}</footer>{% endif %}
 </section>
+{% endif %}
 {% empty %}<p class="accounting-empty">ამ პერიოდში შეკვეთები არ მოიძებნა.</p>{% endfor %}
 <section class="accounting-period-total" aria-label="პერიოდის საერთო ჯამი"><h2>სულ — არჩეული პერიოდი</h2>
 <div class="accounting-table" role="region" aria-label="პერიოდის ჯამები" tabindex="0"><table><thead><tr>{% for header in total_headers %}<th scope="col">{{ header }}</th>{% endfor %}</tr></thead>
@@ -39,15 +44,6 @@
 <div class="accounting-table"><table><thead><tr><th>დაფიქსირდა</th><th>შეკვეთა</th><th>ხარჯი ₾</th></tr></thead><tbody>
 {% for cost in return_costs.rows|slice:":20" %}<tr><td>{{ cost.recorded_at|date:"d.m.Y H:i" }}</td><td>{{ cost.order_number }}</td><td>{{ cost.cost|default_if_none:"—" }}</td></tr>{% empty %}<tr><td colspan="3">ამ პერიოდში ხარჯი არ დაფიქსირებულა.</td></tr>{% endfor %}
 </tbody></table></div><p>პირველი 20 ჩანაწერი; სრული სია Excel-ის ცალკე ფურცელზეა.</p></section>
-{% endif %}
-{% if credo_financing.rows %}
-<section class="accounting-period-total" aria-label="კრედოს დაფინანსება"><h2>კრედო — მოსალოდნელი და დადასტურებული თანხები</h2>
-<p>განაცხადის შექმნის პერიოდი, მიმდინარე მდგომარეობა. ქვემოთ მოცემული მოსალოდნელი თანხები მიღებულ ფულად არ ითვლება.</p>
-<p>მოსალოდნელი ჩარიცხვა დაუდასტურებელ განაცხადებზე: {{ credo_financing.pending_expected_net }} ₾. ამ განაცხადებზე ამონაწერით დადასტურებულია: {{ credo_financing.confirmed_net }} ₾.</p>
-{% if sku %}<p>ძიებით შერჩეული კრედოს შეკვეთების სრული შემადგენლობაა ნაჩვენები — ზედნადებისთვის.</p>{% endif %}
-{% for row in credo_financing.rows|slice:":20" %}{% include "admin/commerce/accounting/financing_order.html" with row=row %}{% endfor %}
-<p>პირველი 20 შეკვეთა. ყველა შერჩეული შეკვეთის მყიდველი და პროდუქტი Excel-ის „კრედოს შეკვეთები“ ფურცელზეა; ფინანსური მდგომარეობა — „კრედოს დაფინანსება“ ფურცელზე. ეს მონაცემები მიღებულ ფულად არ ითვლება. პროდუქტის მარჟა კრედოს დადასტურებული საკომისიოს გამოკლებით ძირითად ანგარიშში ცალკე ჩანს.</p>
-</section>
 {% endif %}
 {% if courier_bookings != None %}
 <section class="accounting-period-total" aria-label="Wingo გზავნილების ფასები"><h2>Wingo — პერიოდში შექმნილი გზავნილები</h2>

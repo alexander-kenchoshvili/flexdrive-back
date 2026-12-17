@@ -6,7 +6,7 @@ from xml.etree.ElementTree import Element, SubElement, tostring
 import re
 
 from django.http import HttpResponse
-from .accounting_ledger import HEADERS, visible_columns
+from .accounting_ledger import HEADERS, newest_orders_first, visible_columns
 from .accounting_reports import TBILISI
 from .accounting_buyers import BUYER_COLUMNS
 
@@ -168,15 +168,24 @@ def export_response(report):
     name = {"paid": "წარმატებული", "refunded": "დაბრუნებული", "all": "ყველა"}[report["status"]]
     columns = visible_columns(report.get("show_purchase", False), include_credo=any(row[23] is not None for row in report["rows"]))
     headers = [report["headers"][i] for i in columns]
-    rows = [[row[i] for i in columns] for row in report["rows"] + [report["totals"]]]
+    groups = newest_orders_first(report["groups"])
+    rows = []
+    for group in groups:
+        for row in group["rows"]:
+            rows.append([
+                "გადახდილი · კრედოს ჩარიცხვა დადასტურებულია"
+                if i == 15 and group["credo_received_on"] is not None else row[i]
+                for i in columns
+            ])
+    rows.append([report["totals"][i] for i in columns])
     introduction = ["FlexDrive — ბუღალტრული ანგარიშგება",
         f"პერიოდი: {period.start:%d.%m.%Y} — {period.end:%d.%m.%Y}  |  {name}  |  {report['order_count']} შეკვეთა",
         f"პროდუქტის სახელი / SKU: {report.get('sku') or 'ყველა პროდუქტი'}",
-        "თანხები: ლარი (GEL)  •  დღგ: 18%  •  დრო: თბილისი  •  პროდუქტის მოგება სხვა ხარჯების გამოკლებამდეა.",
+        "თანხები: ლარი (GEL)  •  დღგ: 18%  •  დრო: თბილისი  •  თვითღირებულება და მოგება დღგ-ის გარეშეა. მოგება სხვა ხარჯების გამოკლებამდეა.",
         ("ძიებისას მიტანა და სრული თანხა პროდუქტზე არ ნაწილდება. " if report.get("sku") else "მიტანა და სრული თანხა თითო შეკვეთაზე ერთხელაა. ")
         + ("დაბრუნებები უარყოფითია; ჯამში აკლდება გადახდებს." if report["status"] == "all" else
            "თარიღები დაბრუნების დადასტურებით." if report["status"] == "refunded" else "თარიღები გადახდის დადასტურებით; დაბრუნებული შეკვეთები გამორიცხულია.")]
-    bands = [index for index, group in enumerate(report["groups"]) for _ in group["rows"]]
+    bands = [index for index, group in enumerate(groups) for _ in group["rows"]]
     sheets = [(name, headers, rows)]
     costs = report.get("return_costs")
     if costs is not None:
@@ -189,13 +198,13 @@ def export_response(report):
         "ოპერატორის დაფიქსირებული თანხები ლარში; ინვოისის გადახდას არ ადასტურებს.",
         "უცნობი ხარჯი ნულის ნაცვლად ცარიელია; ასეთ შემთხვევაში სრული ჯამიც უცნობია."]
     introductions = {"უკუმიტანის ხარჯი": cost_introduction}
-    financing = report.get("credo_financing")
-    if financing and financing["rows"]:
-        financing_period = f"პერიოდი: {period.start:%d.%m.%Y} — {period.end:%d.%m.%Y} | კრედოს {len(financing['rows'])} შეკვეთა"
+    financing_orders = newest_orders_first((report.get("credo_financing") or {}).get("rows", []))
+    if financing_orders:
+        financing_period = f"პერიოდი: {period.start:%d.%m.%Y} — {period.end:%d.%m.%Y} | კრედოს {len(financing_orders)} შეკვეთა"
         financing_rows = [[r["created_at"].astimezone(TBILISI).strftime("%d.%m.%Y"), r["order_number"], r["offer"],
             r["gross"], r["expected_fee"], r["expected_net"], "კი" if r["bank_completed"] else "არა",
             r["actual_fee"], r["actual_net"], r["received_on"].isoformat() if r["received_on"] else None,
-            "კი" if r["needs_review"] else "არა"] for r in financing["rows"]]
+            "კი" if r["needs_review"] else "არა"] for r in financing_orders]
         sheets.append(("კრედოს დაფინანსება", ["შექმნა", "შეკვეთა", "საწყისი შეთავაზება", "სრული დაფინანსება ₾",
             "მოსალოდნელი 3% ₾", "მოსალოდნელი ჩარიცხვა ₾", "ბანკში დასრულებული", "ამონაწერის საკომისიო ₾",
             "ამონაწერის ჩარიცხვა ₾", "ამონაწერის თარიღი", "გადასამოწმებელი"], financing_rows))
@@ -204,7 +213,7 @@ def export_response(report):
             "3% ბიზნესის ხარჯია, მომხმარებლის დამატება 0. მოსალოდნელი თანხა ამონაწერით დადასტურებულ ჩარიცხვას არ ნიშნავს.",
             "ფაქტობრივი უცნობი თანხა ცარიელია. საკომისიოს დღგ/საგადასახადო მოპყრობა აქ არ განისაზღვრება."]
         detail_rows = []
-        for row in financing["rows"]:
+        for row in financing_orders:
             details = row["order_details"]
             buyer_values = [details["buyer"][key] or None for key, _, _ in BUYER_COLUMNS]
             for index, item in enumerate(details["items"]):
@@ -218,9 +227,9 @@ def export_response(report):
             "განაცხადის შექმნის პერიოდით; შეკვეთაზე შენახული მყიდველი და ყველა პროდუქტი, ჩარიცხვის დადასტურებამდეც.",
             "შეკვეთის თანხები პირველ პროდუქტზე ერთხელაა; მიღებული ფულის ჯამს არ ემატება.",
             "ძიება არჩევს შეკვეთებს; ამ ფურცელზე მათი სრული შემადგენლობაა. ცარიელი მონაცემი უცნობია ან არ ეხება მყიდველს."]
-    buyers_by_order = {buyer["order_number"]: buyer for buyer in report.get("buyers", [])}
-    for row in financing["rows"] if financing else []:
-        buyer = row["order_details"]["buyer"]
+    buyers_by_order = {}
+    for group in newest_orders_first([*groups, *financing_orders]):
+        buyer = group["buyer"] if "buyer" in group else group["order_details"]["buyer"]
         buyers_by_order.setdefault(buyer["order_number"], buyer)
     buyers = list(buyers_by_order.values())
     sheets.append(("მყიდველები", [label for _, label, _ in BUYER_COLUMNS],
