@@ -120,12 +120,20 @@ class OrderWingoAdminMixin:
             raise Http404
         return order
 
+    def _wingo_order_url(self, order):
+        return reverse("admin:commerce_order_change", args=[order.pk])
+
+    def _wingo_submit_options(self):
+        return {}
+
     def _wingo_action(self, request, order, *, title, action, form=None, recovery=False, tracking=False):
+        request.current_app = self.admin_site.name
         return TemplateResponse(request, "admin/commerce/order/wingo_action.html", {
             **self.admin_site.each_context(request), "opts": self.model._meta, "original": order,
             "title": title, "action": action, "form": form, "recovery": recovery, "tracking": tracking,
             "delivery_summary": delivery_summary(order),
-            "cancel_url": reverse("admin:commerce_order_change", args=[order.pk]),
+            "cancel_url": self._wingo_order_url(order),
+            "warehouse_view": self.admin_site.name == "warehouse",
         })
 
     def wingo_submit_view(self, request, object_id):
@@ -134,7 +142,7 @@ class OrderWingoAdminMixin:
             return HttpResponseNotAllowed(["GET", "POST"])
         if not can_submit(order):
             self.message_user(request, "გაგზავნა შეუძლებელია. გადაამოწმეთ გადახდა და არსებული გზავნილის შედეგი.", messages.WARNING)
-            return HttpResponseRedirect(reverse("admin:commerce_order_change", args=[order.pk]))
+            return HttpResponseRedirect(self._wingo_order_url(order))
         try:
             deadline = booking_deadline(order)
         except DeliveryQuoteError:
@@ -143,7 +151,7 @@ class OrderWingoAdminMixin:
         form = WingoPrepareForm(request.POST if request.method == "POST" else None, late=late)
         if request.method == "POST" and form.is_valid():
             try:
-                shipment = submit_shipment(order.pk, **form.cleaned_data)
+                shipment = submit_shipment(order.pk, **form.cleaned_data, **self._wingo_submit_options())
             except WingoError as exc:
                 if not can_submit(order):
                     shipment = WingoShipment.objects.filter(order=order).first()
@@ -161,7 +169,7 @@ class OrderWingoAdminMixin:
                     message = (CREATION_UNCONFIRMED_MESSAGE if shipment and
                                shipment.state in {"unknown", "submitting"} else str(exc))
                     self.message_user(request, message, messages.WARNING)
-                    return HttpResponseRedirect(reverse("admin:commerce_order_change", args=[order.pk]))
+                    return HttpResponseRedirect(self._wingo_order_url(order))
                 form.add_error(None, str(exc))
             else:
                 return self._wingo_submission_success(request, order, shipment, late=late)
@@ -171,7 +179,7 @@ class OrderWingoAdminMixin:
         self.log_change(request, order, "Wingo-ს გზავნილი შექმნილია." +
                         (" სტანდარტული მიტანის ვადის გადაწევა შეთანხმებულია მომხმარებელთან." if late else ""))
         self.message_user(request, f"გზავნილი წარმატებით შეიქმნა. ნომერი: {shipment.tracking_number}", messages.SUCCESS)
-        return HttpResponseRedirect(reverse("admin:commerce_order_change", args=[order.pk]))
+        return HttpResponseRedirect(self._wingo_order_url(order))
 
     def wingo_recover_view(self, request, object_id):
         order = self._wingo_order(request, object_id)
@@ -200,7 +208,7 @@ class OrderWingoAdminMixin:
             pdf = get_shipment_label(order.pk, size=size)
         except WingoError as exc:
             self.message_user(request, str(exc), messages.ERROR)
-            return HttpResponseRedirect(reverse("admin:commerce_order_change", args=[order.pk]))
+            return HttpResponseRedirect(self._wingo_order_url(order))
         response = FileResponse(BytesIO(pdf), content_type="application/pdf",
             as_attachment=request.GET.get("download") == "1", filename=f"wingo-order-{order.pk}-{size}.pdf")
         response["Cache-Control"] = "private, no-store"

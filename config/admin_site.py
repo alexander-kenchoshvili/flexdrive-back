@@ -1,5 +1,10 @@
 """Admin navigation labels/order only; Django still owns URLs and permissions."""
 from django.contrib.admin import AdminSite
+from django.contrib.admin.forms import AdminAuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm
+from django.shortcuts import redirect
+
+from commerce.warehouse_access import is_warehouse_worker
 
 
 # Keep app/model identities unchanged, including proxy models and custom admin URLs.
@@ -57,8 +62,27 @@ NAVIGATION = {
 }
 
 
+class FlexDriveAdminLoginForm(AdminAuthenticationForm):
+    def confirm_login_allowed(self, user):
+        if is_warehouse_worker(user):
+            return AuthenticationForm.confirm_login_allowed(self, user)
+        return super().confirm_login_allowed(user)
+
+
 class FlexDriveAdminSite(AdminSite):
     site_header = "FlexDrive Admin — თბილისის დრო (UTC+04:00)"
+    login_form = FlexDriveAdminLoginForm
+
+    def has_permission(self, request):
+        return super().has_permission(request) and not is_warehouse_worker(request.user)
+
+    def login(self, request, extra_context=None):
+        if is_warehouse_worker(request.user):
+            return redirect("warehouse:index")
+        response = super().login(request, extra_context)
+        if is_warehouse_worker(request.user):
+            return redirect("warehouse:index")
+        return response
 
     def get_app_list(self, request, app_label=None):
         # Filter through Django's existing permission checks before presentation.

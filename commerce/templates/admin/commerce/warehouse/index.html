@@ -1,0 +1,24 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}{% endblock %}
+{% block content %}
+<div class="module">
+  <table>
+    <thead><tr><th scope="col">შეკვეთის ნომერი</th></tr></thead>
+    <tbody>
+      {% for order in orders %}
+      <tr><td><a href="{% url 'warehouse:order' order.pk %}">{{ order.order_number }}</a></td></tr>
+      {% empty %}
+      <tr><td>საწყობისთვის მონიშნული შეკვეთები არ არის.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if orders.has_other_pages %}
+<p class="paginator">
+  {% if orders.has_previous %}<a href="?page={{ orders.previous_page_number }}">წინა</a>{% endif %}
+  {{ orders.number }} / {{ orders.paginator.num_pages }}
+  {% if orders.has_next %}<a href="?page={{ orders.next_page_number }}">შემდეგი</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

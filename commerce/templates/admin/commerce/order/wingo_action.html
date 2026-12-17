@@ -1,10 +1,12 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
 <p><strong>{{ original.order_number }}</strong></p>
+{% if not warehouse_view %}
 <p>მიმღები: {{ original.first_name }} {{ original.last_name }} · {{ original.phone }}<br>
 მისამართი: {{ original.city }}, {{ original.address_line }}<br>
 საერთო შეფუთული წონა: {{ original.shipping_weight_kg }} კგ<br>
 მომხმარებლის მიერ გადახდილი მიტანა: {{ original.delivery_price }} ₾</p>
+{% endif %}
 {% if delivery_summary %}<p><strong>{{ delivery_summary.label }}</strong><br>
 შეკვეთაზე ნაჩვენები ვადა: {{ delivery_summary.estimate_label|default:"—" }}</p>{% endif %}
 {% if tracking %}

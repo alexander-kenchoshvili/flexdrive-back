@@ -1,0 +1,30 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'warehouse:index' %}">საწყობის შეკვეთები</a> › {{ title }}</div>
+{% endblock %}
+{% block content %}
+<div class="module">
+  <table>
+    <thead><tr><th scope="col">ნაწილი</th><th scope="col">კოდი</th><th scope="col">რაოდენობა</th></tr></thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.product_name }}</td>
+        <td>{{ item.sku }}{% if item.internal_sku and item.internal_sku != item.sku %}<br>{{ item.internal_sku }}{% endif %}</td>
+        <td>{{ item.quantity }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3">შეკვეთაში ნივთები არ არის.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if show_wingo_submit %}
+<div class="submit-row"><a class="button" href="{{ wingo_submit_url }}">Wingo-ში გაგზავნა</a></div>
+{% elif show_wingo_label %}
+{% include "admin/commerce/order/wingo_label_buttons.html" %}
+{% else %}
+<p>ამ შეკვეთაზე გაგზავნა და სტიკერის ბეჭდვა ამჟამად მიუწვდომელია.</p>
+{% endif %}
+{% endblock %}

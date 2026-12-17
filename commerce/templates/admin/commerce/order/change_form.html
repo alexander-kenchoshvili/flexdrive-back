@@ -30,11 +30,7 @@
 </div>
 {% endif %}
 {% if show_wingo_label %}
-<div class="submit-row">
-  <a class="button" href="{{ wingo_label_url }}?size=a4" target="_blank" rel="noopener">სტიკერის გახსნა / ბეჭდვა — A4</a>
-  <a class="button" href="{{ wingo_label_url }}?size=small" target="_blank" rel="noopener">პატარა სტიკერის გახსნა / ბეჭდვა</a>
-  <a class="button" href="{{ wingo_label_url }}?size=a4&amp;download=1">PDF ჩამოტვირთვა — A4</a>
-</div>
+{% include "admin/commerce/order/wingo_label_buttons.html" %}
 {% endif %}
 {% if return_case_url %}<p><a href="{{ return_case_url }}">დაბრუნების ჩანაწერის ნახვა</a></p>{% endif %}
 {% if wingo_return_tracking_number %}<p><strong>Wingo-ს უკუგზავნილის ნომერი:</strong> {{ wingo_return_tracking_number }}</p>{% endif %}

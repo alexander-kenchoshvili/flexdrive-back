@@ -519,6 +519,9 @@ class WishlistItem(TimeStampedModel):
 class Order(TimeStampedModel):
     objects = ProtectedFinancialManager()
 
+    show_in_warehouse = models.BooleanField(
+        "საწყობისთვის ჩვენება", default=False, db_default=False,
+    )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         related_name="orders",

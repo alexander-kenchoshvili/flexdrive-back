@@ -359,6 +359,7 @@ class OrderAdmin(OrderWingoAdminMixin, admin.ModelAdmin):
                     "payment_method",
                     "payment_status",
                     "status",
+                    "show_in_warehouse",
                     "stock_already_adjusted",
                 )
             },

@@ -201,12 +201,15 @@ def _accept_created(order, shipment, result):
     return shipment
 
 
-def submit_shipment(order_id, *, parcel_count, prepared, client=None, late_delivery_confirmed=False):
+def submit_shipment(order_id, *, parcel_count, prepared, client=None, late_delivery_confirmed=False,
+                    require_warehouse_visibility=False):
     if prepared is not True:
         raise WingoShipmentError("დაადასტურეთ, რომ ნივთები შემოწმებულია, შეფუთულია და მზადაა კურიერისთვის.")
     token = uuid4()
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order_id)
+        if require_warehouse_visibility and not order.show_in_warehouse:
+            raise WingoShipmentError("შეკვეთა საწყობის განყოფილებაში აღარ არის ხელმისაწვდომი.")
         if not can_submit(order):
             raise WingoShipmentError("გაგზავნა შეუძლებელია. გადაამოწმეთ გადახდა და უკვე გაგზავნილი მოთხოვნის შედეგი.")
         carrier = client or WingoClient.from_settings()
