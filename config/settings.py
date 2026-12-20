@@ -376,6 +376,11 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", DEVELOPMENT_SECRET_KEY)
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = _parse_bool_env("DJANGO_DEBUG", True)
 
+if IS_PRODUCTION and not DEBUG and not TESTING:
+    from .sentry_monitoring import initialize_sentry
+
+    initialize_sentry()
+
 COOKIE_SECURE_BY_DEFAULT = not DEBUG
 COOKIE_SAMESITE_BY_DEFAULT = "Lax"
 
