@@ -542,18 +542,29 @@ class BlogPostListAPIView(generics.ListAPIView):
         return queryset
 
     def _category_facets(self):
-        queryset = (
+        filtered = (
             self._filtered_queryset(include_category=False)
             .exclude(blog_post__category__isnull=True)
             .exclude(blog_post__category__exact="")
+        )
+        queryset = (
+            filtered
             .values("blog_post__category")
             .annotate(count=Count("id"))
             .order_by(Lower("blog_post__category"))
         )
 
+        language = self._locale()
+        labels = {}
+        if language:
+            translated = filtered.order_by("id").values_list("blog_post__category", f"home_translations__{language}__category")
+            for category, label in translated:
+                if isinstance(label, str) and label.strip():
+                    labels.setdefault(category, label.strip())
         return [
             {
                 "name": item["blog_post__category"],
+                **({"label": labels[item["blog_post__category"]]} if item["blog_post__category"] in labels else {}),
                 "count": item["count"],
             }
             for item in queryset

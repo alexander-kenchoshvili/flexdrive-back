@@ -14,7 +14,7 @@ CACHE_GROUP_PAGES_FOOTER = "pages:footer:localized-v1"
 CACHE_GROUP_PAGES_SITE_SETTINGS = "pages:site-settings"
 CACHE_GROUP_PAGES_CONTENT = "pages:content:localized-v3"
 CACHE_GROUP_VEHICLE_PAGES = "pages:vehicles:localized-v1"
-CACHE_GROUP_PAGES_BLOG_LIST = "pages:blog-list:localized-v2"
+CACHE_GROUP_PAGES_BLOG_LIST = "pages:blog-list:localized-v3"
 CACHE_GROUP_CATALOG_CATEGORIES = "catalog:categories:localized-v2"
 
 

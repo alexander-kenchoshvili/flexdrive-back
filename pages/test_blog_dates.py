@@ -100,3 +100,26 @@ class BlogModificationDatesTests(APITestCase):
             self.blog.excerpt = "Changed excerpt"
             self.blog.save()
         self.assert_public_dates(self.blog.updated_at)
+
+    def test_category_facet_localizes_the_label_and_preserves_the_filter_value(self):
+        self.blog.category = "ავტომობილის მოვლა"
+        self.blog.save(update_fields=["category"])
+        self.item.home_translations = {
+            "en": {"title": "Article", "excerpt": "Overview", "editor": "<p>Article</p>", "category": "Car Care"},
+            "ru": {"title": "Статья", "excerpt": "Обзор", "editor": "<p>Статья</p>", "category": "Уход за автомобилем"},
+        }
+        self.item.save(update_fields=["home_translations"])
+
+        for language, label in (("en", "Car Care"), ("ru", "Уход за автомобилем")):
+            with self.subTest(language=language):
+                response = self.client.get(reverse("blog-post-list"), {
+                    "locale": language, "category": self.blog.category,
+                })
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.data["count"], 1)
+                self.assertEqual(response.data["facets"]["categories"], [
+                    {"name": self.blog.category, "label": label, "count": 1},
+                ])
+
+        response = self.client.get(reverse("blog-post-list"))
+        self.assertEqual(response.data["facets"]["categories"], [{"name": self.blog.category, "count": 1}])
