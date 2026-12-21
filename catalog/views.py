@@ -12,6 +12,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
 from common.cache_utils import CACHE_GROUP_CATALOG_CATEGORIES, cache_api_response
+from .localization import catalog_locale, translated_catalog_products
 from .models import (
     Brand,
     Category,
@@ -29,6 +30,8 @@ from .models import (
 )
 from .serializers import (
     CategorySerializer,
+    LOCALIZED_PLACEMENTS,
+    LOCALIZED_SIDES,
     PLACEMENT_LABELS_KA,
     ProductDetailSerializer,
     ProductListSerializer,
@@ -44,7 +47,7 @@ from .oem import oem_search_patterns
 from .recommendations import recommended_products
 from .related_products import related_product_ids
 from .variant_hints import LABELS, allowed_variants, annotate_variant_priority, parse_variant_query
-from .collection_pages import filter_part, part_label
+from .collection_pages import filter_part, localized_part_label, part_label
 from .category_tree import CategoryTree
 
 
@@ -330,7 +333,7 @@ def _vehicle_search_terms(value):
     return tuple(terms)
 
 
-def _product_search_filter(search_terms, include_descriptions=False, name_only=False, transliterate=False):
+def _product_search_filter(search_terms, include_descriptions=False, name_only=False, transliterate=False, locale=None):
     query = Q()
     fields = ["name", "internal_sku", "manufacturer_part_number"]
     if include_descriptions:
@@ -343,6 +346,8 @@ def _product_search_filter(search_terms, include_descriptions=False, name_only=F
         value = rf"(^|[^0-9.]){re.escape(term)}($|[^0-9.])" if numeric else term
         for field in fields:
             query |= Q(**{f"{field}__{lookup}": value})
+            if locale and field in ("name", "short_description", "description"):
+                query |= Q(**{f"catalog_translations__{locale}__{field}__iregex": value if numeric else re.escape(term)})
         pattern = _latin_to_georgian_pattern(term.lower()) if transliterate else None
         if pattern:
             for field in fields:
@@ -350,7 +355,7 @@ def _product_search_filter(search_terms, include_descriptions=False, name_only=F
     return query
 
 
-def _product_token_filter(tokens, include_descriptions=False, name_only=False):
+def _product_token_filter(tokens, include_descriptions=False, name_only=False, locale=None):
     query = Q()
     for token in dict.fromkeys(tokens):
         terms = _unique_search_terms([
@@ -360,6 +365,7 @@ def _product_token_filter(tokens, include_descriptions=False, name_only=False):
         token_query = _product_search_filter(
             terms, include_descriptions=include_descriptions, name_only=name_only,
             transliterate=bool(_latin_to_georgian_pattern(token)),
+            locale=locale,
         )
         query &= token_query
     return query
@@ -725,7 +731,7 @@ def _resolve_search_parts(raw_query):
     }
 
 
-def _apply_catalog_search(queryset, search_context, include_descriptions=False):
+def _apply_catalog_search(queryset, search_context, include_descriptions=False, locale=None):
     if not search_context:
         return queryset
 
@@ -749,7 +755,7 @@ def _apply_catalog_search(queryset, search_context, include_descriptions=False):
         if search_parts["product_query"]:
             # Test the inexpensive product words before attribute regex fallbacks.
             query &= _product_token_filter(
-                _search_tokens(search_parts["product_query"]), include_descriptions=include_descriptions,
+                _search_tokens(search_parts["product_query"]), include_descriptions=include_descriptions, locale=locale,
             )
         vehicle_filter = search_parts["vehicle_filter"]
         if vehicle_filter:
@@ -776,7 +782,7 @@ def _apply_catalog_search(queryset, search_context, include_descriptions=False):
             # A name word (e.g. Sport) may also be a vehicle prefix (Sportage).
             # Literal name matches must survive that interpretation. Explicit
             # catalog filters still apply because they constrain the base queryset.
-            literal_name_query = _product_token_filter(search_context["tokens"], name_only=True)
+            literal_name_query = _product_token_filter(search_context["tokens"], name_only=True, locale=locale)
             if vehicle_filter.get("year") is not None:
                 # A year mentioned in a title must not override compatibility.
                 literal_name_query &= vehicle_query
@@ -786,7 +792,7 @@ def _apply_catalog_search(queryset, search_context, include_descriptions=False):
 
     if search_context["tokens"]:
         return queryset.filter(
-            _product_token_filter(search_context["tokens"], include_descriptions=include_descriptions)
+            _product_token_filter(search_context["tokens"], include_descriptions=include_descriptions, locale=locale)
             | identifier_query
         )
 
@@ -1059,6 +1065,8 @@ class ProductListAPIView(generics.ListAPIView):
         )
 
         params = self.request.query_params
+        locale = catalog_locale(self.request)
+        queryset = translated_catalog_products(queryset, locale)
         recommendation_queryset = queryset
         self.vehicle_filter = _resolve_vehicle_filter(params)
 
@@ -1116,6 +1124,7 @@ class ProductListAPIView(generics.ListAPIView):
             queryset,
             search_context,
             include_descriptions=True,
+            locale=locale,
         )
 
         # Keep the available refinement vocabulary scoped to the searched
@@ -1236,7 +1245,13 @@ class ProductListAPIView(generics.ListAPIView):
         if page is not None:
             self.paginator.facets = facets
             self.paginator.vehicle_variant_label = variant_label
-            self.paginator.part_name = part_label(page[0].name) if page and request.query_params.get("part") else None
+            self.paginator.part_name = None
+            if page and request.query_params.get("part"):
+                product = page[0]
+                self.paginator.part_name = (
+                    localized_part_label(product.catalog_translations, catalog_locale(request))
+                    or part_label(product.name)
+                )
             serializer = self.get_serializer(page, many=True)
             return self.get_paginated_response(serializer.data)
 
@@ -1251,9 +1266,12 @@ class ProductListAPIView(generics.ListAPIView):
     def _build_facets(self, queryset):
         tree = CategoryTree()
         counts, _ = tree.totals(queryset)
-        category_facets = [{"id": pk, "name": tree.rows[pk]["name"],
-                            "slug": tree.rows[pk]["slug"], "parent": tree.rows[pk]["parent_id"], "count": count}
-                           for pk, count in sorted(counts.items(), key=lambda pair: tree.rows[pair[0]]["name"])]
+        locale = catalog_locale(self.request)
+        category_facets = []
+        for pk, count in sorted(counts.items(), key=lambda pair: tree.rows[pair[0]]["name"]):
+            reference = tree.references(pk, locale=locale)[-1]
+            category_facets.append({"id": pk, "name": reference["name"], "slug": reference["slug"],
+                                    "parent": tree.rows[pk]["parent_id"], "count": count})
 
         brand_rows = (
             self.refinement_choices_queryset.exclude(brand__isnull=True)
@@ -1324,6 +1342,10 @@ class ProductListAPIView(generics.ListAPIView):
             selected = self.refinement_filters.get(field)
             if selected and not any(row["value"] == selected for row in choices):
                 choices.append({"value": selected, "label": labels.get(selected, selected), "count": 0})
+        if locale:
+            for choices, labels in ((placement_facets, LOCALIZED_PLACEMENTS[locale]), (side_facets, LOCALIZED_SIDES[locale])):
+                for choice in choices:
+                    choice["label"] = labels.get(choice["value"], choice["label"])
 
         price_stats = queryset.aggregate(min_price=Min("price"), max_price=Max("price"))
         return {
@@ -1384,7 +1406,8 @@ class ProductSuggestionAPIView(generics.ListAPIView):
                 Q(is_universal_fitment=True) | Q(fitments__in=matching_fitments)
             ).distinct()
         search_context = _build_search_context(search_query)
-        queryset = _apply_catalog_search(queryset, search_context)
+        locale = catalog_locale(self.request)
+        queryset = _apply_catalog_search(translated_catalog_products(queryset, locale), search_context, locale=locale)
         rank_variants = vehicle_filter and vehicle_filter["variant_label"]
         if rank_variants:
             queryset = annotate_variant_priority(
@@ -1474,11 +1497,12 @@ class ProductDetailAPIView(generics.RetrieveAPIView):
                 )
             )
 
-        return (
+        queryset = (
             Product.objects.filter(status=ProductStatus.PUBLISHED, category_id__in=CategoryTree().active_ids)
             .select_related("category", "brand")
             .prefetch_related(*prefetches)
         )
+        return translated_catalog_products(queryset, catalog_locale(self.request))
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -1498,6 +1522,7 @@ class ProductDetailAPIView(generics.RetrieveAPIView):
             status=ProductStatus.PUBLISHED,
             category_id=product.category_id,
         ).exclude(pk=product.pk).order_by("-is_featured", "-created_at", "-id")
+        candidates = translated_catalog_products(candidates, catalog_locale(self.request))
         ids = related_product_ids(product, candidates, source_fitments,
                                   matching_fitments, self.vehicle_filter)
         if not ids:
@@ -1677,9 +1702,12 @@ class CategoryListAPIView(generics.ListAPIView):
     def get_queryset(self):
         include_empty = _parse_bool(self.request.query_params.get("include_empty"), "include_empty")
         self.category_tree = CategoryTree()
-        self.category_counts, _ = self.category_tree.totals()
+        locale = catalog_locale(self.request)
+        products = translated_catalog_products(Product.objects.filter(status=ProductStatus.PUBLISHED), locale)
+        self.category_counts, _ = self.category_tree.totals(products)
         ids = self.category_tree.active_ids if include_empty else set(self.category_counts)
-        return Category.objects.filter(pk__in=ids).order_by("sort_order", "name")
+        queryset = Category.objects.filter(pk__in=ids).order_by("sort_order", "name")
+        return queryset.filter(**{f"catalog_translations__{locale}__published": True}) if locale else queryset
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
@@ -1698,8 +1726,11 @@ class CategoryDetailAPIView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         self.category_tree = CategoryTree()
-        self.category_counts, _ = self.category_tree.totals()
-        return Category.objects.filter(pk__in=self.category_tree.active_ids)
+        locale = catalog_locale(self.request)
+        products = translated_catalog_products(Product.objects.filter(status=ProductStatus.PUBLISHED), locale)
+        self.category_counts, _ = self.category_tree.totals(products)
+        queryset = Category.objects.filter(pk__in=self.category_tree.active_ids)
+        return queryset.filter(**{f"catalog_translations__{locale}__published": True}) if locale else queryset
 
     def get_serializer_context(self):
         context = super().get_serializer_context()

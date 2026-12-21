@@ -74,6 +74,26 @@ class CollectionPageTests(APITestCase):
         self.assertEqual(context["breadcrumbs"][-1]["url"], self.path)
         self.assertEqual(Page.objects.count(), count)
 
+    def test_translated_heading_uses_parts_for_the_selected_year_without_changing_identity(self):
+        Product.objects.filter(pk=self.old.pk).update(catalog_translations={
+            "en": {"name": "Left headlight", "published": True},
+            "ru": {"name": "Левая фара", "published": True},
+        })
+        Product.objects.filter(pk=self.right.pk).update(catalog_translations={
+            "en": {"name": "Right headlight", "published": True},
+            "ru": {"name": "Правая фара", "published": True},
+        })
+        Product.objects.filter(pk=self.new.pk).update(catalog_translations={
+            "en": {"name": "LED headlight", "published": True},
+        })
+        result = resolve_landing(self.path)
+        data = result["secondary"]["catalog_landing"]["data"]
+        self.assertEqual(result["seo"]["canonical"], self.path)
+        self.assertEqual(data["vehicle_model"]["part"], self.part)
+        self.assertEqual(data["vehicle_model"]["localized_part_names"], {"en": "headlight", "ru": "фара"})
+        self.assertEqual(data["home_translations"]["en"]["title"], "Subaru Forester 2010 — headlight")
+        self.assertEqual(data["home_translations"]["ru"]["title"], "Subaru Forester 2010 — фара")
+
     def test_unknown_empty_cross_make_and_unpublished_combinations_are_404(self):
         for path in [self.path.replace("/2010/", "/2007/"), self.path.replace(self.make.slug, "wrong-make"),
                      self.path + "-invented", "/parts/x/y/2010/unknown", "/parts/x/y/2010/unknown/extra"]:

@@ -898,12 +898,14 @@ class PublicPagesCacheTests(APITestCase):
             slug="catalog",
             show_in_menu=True,
             order=1,
+            menu_name_ru="Каталог",
         )
 
         first_response = self.client.get(reverse("menu"))
         second_response = self.client.get(reverse("menu"))
 
         page.name = "Updated Catalog"
+        page.menu_name_en = "Parts Catalog"
         with self.captureOnCommitCallbacks(execute=True):
             page.save()
 
@@ -912,8 +914,10 @@ class PublicPagesCacheTests(APITestCase):
         self.assertEqual(first_response.status_code, 200)
         self.assertEqual(first_response.headers["X-Cache-Status"], "MISS")
         self.assertEqual(second_response.headers["X-Cache-Status"], "HIT")
+        self.assertEqual(second_response.data[0]["localized_names"], {"ru": "Каталог"})
         self.assertEqual(third_response.headers["X-Cache-Status"], "MISS")
         self.assertEqual(third_response.data[0]["name"], "Updated Catalog")
+        self.assertEqual(third_response.data[0]["localized_names"], {"en": "Parts Catalog", "ru": "Каталог"})
 
     def test_get_current_content_returns_miss_then_hit_and_invalidates_on_content_item_save(self):
         page = Page.objects.create(name="Main", slug="main")

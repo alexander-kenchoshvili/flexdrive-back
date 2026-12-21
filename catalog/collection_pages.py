@@ -17,15 +17,24 @@ from django.utils.text import slugify
 from common.cache_utils import CACHE_GROUP_VEHICLE_PAGES, _cache_key
 from .models import Product, ProductFitment, ProductStatus
 from .category_tree import CategoryTree
+from .localization import LANGUAGES, catalog_translation
 
 
 _SIDE = re.compile(r"\(?\b(?:LH|RH|LEFT|RIGHT)\b\)?|\b(?:მარცხენა|მარჯვენა)\b", re.I)
+_RUSSIAN_SIDE = re.compile(r"\(?\b(?:левый|левое|левая|левые|правый|правое|правая|правые)\b\)?", re.I)
 
 
 def part_label(name):
     # Only side markers are grouped. LED/trim/material/front/rear facts survive.
     label = re.sub(r"\(\s*\)", " ", _SIDE.sub(" ", str(name or "")))
     return re.sub(r"\s+", " ", label).strip(" -–—,")
+
+
+def localized_part_label(translations, locale):
+    name = catalog_translation(translations, locale).get("name")
+    if not name:
+        return ""
+    return part_label(_RUSSIAN_SIDE.sub(" ", name) if locale == "ru" else name)
 
 
 def part_key(category_slug, name):
@@ -43,7 +52,7 @@ def landing_path(make, model, part, year=None):
 
 
 def collection_inventory():
-    key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-collections-v3")
+    key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-collections-v4")
     if settings.CACHE_ENABLED:
         saved = cache.get(key)
         if saved is not None:
@@ -52,7 +61,7 @@ def collection_inventory():
     tree = CategoryTree()
     for row in Product.objects.filter(status=ProductStatus.PUBLISHED, category_id__in=tree.active_ids).values(
         "id", "name", "collection_namespace", "category_id", "category__slug", "category__name", "category__seo_noindex",
-        "seo_noindex", "updated_at", "category__updated_at",
+        "seo_noindex", "updated_at", "category__updated_at", "catalog_translations",
     ).iterator():
         label = part_label(row["name"])
         if not label:
@@ -66,7 +75,12 @@ def collection_inventory():
         })
         group["product_ids"].add(row["id"])
         group["noindex"] = group["noindex"] and tree.noindex(row["category_id"])
-        products[row["id"]] = {**row, "part": part}
+        translated_labels = {}
+        for locale in LANGUAGES:
+            name = localized_part_label(row["catalog_translations"], locale)
+            if name:
+                translated_labels[locale] = name
+        products[row["id"]] = {**row, "part": part, "translated_labels": translated_labels}
 
     groups, models = {}, {}
     rows = ProductFitment.objects.filter(
@@ -100,7 +114,8 @@ def collection_inventory():
             if not product["seo_noindex"] and not tree.noindex(product["category_id"]):
                 group["index_years"].add(year)
         group["lastmod"] = max(group["lastmod"], changed) if group["lastmod"] else changed
-    result = {"parts": parts, "groups": groups, "models": models}
+    result = {"parts": parts, "groups": groups, "models": models,
+              "translated_labels": {pk: row["translated_labels"] for pk, row in products.items()}}
     if settings.CACHE_ENABLED:
         cache.set(key, result, timeout=settings.CACHE_TTL_CATALOG_VEHICLES)
     return result
@@ -167,9 +182,30 @@ def resolve_landing(path):
     description = f"{heading}. დაათვალიერე შესაბამისი ნაწილები, შეადარე ფასები და შეამოწმე პროდუქტის თავსებადობის დეტალები FlexDrive-ზე."
     context = {**vehicle, "url": canonical, "breadcrumbs": breadcrumbs, "year": year,
                "part": part, "part_name": item["name"]}
+    matching_ids = group["product_ids"] if year is None else group["years"][year]
+    translations = {}
+    vehicle_label = " ".join(str(value) for value in (vehicle["make"]["name"], vehicle["model"]["name"], year) if value is not None)
+    for locale in LANGUAGES:
+        labels = defaultdict(int)
+        for pk in matching_ids:
+            name = inventory["translated_labels"][pk].get(locale)
+            if name:
+                labels[name] += 1
+        if not labels:
+            continue
+        part_name = min(labels, key=lambda label: (-labels[label], label.casefold(), label))
+        title = f"{vehicle_label} — {part_name}"
+        subtitle = (
+            f"{title}. Browse matching parts, compare prices, and check fitment details on FlexDrive."
+            if locale == "en"
+            else f"{title}. Подберите подходящие запчасти, сравните цены и проверьте совместимость на FlexDrive."
+        )
+        translations[locale] = {"title": title, "subtitle": subtitle, "description": subtitle}
+        context.setdefault("localized_part_names", {})[locale] = part_name
     return {
         "secondary": {"catalog_landing": {"conf": {"unicId": "catalog_landing", "enabled": "1", "componentName": "ProductCatalog"},
-            "data": {"title": heading, "subtitle": description, "vehicle_model": context}}},
+            "data": {"title": heading, "subtitle": description, "vehicle_model": context,
+                     **({"home_translations": translations} if translations else {})}}},
         "seo": {"title": f"{heading} | FlexDrive", "description": description, "canonical": canonical, "noindex": noindex, "image": None},
         "canonical_path": canonical if str(path).rstrip("/") != canonical else None,
     }

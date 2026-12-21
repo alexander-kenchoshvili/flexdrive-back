@@ -2,6 +2,7 @@ from django.conf import settings
 from django.urls import reverse
 from rest_framework import serializers
 
+from catalog.localization import LANGUAGES, catalog_translation
 from catalog.models import Product, ProductStatus
 
 from .card_payments import (
@@ -330,6 +331,24 @@ class OrderLookupSerializer(serializers.Serializer):
         return attrs
 
 
+def _localized_product_labels(product, *, include_description=False):
+    labels = {}
+    for locale in LANGUAGES:
+        product_copy = catalog_translation(product.catalog_translations, locale)
+        category_copy = catalog_translation(product.category.catalog_translations, locale)
+        if product_copy or category_copy:
+            labels[locale] = {
+                "name": product_copy.get("name") or product.name,
+                "category": category_copy.get("name") or product.category.name,
+                "product_localized": bool(product_copy),
+            }
+            if include_description:
+                labels[locale]["short_description"] = (
+                    product_copy.get("short_description") or product.short_description
+                )
+    return labels
+
+
 class CartItemSerializer(serializers.ModelSerializer):
     product_id = serializers.IntegerField(source="product.id", read_only=True)
     slug = serializers.CharField(source="product.public_slug", read_only=True)
@@ -392,6 +411,13 @@ class CartItemSerializer(serializers.ModelSerializer):
             "name": obj.product.category.name,
             "slug": obj.product.category.slug,
         }
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        labels = _localized_product_labels(obj.product)
+        if labels:
+            data["localized_labels"] = labels
+        return data
 
     def get_primary_image(self, obj):
         request = self.context.get("request")
@@ -511,6 +537,13 @@ class BuyNowSessionSerializer(serializers.ModelSerializer):
     def _get_issues(self, obj):
         return get_buy_now_session_issue_data(obj)
 
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        labels = _localized_product_labels(obj.product)
+        if labels:
+            data["localized_labels"] = labels
+        return data
+
     def get_is_purchasable(self, obj):
         return get_product_availability_issue(obj.product) == "available"
 
@@ -577,6 +610,13 @@ class WishlistItemSerializer(serializers.ModelSerializer):
             "category",
             "primary_image",
         )
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        labels = _localized_product_labels(obj.product, include_description=True)
+        if labels:
+            data["localized_labels"] = labels
+        return data
 
     def get_category(self, obj):
         return {

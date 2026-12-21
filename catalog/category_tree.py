@@ -4,12 +4,13 @@ from collections import defaultdict
 from django.db.models import Count, Max
 
 from .models import Category, Product, ProductStatus
+from .localization import catalog_translation
 
 
 class CategoryTree:
     def __init__(self):
         self.rows = {row["id"]: row for row in Category.objects.values(
-            "id", "parent_id", "name", "slug", "is_active", "sort_order", "seo_noindex",
+            "id", "parent_id", "name", "slug", "is_active", "sort_order", "seo_noindex", "catalog_translations",
         )}
         self.paths = {}
         for pk in self.rows:
@@ -38,11 +39,11 @@ class CategoryTree:
                     if str(row["id"]) == str(value) or row["slug"] == str(value)), None)
         return self.descendants.get(row["id"], set()) if row else set()
 
-    def references(self, pk, include_self=True):
+    def references(self, pk, include_self=True, locale=None):
         path = self.paths.get(pk, [])
         if not include_self:
             path = path[:-1]
-        return [{"id": row["id"], "name": row["name"], "slug": row["slug"],
+        return [{"id": row["id"], "name": catalog_translation(row["catalog_translations"], locale).get("name") or row["name"], "slug": row["slug"],
                  "url": f"/catalog/category/{row['slug']}"} for row in path]
 
     def noindex(self, pk):

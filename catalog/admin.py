@@ -469,6 +469,7 @@ class CategoryAdmin(admin.ModelAdmin):
                 )
             },
         ),
+        ("English and Russian", {"fields": ("catalog_translations",)}),
         (
             "Category image",
             {
@@ -960,6 +961,7 @@ class ProductAdmin(admin.ModelAdmin):
             },
         ),
         ("Descriptions", {"fields": ("short_description", "description")}),
+        ("English and Russian", {"fields": ("catalog_translations",)}),
         (
             "Pricing",
             {

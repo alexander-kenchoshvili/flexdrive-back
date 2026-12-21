@@ -1,6 +1,8 @@
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
+from django.contrib import admin
+from django.contrib.auth import get_user_model
 from django.test import TestCase, RequestFactory
 
 from .hero import is_internal_hero_url
@@ -82,3 +84,31 @@ class HeroSlideTests(TestCase):
             with self.captureOnCommitCallbacks(execute=True):
                 slide.delete()
             self.assertTrue(invalidate.called)
+
+    def test_admin_manages_copy_and_home_only_exposes_complete_published_language(self):
+        self.page.slug = "main"
+        # The seeded main page may already exist in a migrated test database.
+        Page.objects.filter(slug="main").exclude(pk=self.page.pk).update(slug="original-main-test")
+        self.page.save(update_fields=["slug"])
+        self.hero.page = self.page
+        request = RequestFactory().get("/")
+        request.user = get_user_model()(is_staff=True, is_superuser=True)
+        component_admin = admin.site._registry[Component]
+        form_type = component_admin.get_form(request, self.hero)
+        data = {"page": self.page.pk, "component_type": self.hero.component_type_id,
+                "position": 0, "enabled": True, "title": self.hero.title,
+                "subtitle": self.hero.subtitle, "button_text": self.hero.button_text,
+                "ru_title": "Заголовок", "ru_subtitle": "Описание", "ru_published": True,
+                "en_title": "Draft"}
+        invalid = form_type(data, instance=self.hero)
+        self.assertIn("ru_button_text", invalid.errors)
+        form = form_type({**data, "ru_button_text": "Каталог"}, instance=self.hero)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        self.assertEqual(self.payload()["translations"]["ru"]["title"], "Заголовок")
+        self.assertNotIn("en", self.payload()["translations"])
+        slide = self.slide()
+        self.assertNotIn("translations", self.payload())
+        slide.hero_translations = {"ru": {"title": "Второй слайд", "button_text": "Каталог", "published": True}}
+        slide.save(update_fields=["hero_translations"])
+        self.assertEqual(self.payload()["slides"][0]["translations"]["ru"]["title"], "Второй слайд")

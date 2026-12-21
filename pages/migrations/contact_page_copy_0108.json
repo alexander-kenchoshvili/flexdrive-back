@@ -1,0 +1,266 @@
+{
+  "metadata": {
+    "seo_title": {
+      "source_digest": "d005d759ef513ed8f44d3ff2b3f3a1f415466da52fad3d281125c159f4a7cd13",
+      "en": "Contact",
+      "ru": "Контакты"
+    },
+    "seo_description": {
+      "source_digest": "066ae92202f890b31098005a2f78fb690dfb154769e270033b6623f1c8b5c9f5",
+      "en": "Get in touch with FlexDrive about an order, a part, delivery, or returns. Find our contact form, support channels, and helpful links in one place.",
+      "ru": "Свяжитесь с FlexDrive по вопросам заказа, запчастей, доставки или возврата. Форма обратной связи, каналы поддержки и полезные ссылки собраны на одной странице."
+    }
+  },
+  "items": {
+    "contact_topic": {
+      "პროდუქტის შესახებ": {
+        "title": {
+          "source_digest": "d7b0f6fe59c8c1a92d3ee15bfa4bf251208d41d1a8ef7370c8bee4255cbb2a69",
+          "en": "Product questions",
+          "ru": "Вопрос о товаре"
+        },
+        "description": {
+          "source_digest": "48a70362d90d949988c18c1e3634439b27d9a4a14c6f706ff09d8e4233eab1e3",
+          "en": "Ask about product features, compatibility, or choosing a part.",
+          "ru": "Уточните характеристики, совместимость или выбор детали."
+        }
+      },
+      "შეკვეთის სტატუსი": {
+        "title": {
+          "source_digest": "b37e294dce9e94a40a121731c6d51cc68063715526a1cae15139616228ff02c0",
+          "en": "Order status",
+          "ru": "Статус заказа"
+        },
+        "description": {
+          "source_digest": "9a6fa6e40e5615bc8b1a7b87f3a50d478864f696070ad47d7a2b129fcd64ccdc",
+          "en": "Ask about processing, the current stage, or order status.",
+          "ru": "Узнайте об обработке, текущем этапе или статусе заказа."
+        }
+      },
+      "მიწოდება": {
+        "title": {
+          "source_digest": "9d347b73e061f043f5be24224c04e3f3cb2e3f8b9612b04aebc8fe949f52f099",
+          "en": "Delivery",
+          "ru": "Доставка"
+        },
+        "description": {
+          "source_digest": "5e4b632cbcb73d41cab0383f2fb5d942a3bdb165592bde7eb8d38a52cfbc2272",
+          "en": "Ask about delivery times, addresses, regions, or delivery arrangements.",
+          "ru": "Уточните сроки, адрес, регионы или другие детали доставки."
+        }
+      },
+      "დაბრუნება": {
+        "title": {
+          "source_digest": "4298aa6830d98d652064435ef4921a0acc24e289dc345e34d2052e106e4f98a9",
+          "en": "Returns",
+          "ru": "Возврат"
+        },
+        "description": {
+          "source_digest": "43ca0405b6df3e11109f2392c4badb175c28a5d4dfb815bb2fc1c1d2f93be21f",
+          "en": "Ask about a return request, a defective item, or a refund.",
+          "ru": "Задайте вопрос о возврате, дефектном товаре или возврате денег."
+        }
+      },
+      "სხვა": {
+        "title": {
+          "source_digest": "cbad27f70cd5f4a26251470e552ac148db60d656cd60c875eeb25442097aedf2",
+          "en": "Other",
+          "ru": "Другое"
+        },
+        "description": {
+          "source_digest": "a378941ac06dccabcc722d22438dc14ff9e10a3c96d4bee7ada88d38f8cc5327",
+          "en": "Get in touch about anything not listed above.",
+          "ru": "Свяжитесь с нами по любому другому вопросу."
+        }
+      }
+    },
+    "contact_notice": {
+      "სად დაგვიკავშირდეთ": {
+        "title": {
+          "source_digest": "41aa99566f24edc267ced382e9b88fefb7853f4d63bf6264dc032955231948ec",
+          "en": "How to reach us",
+          "ru": "Как с нами связаться"
+        }
+      },
+      "როდის მიიღებთ პასუხს": {
+        "title": {
+          "source_digest": "280da98749e0ec15e480ab52b456207a2b7195d9c792d4c56147c8c0102c466e",
+          "en": "When to expect a reply",
+          "ru": "Когда ждать ответа"
+        },
+        "description": {
+          "source_digest": "aeeb8159e0e34c9cde84465ecc09cbfe1ea2d7c99307518468dfb91499b024e7",
+          "en": "We handle messages as quickly as possible during business hours. Messages sent outside business hours receive a reply on the next business day.",
+          "ru": "В рабочее время мы обрабатываем сообщения как можно быстрее. На сообщения, отправленные в нерабочее время, отвечаем в следующий рабочий день."
+        },
+        "editor": {
+          "source_digest": "2562cb2b5197698376a5844854630e9e7cbd70a810a0aecbad62842180153fbe",
+          "en": "<ul><li>Include your order number so we can find the details faster.</li><li>If your question is about delivery or returns, the links below also provide more details.</li></ul>",
+          "ru": "<ul><li>Укажите номер заказа, чтобы мы быстрее нашли нужную информацию.</li><li>Если вопрос касается доставки или возврата, дополнительные сведения есть по ссылкам ниже.</li></ul>"
+        }
+      },
+      "სანამ მოგვწერთ, ჯერ აქაც გადახედეთ": {
+        "title": {
+          "source_digest": "73f6adb2342f2f650e8e47f6e575ef89ec42db1b204f9b5db6912a906f1156ae",
+          "en": "Before you send a message",
+          "ru": "Полезная информация перед обращением"
+        },
+        "description": {
+          "source_digest": "88438aff28b1d9b246a459b0f8d36bce1b398da219c7fa58b8bde5e55aec47ec",
+          "en": "We've put answers to common questions on separate pages so you can find them quickly.",
+          "ru": "Ответы на частые вопросы вынесены на отдельные страницы, чтобы нужную информацию было проще найти."
+        }
+      },
+      "რას უნდა ელოდოთ პასუხისგან": {
+        "title": {
+          "source_digest": "709e86f60818b3dba7e6f7fcc1d2fb6512037aec3901badec3092d61af03d71e",
+          "en": "What happens next",
+          "ru": "Что происходит дальше"
+        },
+        "description": {
+          "source_digest": "a30a2218f2e8e78d2ba6532b1816a7881f67390d76f0d84336a8feeb1a46fa2d",
+          "en": "We record each request, review the details, and route it to the right team.",
+          "ru": "Мы регистрируем каждое обращение, проверяем его детали и направляем в подходящий отдел."
+        }
+      },
+      "რით შეგვიძლია დაგეხმაროთ": {
+        "title": {
+          "source_digest": "eb4fc39782aa853eefbcb5c8de37066421831ac507a85ebfb9f524594fef4db3",
+          "en": "How we can help",
+          "ru": "Чем можем помочь"
+        },
+        "description": {
+          "source_digest": "773a1d099484d692c43e856ff7e043202e9ec29e39c9db97e6ab49177804981f",
+          "en": "Use the contact page to clarify a detail about a product, an order, or a service.",
+          "ru": "На этой странице можно уточнить информацию о товаре, заказе или услуге."
+        }
+      }
+    },
+    "contact_shortcut": {
+      "მიწოდება": {
+        "title": {
+          "source_digest": "9d347b73e061f043f5be24224c04e3f3cb2e3f8b9612b04aebc8fe949f52f099",
+          "en": "Delivery",
+          "ru": "Доставка"
+        },
+        "description": {
+          "source_digest": "63db8821a229f9ca2f26ae99340c27abaf3672a599e93e5ce1d2b936acd2ea46",
+          "en": "Delivery times, locations, and address information for Tbilisi and other regions.",
+          "ru": "Сроки, условия доставки по Тбилиси и регионам и требования к адресу."
+        }
+      },
+      "გადახდის მეთოდები": {
+        "title": {
+          "source_digest": "a2b3b2c22a96a30b0d0b21ce8b0d6dc7b0317c3b7e46cc0250c9601a58faebdf",
+          "en": "Payment methods",
+          "ru": "Способы оплаты"
+        },
+        "description": {
+          "source_digest": "48a0867e54dcc18a73e89d93b11618969abce988a96aabb321819d0934138092",
+          "en": "Available payment methods and what to do if a transaction fails.",
+          "ru": "Доступные способы оплаты и действия при неудачной транзакции."
+        }
+      },
+      "დაბრუნება": {
+        "title": {
+          "source_digest": "4298aa6830d98d652064435ef4921a0acc24e289dc345e34d2052e106e4f98a9",
+          "en": "Returns",
+          "ru": "Возврат"
+        },
+        "description": {
+          "source_digest": "3eb954ee5436e7646d9d781a4d2076deceb3c01b920342dcad9df2de04dfb6a0",
+          "en": "The 14-day return period, defective items, and refunds.",
+          "ru": "Возврат в течение 14 дней, действия при получении дефектного товара и возврат денег."
+        }
+      },
+      "კატალოგი": {
+        "title": {
+          "source_digest": "3f5f20a49aa11f8cfbf39b301e5901e4453dcf49b2e707bb23e41752dab95f81",
+          "en": "Catalog",
+          "ru": "Каталог"
+        },
+        "description": {
+          "source_digest": "d850cb1fdd8d93506edf6a9afe79c77c46b13210f7cc77e5f0ab8216d8f44a02",
+          "en": "Browse the full catalog and see current offers.",
+          "ru": "Откройте полный каталог и посмотрите актуальные предложения."
+        }
+      }
+    },
+    "contact_expectation": {
+      "მოთხოვნის დაფიქსირება": {
+        "title": {
+          "source_digest": "641049d7c14b04fd937b7eede75ca79fd58b7c3e04e4e3e359640c94a1f061f9",
+          "en": "Recording your request",
+          "ru": "Регистрация обращения"
+        },
+        "description": {
+          "source_digest": "775c64095bd5c84cd045292aa4e6f327cd7440fdde49b6364906625f8978cf54",
+          "en": "Your message is saved even if we reply outside the current business hours.",
+          "ru": "Ваше сообщение сохраняется, даже если мы сможем ответить только в следующий рабочий период."
+        }
+      },
+      "კონტექსტის გადამოწმება": {
+        "title": {
+          "source_digest": "bc8b6fa9fe4a4da4f1da90f92b49a31019ad6329b136b7c12510c10b067763f0",
+          "en": "Checking the details",
+          "ru": "Проверка деталей"
+        },
+        "description": {
+          "source_digest": "e9ec550137f20def77dc6183f5f95856d5057d28b3f5f39ca926e5367ab8c0d7",
+          "en": "For order inquiries, we check the order number, status, and relevant details.",
+          "ru": "По вопросам заказа мы проверяем номер, статус и другие необходимые сведения."
+        }
+      },
+      "სწორი არხით დახმარება": {
+        "title": {
+          "source_digest": "f38eb037c626db4c479123ba83e28cbbc9c441a871179f3dee8e316e43c7774c",
+          "en": "Getting the right support",
+          "ru": "Помощь по существу"
+        },
+        "description": {
+          "source_digest": "6a453db0983be6443ab39a6e7d7fa898dacf0b25dec94291fb863eb3f8f43e56",
+          "en": "We handle your inquiry according to its topic, whether it's a product question, order status, delivery, or a return.",
+          "ru": "Мы ответим по существу обращения, будь то вопрос о товаре, статус заказа, доставка или возврат."
+        }
+      }
+    },
+    "contact_reason": {
+      "პროდუქტის დაზუსტება": {
+        "title": {
+          "source_digest": "4aadc6baeb5cd63c7ca904228af26aeba7983f23b03025bec7e6b5169a1511eb",
+          "en": "Product questions",
+          "ru": "Уточнение по товару"
+        },
+        "description": {
+          "source_digest": "29c07678a5c15757be027e2ec96c8994214c1b19a03a558025b5dd4a06f4cdc0",
+          "en": "If you're comparing parts or checking compatibility, send us a specific question through the form.",
+          "ru": "Если вы сравниваете запчасти или уточняете совместимость, отправьте конкретный вопрос через форму."
+        }
+      },
+      "შეკვეთის სტატუსი": {
+        "title": {
+          "source_digest": "b37e294dce9e94a40a121731c6d51cc68063715526a1cae15139616228ff02c0",
+          "en": "Order status",
+          "ru": "Статус заказа"
+        },
+        "description": {
+          "source_digest": "3d3e181afb673aaf5d964dae0e8b794d17b8c32f0466abe23ac56cf63e3a2f1c",
+          "en": "Registered customers can see their order status in their account. We can also look it up if needed.",
+          "ru": "Зарегистрированные покупатели могут проверить статус в личном кабинете. При необходимости мы поможем найти информацию."
+        }
+      },
+      "მიწოდება, დაბრუნება და გადახდა": {
+        "title": {
+          "source_digest": "a8064d2f84804540525a8e6006cd6e2d2ccd7b26678f796ce035d1da8e6710d2",
+          "en": "Delivery, returns, and payments",
+          "ru": "Доставка, возврат и оплата"
+        },
+        "description": {
+          "source_digest": "5dbe097df0860dfb35e52ed437426fcdabf1d9d6afc7e5b71642ec9dd29247c3",
+          "en": "Contact our team directly if you need to clarify a specific rule or exception.",
+          "ru": "Свяжитесь с нашей командой напрямую, чтобы уточнить конкретное правило или исключение."
+        }
+      }
+    }
+  }
+}

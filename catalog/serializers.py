@@ -16,6 +16,16 @@ from .models import (
 )
 from .seo import product_fitment_labels, product_seo_description
 from .category_tree import CategoryTree
+from .localization import catalog_locale, catalog_translation
+
+LOCALIZED_SIDES = {
+    "en": dict(zip(ProductSide.values, ("Left", "Right", "Both", "Center"))),
+    "ru": dict(zip(ProductSide.values, ("Левая", "Правая", "Обе", "Центр"))),
+}
+LOCALIZED_PLACEMENTS = {
+    "en": dict(zip(ProductPlacement.values, ("Front", "Rear", "Upper", "Lower", "Inner", "Outer"))),
+    "ru": dict(zip(ProductPlacement.values, ("Спереди", "Сзади", "Сверху", "Снизу", "Внутри", "Снаружи"))),
+}
 
 
 def _category_tree(context):
@@ -116,6 +126,10 @@ class CategorySerializer(serializers.ModelSerializer):
     def get_seo(self, obj):
         request = self.context["request"]
         payload = _resolve_category_seo_payload(request, obj)
+        locale = catalog_locale(request)
+        if locale:
+            copy = catalog_translation(obj.catalog_translations, locale)
+            payload["description"] = copy.get("description", "")
         payload["noindex"] = _category_tree(self.context).noindex(obj.pk)
         return payload
 
@@ -125,7 +139,21 @@ class CategorySerializer(serializers.ModelSerializer):
         return self.context["category_counts"].get(obj.pk, 0)
 
     def get_ancestors(self, obj):
-        return _category_tree(self.context).references(obj.pk, include_self=False)
+        return _category_tree(self.context).references(obj.pk, include_self=False,
+                                                       locale=catalog_locale(self.context.get("request")))
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        copy = catalog_translation(obj.catalog_translations, catalog_locale(self.context.get("request")))
+        if copy.get("published"):
+            data["name"] = copy["name"]
+            data["image"]["alt_text"] = copy["name"]
+        localized_names = {language: text["name"] for language, text in obj.catalog_translations.items()
+                           if text.get("published")}
+        if localized_names:
+            data["available_locales"] = list(localized_names)
+            data["localized_names"] = localized_names
+        return data
 
 
 class VehicleMakeSerializer(serializers.ModelSerializer):
@@ -149,9 +177,40 @@ class VehicleEngineSerializer(serializers.ModelSerializer):
 
 
 class ProductSpecSerializer(serializers.ModelSerializer):
+    LABELS = {
+        "მწარმოებელი": ("manufacturer", "Manufacturer", "Производитель"),
+        "მანქანა": ("vehicle", "Vehicle", "Автомобиль"),
+        "თაობა": ("generation", "Generation", "Поколение"),
+        "მდებარეობა": ("placement", "Position", "Расположение"),
+        "მხარე": ("side", "Side", "Сторона"),
+    }
+
     class Meta:
         model = ProductSpec
         fields = ("key", "value", "sort_order")
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        locale = catalog_locale(self.context.get("request"))
+        label = self.LABELS.get(obj.key.strip().casefold())
+        if not locale or not label:
+            return data
+
+        code, english, russian = label
+        data["code"] = code
+        data["key"] = english if locale == "en" else russian
+        if code == "placement":
+            data["value"] = self.localize_choice(obj.value, PLACEMENT_LABELS_KA, LOCALIZED_PLACEMENTS[locale])
+        elif code == "side":
+            data["value"] = self.localize_choice(obj.value, SIDE_LABELS_KA, LOCALIZED_SIDES[locale])
+        return data
+
+    @staticmethod
+    def localize_choice(value, georgian_labels, localized_labels):
+        normalized = value.strip().casefold()
+        choice = next((code for code, label in georgian_labels.items()
+                       if normalized == label or normalized == code), None)
+        return localized_labels.get(choice, value)
 
 
 class ProductImageSerializer(serializers.ModelSerializer):
@@ -257,13 +316,40 @@ class ProductListSerializer(serializers.ModelSerializer):
         return {"id": obj.brand_id, "name": obj.brand.name, "slug": obj.brand.slug}
 
     def get_category(self, obj):
+        locale = catalog_locale(self.context.get("request"))
+        copy = catalog_translation(obj.category.catalog_translations, locale)
         return {
             "id": obj.category_id,
-            "name": obj.category.name,
+            "name": copy.get("name") if copy.get("published") else obj.category.name,
             "slug": obj.category.slug,
-            "ancestors": (_category_tree(self.context).references(obj.category_id, include_self=False)
+            "ancestors": (_category_tree(self.context).references(obj.category_id, include_self=False, locale=locale)
                           if obj.category.parent_id else []),
         }
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        locale = catalog_locale(self.context.get("request"))
+        copy = catalog_translation(obj.catalog_translations, locale)
+        if copy.get("published"):
+            for field in ("name", "short_description", "description"):
+                if field in data:
+                    data[field] = copy.get(field, "")
+            if "card" in data:
+                data["card"]["description"] = copy.get("short_description", "")
+            if "side_label" in data:
+                data["side_label"] = LOCALIZED_SIDES[locale].get(obj.side, data["side_label"])
+            if "placement_label" in data:
+                data["placement_label"] = LOCALIZED_PLACEMENTS[locale].get(obj.placement, data["placement_label"])
+        published = {language: text for language, text in obj.catalog_translations.items() if text.get("published")}
+        if published and "description" in data:
+            data["available_locales"] = list(published)
+        if published and "card" in data and not locale:
+            data["localized_cards"] = {
+                language: {"name": text["name"], "subtitle": text.get("short_description", ""),
+                           "category": catalog_translation(obj.category.catalog_translations, language).get("name") or obj.category.name}
+                for language, text in published.items()
+            }
+        return data
 
     def get_on_sale(self, obj):
         return obj.on_sale

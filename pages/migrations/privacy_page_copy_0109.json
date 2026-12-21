@@ -1,0 +1,148 @@
+{
+  "privacy-policy": {
+    "component_type": "PrivacyPolicy",
+    "component": {
+      "title": {
+        "source_digest": "db8cc5c75c1acfde73bf421c90d547036df9b0eecd05e391692850d9c0bd3262",
+        "en": "Privacy Policy",
+        "ru": "Политика конфиденциальности"
+      },
+      "subtitle": {
+        "source_digest": "7f1d72223aa14676f78343b41fa10f8b0882a8b01df2d1c3914398202115d539",
+        "en": "This page summarizes which data FlexDrive processes, why we use it, who may receive it, and how you can exercise your rights.",
+        "ru": "На этой странице кратко описано, какие данные обрабатывает FlexDrive, для чего они используются, кому могут передаваться и как воспользоваться своими правами."
+      },
+      "seo_title": {
+        "source_digest": "459fa4035148a9749872c5bf1e8903684638f1828e78ef299faa48caf2d14460",
+        "en": "Privacy Policy",
+        "ru": "Политика конфиденциальности"
+      },
+      "seo_description": {
+        "source_digest": "9fea9e3ef415f3a464130939b2e72ce81b9f800b2f70c22af362032513bd18f9",
+        "en": "FlexDrive's privacy policy covers personal data, cookies, analytics, marketing, payment providers, and customer rights.",
+        "ru": "Политика конфиденциальности FlexDrive: персональные данные, файлы cookie, аналитика, маркетинг, платёжные сервисы и права пользователей."
+      }
+    },
+    "items": {
+      "რა მონაცემებს ვამუშავებთ": {
+        "title": {
+          "source_digest": "22734148380f3c5758977c4dee7d273e3a8b69a8c576fe311bddd727574a2082",
+          "en": "What data we process",
+          "ru": "Какие данные мы обрабатываем"
+        },
+        "description": {
+          "source_digest": "881cdd13044ea4db3b88f7aae0b23b0930b9fefb51dd1d5bdc7bbca53cb8dc8e",
+          "en": "We collect the information needed for accounts, carts, orders, delivery, support, and security.",
+          "ru": "Мы собираем сведения, необходимые для работы аккаунта, корзины, заказов, доставки, поддержки и безопасности."
+        },
+        "editor": {
+          "source_digest": "a714141add2d029fb00826134d7b968007f7f23dde6767b34826b90cdc015308",
+          "en": "<p>FlexDrive LLC, identification number 406559040, is responsible for processing personal data on the FlexDrive website. This information reflects FlexDrive's current contact details.</p><p>We process data when you create an account, sign in, add a product to your cart or wishlist, place an order, use the contact form, or contact support.</p><ul><li>Account and profile: first name, last name, email address, phone number, city, address, and password in protected form.</li><li>Orders: product, quantity, price, payment method, delivery details, order status, and notes.</li><li>Contact form: name, phone number, email address, topic, order number, and message.</li><li>Technical data: IP address, browser, device, session data, security logs, and cookies.</li></ul>",
+          "ru": "<p>За обработку персональных данных на сайте FlexDrive отвечает ООО «Флексдрайв», идентификационный номер 406559040. Здесь приведены актуальные данные FlexDrive.</p><p>Мы обрабатываем данные, когда вы создаёте аккаунт, входите в профиль, добавляете товар в корзину или избранное, оформляете заказ, пользуетесь формой обратной связи или обращаетесь в поддержку.</p><ul><li>Аккаунт и профиль: имя, фамилия, адрес электронной почты, телефон, город, адрес и пароль в защищённом виде.</li><li>Заказы: товар, количество, цена, способ оплаты, сведения о доставке, статус заказа и комментарий.</li><li>Форма обратной связи: имя, телефон, адрес электронной почты, тема, номер заказа и текст сообщения.</li><li>Технические данные: IP-адрес, браузер, устройство, данные сеанса, журналы безопасности и файлы cookie.</li></ul>"
+        }
+      },
+      "რისთვის ვიყენებთ მონაცემებს": {
+        "title": {
+          "source_digest": "bf59dd316a577843334e69835d949c93bca2107e736f5845b906f4039aca6994",
+          "en": "How we use data",
+          "ru": "Для чего мы используем данные"
+        },
+        "description": {
+          "source_digest": "991e893728e05a900607bac04760073e0275ca7dbcb0616ff9b40c9d49965bfc",
+          "en": "We use data to process orders, contact customers, handle payments and returns, maintain security, and improve the service.",
+          "ru": "Данные нужны для обработки заказов, связи с покупателями, проведения платежей и возвратов, обеспечения безопасности и улучшения сервиса."
+        },
+        "editor": {
+          "source_digest": "db9bc7e891cbf814a902b7afb37a198bda4a9f20a2a17f7d0e6722fc4ab25624",
+          "en": "<p>We use data to operate the website's main shopping functions: accounts, carts, wishlists, checkout, order history, delivery, payments, returns, and customer support.</p><p>We also use technical and analytics data to maintain stability and security, identify errors, and improve the website experience. We use direct marketing, advertising audiences, or remarketing only on an applicable legal basis, including consent where required.</p><ul><li>Creating accounts, signing in, activating accounts, and resetting passwords.</li><li>Receiving, confirming, delivering, cancelling, and returning orders and processing refunds.</li><li>Checking payment status with the bank or payment provider.</li><li>Reducing fraud, spam, bots, and unauthorized access.</li></ul>",
+          "ru": "<p>Мы используем данные для работы основных функций магазина: аккаунта, корзины, избранного, оформления заказов, истории покупок, доставки, оплаты, возврата и поддержки покупателей.</p><p>Технические и аналитические данные также помогают поддерживать стабильность и безопасность, находить ошибки и улучшать работу сайта. Прямой маркетинг, рекламные аудитории и ремаркетинг используются только при наличии соответствующего правового основания, включая согласие, когда оно требуется.</p><ul><li>Создание аккаунтов, вход, активация и восстановление пароля.</li><li>Приём и подтверждение заказов, доставка, отмена, возврат товаров и денег.</li><li>Проверка статуса платежа у банка или платёжного провайдера.</li><li>Снижение риска мошенничества, спама, действий ботов и несанкционированного доступа.</li></ul>"
+        }
+      },
+      "ქუქები, ანალიტიკა და მარკეტინგი": {
+        "title": {
+          "source_digest": "19f75f98e942779bd9355e93d502cea5486ab7b976ba8cdc040d1f5059bc2d5b",
+          "en": "Cookies, analytics, and marketing",
+          "ru": "Файлы cookie, аналитика и маркетинг"
+        },
+        "description": {
+          "source_digest": "aa0ff217cfe5f1e71e30049d3fbd361b7f7b58257aecbcf77633536e5fc15f3c",
+          "en": "The site uses essential cookies to function. Analytics and marketing tools help improve the site and measure advertising.",
+          "ru": "Для работы сайта используются необходимые файлы cookie. Инструменты аналитики и маркетинга помогают улучшать сайт и измерять эффективность рекламы."
+        },
+        "editor": {
+          "source_digest": "bbdea31e5e32a88821effbfa418c3fe44e98bd4fe8bf01ac7dc09702c9e3a343",
+          "en": "<p>Essential cookies and similar technologies support site functions, including sign-in sessions, CSRF protection, the cart, wishlist, Buy Now sessions, and your selected theme. Core features may not function fully without these cookies.</p><p>The site may use Google Analytics, Google Tag Manager, Google Ads, Meta Pixel, or similar analytics and marketing tools to measure visits, evaluate advertising, create audiences, and improve the website.</p><ul><li>Essential cookies support security, sessions, and shopping functions.</li><li>Analytics cookies help us understand how people use the website and which areas need improvement.</li><li>Marketing cookies may be used for advertising and remarketing campaigns.</li><li>You can manage optional cookies through the cookie banner or your browser settings.</li></ul>",
+          "ru": "<p>Необходимые файлы cookie и аналогичные технологии обеспечивают работу сайта, включая сеансы авторизации, защиту от CSRF, корзину, избранное, сеанс быстрой покупки и выбранную тему. Без них основные функции сайта могут работать не полностью.</p><p>Для аналитики и маркетинга могут использоваться Google Analytics, Google Tag Manager, Google Ads, Meta Pixel и аналогичные инструменты. Они помогают измерять посещаемость и эффективность рекламы, формировать аудитории и улучшать сайт.</p><ul><li>Необходимые файлы cookie обеспечивают безопасность, работу сеансов и функций магазина.</li><li>Аналитические файлы cookie помогают понять, как используется сайт и что можно улучшить.</li><li>Маркетинговые файлы cookie могут использоваться для рекламы и ремаркетинга.</li><li>Необязательными файлами cookie можно управлять в баннере сайта или настройках браузера.</li></ul>"
+        }
+      },
+      "ვის შეიძლება გადაეცეს ინფორმაცია": {
+        "title": {
+          "source_digest": "c135f3dae129152bb9644f6ed72fedb2e1afa7640da0615ec4f355c5de507518",
+          "en": "Who may receive information",
+          "ru": "Кому могут передаваться данные"
+        },
+        "description": {
+          "source_digest": "a13db65bfc95a43ec332c09423390324928c17f5bb8d643babcaace9e4fbbacd",
+          "en": "Data may be shared only with the partners needed to run the site, process orders and payments, deliver orders, or provide analytics or security.",
+          "ru": "Данные могут передаваться только партнёрам, необходимым для работы сайта, обработки заказов и платежей, доставки, аналитики или безопасности."
+        },
+        "editor": {
+          "source_digest": "ab5b3441b0f07f665366963633439934bdccef82af57b4fe73b8a3f2acb3ae9c",
+          "en": "<p>FlexDrive does not sell customers' personal data. Data may be shared only with the providers and partners needed for a particular process.</p><ul><li>Hosting, infrastructure, database, email, and SMS providers.</li><li>Google reCAPTCHA and other security tools used to reduce bots and spam.</li><li>Google, Meta, or other analytics and advertising platforms when the relevant tool is active.</li><li>Banks, payment providers, and partners offering installments or split payments.</li><li>Couriers or delivery partners, limited to the information needed to deliver the order.</li><li>Competent public authorities where disclosure is required by law.</li></ul>",
+          "ru": "<p>FlexDrive не продаёт персональные данные покупателей. Данные могут передаваться только поставщикам услуг и партнёрам, необходимым для выполнения конкретного процесса.</p><ul><li>Поставщикам хостинга, инфраструктуры, баз данных, электронной почты и SMS.</li><li>Google reCAPTCHA и другим инструментам защиты от ботов и спама.</li><li>Google, Meta или другим аналитическим и рекламным платформам, если используется соответствующий инструмент.</li><li>Банкам, платёжным провайдерам и партнёрам по рассрочке или оплате частями.</li><li>Курьерам и партнёрам по доставке в объёме, необходимом для вручения заказа.</li><li>Уполномоченным государственным органам, если передача предусмотрена законом.</li></ul>"
+        }
+      },
+      "შენახვა, უსაფრთხოება და უფლებები": {
+        "title": {
+          "source_digest": "e411b23a06fb085800f2bfef3c7601ec25492051cec0c1716b68f1e6eb21646e",
+          "en": "Retention, security, and your rights",
+          "ru": "Хранение, безопасность и ваши права"
+        },
+        "description": {
+          "source_digest": "4300cd84cfa78094fb5547b23c8e816587dd1059e6cfcc9479b652547dcbe4d6",
+          "en": "We keep data for as long as necessary and apply reasonable security measures. You can request access to, correction of, or deletion of your data.",
+          "ru": "Мы храним данные столько, сколько необходимо, и применяем разумные меры безопасности. Вы можете запросить доступ к своим данным, их исправление или удаление."
+        },
+        "editor": {
+          "source_digest": "59fcac369ea187ed88b790d47a975a48398f89db2171045af9bf4aa15badd473",
+          "en": "<p>We retain data as long as necessary to operate the account, process orders, delivery, payments and returns, provide support, maintain security, or comply with legal requirements. When data is no longer needed, it is deleted, anonymized, or retained only to the extent justified by law or legitimate interest.</p><p>To protect data, we use encrypted connections, secure cookies, access controls, reCAPTCHA, administrative controls, and other reasonable technical and organizational measures.</p><ul><li>You may request access to or a copy of the data we hold about you.</li><li>You may request correction or updating of inaccurate data.</li><li>You may request deletion or restriction of processing where there is a legal basis.</li></ul><p>For privacy questions, email <a href=\"mailto:info@flexdrive.ge\">info@flexdrive.ge</a>. For general support, use <a href=\"mailto:support@flexdrive.ge\">support@flexdrive.ge</a>.</p>",
+          "ru": "<p>Мы храним данные столько, сколько необходимо для работы аккаунта, обработки заказов, доставки, оплаты и возвратов, поддержки, безопасности или выполнения требований закона. Когда данные больше не нужны, мы удаляем или обезличиваем их либо храним только в объёме, оправданном законом или законным интересом.</p><p>Для защиты данных мы используем зашифрованные соединения, безопасные файлы cookie, ограничения доступа, reCAPTCHA, административный контроль и другие разумные технические и организационные меры.</p><ul><li>Вы можете запросить доступ к данным о себе или их копию.</li><li>Вы можете запросить исправление или обновление неточных данных.</li><li>Вы можете запросить удаление данных или ограничение обработки при наличии правового основания.</li></ul><p>По вопросам конфиденциальности пишите на <a href=\"mailto:info@flexdrive.ge\">info@flexdrive.ge</a>. Для общей поддержки используйте <a href=\"mailto:support@flexdrive.ge\">support@flexdrive.ge</a>.</p>"
+        }
+      },
+      "ანგარიშისა და მონაცემების წაშლა": {
+        "title": {
+          "source_digest": "4d99d3f1a534922d09bae77f44e97244f055e67f9cb6c069ddebb2d2b75f325b",
+          "en": "Account and data deletion",
+          "ru": "Удаление аккаунта и данных"
+        },
+        "description": {
+          "source_digest": "437e6c4108a0878fba2526a5ae514418d39f620e7a5eac43e5560d2d1062e24c",
+          "en": "How to delete your FlexDrive account or request deletion of your data, including information received when signing in with Facebook.",
+          "ru": "Как удалить аккаунт FlexDrive или запросить удаление данных, в том числе полученных при входе через Facebook."
+        },
+        "editor": {
+          "source_digest": "4567f0d9f4da5ff492e932c99896fa8bd207a68074b7bf1fb9314e21a48b8e75",
+          "en": "<p>You can delete your FlexDrive account from your profile. This applies to accounts created using email, Google, or Facebook.</p><ol><li>Sign in to FlexDrive using your usual sign-in method.</li><li>Open <a href=\"/profile\">your profile</a> and find the Delete Account section.</li><li>Select Delete Account. If you have set a password, enter your current password. Accounts created only through Google or Facebook without a local password do not require a password.</li><li>Confirm deletion. This action is permanent.</li></ol><p>Deletion removes your account, profile, account-linked cart and wishlist, and Google and Facebook connection records. Deleting the Facebook connection removes the identifier, email address, name, and profile picture link stored in that record. Your Google or Facebook account is unaffected.</p><p>Order records remain separate from your account, and personal and contact data are cleared from their main fields. Account deletion does not automatically cancel an order or trigger a refund. Other records related to orders, payments, delivery, or support may remain. The Retention, Security, and Your Rights section explains how those records are retained or deleted.</p><p>If you cannot sign in or want to request data deletion, email <a href=\"mailto:support@flexdrive.ge\">support@flexdrive.ge</a> with the subject Data Deletion. Include the email address associated with your FlexDrive account and indicate whether you used Facebook. Do not send your password. We may need to verify account ownership before processing the request. We will tell you the outcome and explain what data, if any, remains and why.</p>",
+          "ru": "<p>Аккаунт FlexDrive можно удалить через личный кабинет. Это относится к аккаунтам, созданным через электронную почту, Google или Facebook.</p><ol><li>Войдите в FlexDrive обычным способом.</li><li>Откройте <a href=\"/profile\">личный кабинет</a> и найдите раздел «Удалить аккаунт».</li><li>Нажмите «Удалить аккаунт». Если вы установили пароль, введите текущий пароль. Если аккаунт создан только через Google или Facebook и пароль не устанавливался, вводить его не нужно.</li><li>Подтвердите удаление. Это действие необратимо.</li></ol><p>При удалении стираются аккаунт, профиль, связанные корзина и избранное, а также записи о привязке Google и Facebook. Вместе с записью о Facebook удаляются сохранённые в ней идентификатор, адрес электронной почты, имя и ссылка на фотографию профиля. Ваши аккаунты Google и Facebook при этом сохраняются.</p><p>Записи о заказах остаются отдельно от аккаунта. Из их основных полей удаляются личные и контактные данные. Удаление аккаунта не отменяет заказ автоматически и не запускает возврат денег. Другие записи о заказах, оплате, доставке и поддержке могут храниться дальше. Порядок их хранения и удаления описан в разделе «Хранение, безопасность и ваши права».</p><p>Если вы не можете войти или хотите запросить удаление данных, напишите на <a href=\"mailto:support@flexdrive.ge\">support@flexdrive.ge</a> с темой «Удаление данных». Укажите электронную почту аккаунта FlexDrive и сообщите, если пользовались входом через Facebook. Не отправляйте пароль. Перед обработкой запроса нам может понадобиться подтвердить, что аккаунт принадлежит вам. В ответе мы сообщим результат и объясним, какие данные сохранились и почему.</p>"
+        }
+      },
+      "პირადი ნომერი და ტრანსპორტირების ზედნადები": {
+        "title": {
+          "source_digest": "4e5dd2fd79c5f2a47109fda10dd63190c8578d4703f869d6b25c97769a0b9d51",
+          "en": "Personal identification number and waybill",
+          "ru": "Личный номер и транспортная накладная"
+        },
+        "description": {
+          "source_digest": "03411601c35e9810afa11ab2a4c49c85eeb6524d86398278044088264ab8b30a",
+          "en": "Why we request personal and company identification details.",
+          "ru": "Зачем мы запрашиваем личный номер и данные компании."
+        },
+        "editor": {
+          "source_digest": "ce94cdc9e17b9d5f8ba462289de2fa41fc02ff47b9fc5b83379788731894aa49",
+          "en": "<p>When an individual places an order, we request an 11-digit personal identification number to prepare the transport waybill. For a business order, we collect the company name and identification number, the contact person's first and last names, and the delivery address.</p><p>These details are stored with the order. Authorized team members and the accountant can access them to process the order and transport documents. We do not use personal identification numbers for analytics or marketing.</p>",
+          "ru": "<p>При оформлении заказа физическим лицом мы запрашиваем 11-значный личный номер для подготовки транспортной накладной. Для заказа от юридического лица мы получаем название и идентификационный номер компании, имя и фамилию контактного лица и адрес доставки.</p><p>Данные хранятся вместе с заказом и доступны сотрудникам с соответствующим доступом и бухгалтеру для обработки заказа и транспортных документов. Личный номер не используется для аналитики или маркетинга.</p>"
+        }
+      }
+    }
+  }
+}

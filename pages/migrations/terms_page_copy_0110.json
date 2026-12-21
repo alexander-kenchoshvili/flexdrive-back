@@ -1,0 +1,199 @@
+{
+  "terms": {
+    "component_type": "Terms",
+    "component": {
+      "title": {
+        "source_digest": "d20e1c751c6c3619cad67e46e547c63cd3f1c79d80f04e45a7713728e22c4d2b",
+        "en": "Terms and Conditions",
+        "ru": "Правила и условия"
+      },
+      "subtitle": {
+        "source_digest": "808b2fcad2001067003cba633b56f6fb0dd04e808d3817bca3f354bd284459fc",
+        "en": "These terms cover use of the FlexDrive website, accounts, selection of auto parts, orders, payment, delivery, and returns. See the relevant pages for detailed instructions.",
+        "ru": "Здесь изложены основные условия использования сайта FlexDrive, создания аккаунта, выбора автозапчастей, оформления заказа, оплаты, доставки и возврата. Подробные инструкции приведены на соответствующих страницах."
+      },
+      "seo_title": {
+        "source_digest": "fee3281693170d23a1839ea9ba65e1a89058471d69cacd918d3da134178ec519",
+        "en": "Terms and Conditions",
+        "ru": "Правила и условия"
+      },
+      "seo_description": {
+        "source_digest": "e9785de5b870f623ab13464b6f17ac7dfb28d2609f0b307c0dbc62e4cac875b5",
+        "en": "FlexDrive terms for online orders, compatibility of Taiwanese auto parts, payment, delivery, returns, and B2B orders.",
+        "ru": "Условия FlexDrive: онлайн-заказы, совместимость тайваньских автозапчастей, оплата, доставка, возврат и заказы для бизнеса."
+      }
+    },
+    "items": {
+      "მოვაჭრის მონაცემები და პირობების მოქმედება": {
+        "title": {
+          "source_digest": "a5c439a427f8a6ec6f53ee3979a821587a110c1274dd85606adb6806ffb0e788",
+          "en": "Seller details and scope of the terms",
+          "ru": "Данные продавца и область действия условий"
+        },
+        "description": {
+          "source_digest": "6521af6872adc0eee1bc5e416de9556c54d2cef23cf610249f377456c921be62",
+          "en": "These terms apply to the use of the FlexDrive website, online orders, and services provided to customers through the website.",
+          "ru": "Эти условия распространяются на использование сайта FlexDrive, онлайн-заказы и услуги, предоставляемые покупателям через сайт."
+        },
+        "editor": {
+          "source_digest": "48bad6bc14092ed89d984b9bcf47437ac38852e99ea45c8cebb8b8d3ae158bd8",
+          "en": "<p>FlexDrive is an online auto parts store where customers can select, order, and buy auto parts made in Taiwan. By using the website, creating an account, or submitting an order, you confirm that you have read and agree to the terms applicable to that action.</p><p>The seller's legal and contact details are listed below.</p><ul><li>Seller: FlexDrive LLC</li><li>Identification number: 406559040</li><li>Registered address: Tbilisi, Georgia</li><li>Support: <a href=\"mailto:support@flexdrive.ge\">support@flexdrive.ge</a></li><li>Return requests: <a href=\"mailto:return@flexdrive.ge\">return@flexdrive.ge</a></li><li>Phone: <a href=\"tel:+995557106104\">+995 557 10 61 04</a></li></ul><p>Any special terms set out for an individual order, invoice, or written agreement apply only to that order and do not waive statutory consumer rights.</p>",
+          "ru": "<p>FlexDrive — интернет-магазин, в котором можно выбрать, заказать и купить автозапчасти тайваньского производства. Пользуясь сайтом, создавая аккаунт или отправляя заказ, покупатель подтверждает, что ознакомился с условиями и согласен с ними в части, относящейся к соответствующему действию.</p><p>Юридические и контактные данные продавца приведены ниже.</p><ul><li>Продавец: ООО «Флексдрайв»</li><li>Идентификационный номер: 406559040</li><li>Юридический адрес: Тбилиси, Грузия</li><li>Поддержка: <a href=\"mailto:support@flexdrive.ge\">support@flexdrive.ge</a></li><li>Заявки на возврат: <a href=\"mailto:return@flexdrive.ge\">return@flexdrive.ge</a></li><li>Телефон: <a href=\"tel:+995557106104\">+995 557 10 61 04</a></li></ul><p>Особые условия, указанные для конкретного заказа, в счёте или письменном соглашении, действуют только в отношении соответствующего заказа и не отменяют права потребителя, предоставленные законом.</p>"
+        }
+      },
+      "საიტის გამოყენება, ანგარიში და სტუმრის შეკვეთა": {
+        "title": {
+          "source_digest": "2a0f550402b069ae38ab95fcc4044413fce2559c668c4c65d870348b446cb22e",
+          "en": "Website use, accounts, and guest orders",
+          "ru": "Использование сайта, аккаунт и гостевой заказ"
+        },
+        "description": {
+          "source_digest": "2c55ffca99c0fb02f9173c0eb1560b39aae58bcd1a9b5a31a4272aaad763998b",
+          "en": "You can order as a guest or through a registered account. An account makes it easier to manage your order history, order status, and saved items.",
+          "ru": "Заказ можно оформить без регистрации или через аккаунт. Аккаунт упрощает просмотр истории и статусов заказов и управление сохранёнными товарами."
+        },
+        "editor": {
+          "source_digest": "b85fc5ee9e6b432a40175deda2fdfa2763c11bed0f66cdeceaeb9754eb6a8cc8",
+          "en": "<p>You can browse products and submit orders without registering. An account gives you access to order history, current statuses, and a wishlist, and lets you fill in details faster on future orders.</p><p>Provide accurate, complete, and up-to-date information when creating an account or placing an order. Incorrect contact, address, or vehicle details may delay processing, delivery, or compatibility confirmation.</p><ul><li>Do not share your account details with third parties. FlexDrive takes reasonable technical and organizational measures to protect accounts and data.</li><li>Do not order using false information, use someone else's account, or interfere with the website.</li><li>Guest order support may require your order number, phone number, or email address.</li></ul>",
+          "ru": "<p>Просматривать товары и оформлять заказы можно без регистрации. Аккаунт позволяет просматривать историю и текущие статусы заказов, управлять избранным и быстрее заполнять данные при следующих покупках.</p><p>При создании аккаунта и оформлении заказа указывайте точные, полные и актуальные данные. Неверный телефон, адрес электронной почты, адрес доставки или данные автомобиля могут задержать обработку, доставку или проверку совместимости.</p><ul><li>Не передавайте данные аккаунта третьим лицам. FlexDrive применяет разумные технические и организационные меры для защиты аккаунтов и данных.</li><li>Запрещено оформлять заказы с ложными данными, пользоваться чужим аккаунтом и препятствовать работе сайта.</li><li>Для поддержки по гостевому заказу может понадобиться номер заказа, телефон или электронная почта.</li></ul>"
+        }
+      },
+      "პროდუქტის ინფორმაცია და თავსებადობა": {
+        "title": {
+          "source_digest": "7fade16664209c7c8522144e6a692f1914831fc233f12336d3d6db66546783f2",
+          "en": "Product information and compatibility",
+          "ru": "Информация о товарах и совместимость"
+        },
+        "description": {
+          "source_digest": "7999b6cfc9221ce73b69db23240f9bf7ae2e5a1e59de542cd082204377b5e4d9",
+          "en": "FlexDrive sells Taiwanese auto parts. Use the compatibility information as a guide and verify fitment against your vehicle's actual details.",
+          "ru": "FlexDrive продаёт тайваньские автозапчасти. Информация о совместимости помогает при выборе, а окончательное соответствие необходимо проверить по фактическим данным автомобиля."
+        },
+        "editor": {
+          "source_digest": "9a620b753f5a49ca57145d647dffcf7b5c5a2121d22f4022c01757c0efc20005",
+          "en": "<p>The products listed on FlexDrive are auto parts made in Taiwan. A product page may include its category, brand, SKU, manufacturer code, price, availability, side, placement, photos, short description, specifications, and fitment information.</p><p>Fitment information, such as make, model, year, engine, OEM or part number, and other specifications, helps you select the right part. Different years, engines, trim levels, or market versions of the same model may require different parts. Verify fitment against your vehicle's actual details before ordering.</p><ul><li>If you are unsure about fitment, contact us with the vehicle details or existing part number before placing an order.</li><li>If you give us incorrect or incomplete information, you may be responsible for a compatibility error.</li><li>If the product does not match the information we confirmed, the case is handled under the policy for incorrect or non-conforming products.</li></ul>",
+          "ru": "<p>На FlexDrive представлены автозапчасти тайваньского производства. На странице товара могут быть указаны категория, бренд, SKU, код производителя, цена, наличие, сторона, расположение, фотографии, краткое описание, характеристики и данные о совместимости.</p><p>Марка, модель, год, двигатель, номер OEM или детали и другие технические сведения помогают выбрать подходящую запчасть. Для разных годов выпуска, двигателей, комплектаций или версий одной модели для разных рынков могут требоваться разные детали. До оформления заказа проверьте совместимость по фактическим данным автомобиля.</p><ul><li>Если вы сомневаетесь в совместимости, до заказа отправьте нам данные автомобиля или код установленной детали.</li><li>Если покупатель предоставил неверные или неполные данные, ответственность за ошибку совместимости может быть возложена на покупателя.</li><li>Если товар не соответствует подтверждённой нами информации, обращение рассматривается по правилам для неверного или не соответствующего заказу товара.</li></ul>"
+        }
+      },
+      "ფასი, მარაგი და ტექნიკური შეცდომები": {
+        "title": {
+          "source_digest": "73e960404cf76d1e00ef7dd27b88f267ec30bec3f25507c6cd88f578938e9c5f",
+          "en": "Pricing, availability, and technical errors",
+          "ru": "Цена, наличие и технические ошибки"
+        },
+        "description": {
+          "source_digest": "174b2f4e17a4def7ceeff847296af704e1f22fca3ebfb1b82f41305552d6f910",
+          "en": "The current price and availability appear on the product page and at checkout. If there is an obvious technical error, we may clarify the details before confirming your order.",
+          "ru": "Текущая цена и наличие отображаются на странице товара и при оформлении заказа. При явной технической ошибке детали заказа могут быть уточнены до подтверждения."
+        },
+        "editor": {
+          "source_digest": "f7fc871687780902b45524ce137cd71039b4a0a6fbd8de09ed955fa884517ba3",
+          "en": "<p>Prices are shown in Georgian lari unless the relevant page states otherwise. At checkout, you should see the final product price, available payment method, and any delivery charges before placing the order.</p><p>Availability, prices, discounts, and product information may change. If an obvious technical error occurs, such as an unrealistically low price, incorrect stock data, or a material error in the description, FlexDrive reserves the right to contact you to clarify the information before final confirmation.</p><ul><li>The price and terms shown at checkout before you submit the order apply, except in the event of an obvious technical error.</li><li>We will inform you within a reasonable time if we cannot fulfill the order for stock or technical reasons.</li><li>Discounts and promotions apply only for the period and under the terms listed with the relevant product or offer.</li></ul>",
+          "ru": "<p>Цены указаны в грузинских лари, если на соответствующей странице не сказано иначе. До оформления заказа покупатель должен увидеть окончательную цену товара, доступный способ оплаты и возможную стоимость доставки.</p><p>Наличие, цена, скидка и сведения о товаре могут обновляться. При явной технической ошибке, например нереалистично низкой цене, неверном наличии или существенной ошибке в описании, FlexDrive оставляет за собой право связаться с покупателем для уточнения до окончательного подтверждения заказа.</p><ul><li>Применяются цена и условия, показанные при оформлении до отправки заказа, кроме случаев явной технической ошибки.</li><li>Если заказ невозможно выполнить по причине отсутствия товара или технической проблемы, покупатель будет уведомлён в разумный срок.</li><li>Скидки и акции действуют только в течение срока и на условиях, указанных для товара или предложения.</li></ul>"
+        }
+      },
+      "შეკვეთის განთავსება და დადასტურება": {
+        "title": {
+          "source_digest": "28b87fef20fdbf006fd5df4305690f7648aed54aec203e9432c5f32ce9d2986a",
+          "en": "Placing and confirming an order",
+          "ru": "Оформление и подтверждение заказа"
+        },
+        "description": {
+          "source_digest": "f3735e1ede769b9acfb2600e8e539154f547702ad20bcad60aff9c45c4623f21",
+          "en": "Before submitting an order, check and update your cart, quantities, contact information, delivery address, and payment method.",
+          "ru": "До отправки заказа можно проверить и изменить корзину, количество товаров, контакты, адрес доставки и способ оплаты."
+        },
+        "editor": {
+          "source_digest": "036e05dee0658c4a3802580fc5e7dcce7a3ea765c5a50936c71d8ea8c550c9d9",
+          "en": "<p>Before submitting an order, you can review the items in your cart, quantities, price, contact information, delivery address, notes, and payment method. Once submitted, the system records your order request and displays or sends confirmation information.</p><p>Receiving an order request does not guarantee that it can be fulfilled. Where necessary, we may verify stock, payment, delivery options, contact information, and part compatibility.</p><ul><li>Order statuses may include received, confirmed, processing, shipped, delivered, or cancelled.</li><li>Registered customers can see their order history and statuses in their account.</li><li>If an important detail needs to change, contact us as soon as possible, before the order enters processing or dispatch.</li></ul>",
+          "ru": "<p>До отправки заказа можно проверить товары в корзине, количество, цену, контактные данные, адрес доставки, комментарий и способ оплаты. После отправки система регистрирует заявку и показывает или отправляет подтверждение.</p><p>Получение заявки не гарантирует возможность исполнения заказа. При необходимости мы проверяем наличие товара, способ оплаты, возможность доставки, контакты и совместимость запчасти.</p><ul><li>Возможные статусы: принят, подтверждён, обрабатывается, отправлен, доставлен или отменён.</li><li>Зарегистрированные покупатели могут посмотреть историю и статусы заказов в личном кабинете.</li><li>Если нужно изменить важную деталь, свяжитесь с нами как можно скорее, до начала обработки или отправки заказа.</li></ul>"
+        }
+      },
+      "გადახდის პირობები": {
+        "title": {
+          "source_digest": "a02259dd57ded18e42a7e13e40929b1722ca1de1697412b10cc3a9058044244f",
+          "en": "Payment terms",
+          "ru": "Условия оплаты"
+        },
+        "description": {
+          "source_digest": "9ec9cef6dbaaf4e3edda757c4b38b78e097dc92975b6604bb672c51b38c779db",
+          "en": "Orders on FlexDrive can be paid online by bank card only.",
+          "ru": "Заказы на FlexDrive оплачиваются онлайн только банковской картой."
+        },
+        "editor": {
+          "source_digest": "8027885a3f033dbca83c47764191077f4a4b0e891e4eb7ff78b2d2666c05a8ac",
+          "en": "<p>Orders on FlexDrive can be paid online by bank card only.</p><p>Follow the instructions shown at checkout to complete payment. If payment cannot be confirmed, check its status or contact us.</p><p>See <a href=\"/returns\">Returns and Refunds</a> for refund terms.</p>",
+          "ru": "<p>Заказы на FlexDrive оплачиваются онлайн только банковской картой.</p><p>Для оплаты следуйте инструкциям при оформлении заказа. Если платёж не подтверждён, проверьте его статус или свяжитесь с нами.</p><p>Условия возврата денег приведены на странице <a href=\"/returns\">«Возврат товаров и денег»</a>.</p>"
+        }
+      },
+      "მიწოდების მოკლე პირობები": {
+        "title": {
+          "source_digest": "d59890be0e81d82c41c7481fdec4aa63c5ad5e2946997a779701155b5220fe10",
+          "en": "Delivery summary",
+          "ru": "Краткие условия доставки"
+        },
+        "description": {
+          "source_digest": "d6d9358e3277de852204dd246b53c9bcf5f37e9bb97c237adc0f0e3f6f89c079",
+          "en": "Standard delivery in Tbilisi is estimated at 1–2 business days. For express delivery, orders paid before 12:30 on a business day arrive the same day. Orders paid at or after 12:30 or on weekends arrive the next business day. There are no deliveries on Saturdays or Sundays. Regional delivery takes 3–5 business days from order confirmation. See the Delivery page for details.",
+          "ru": "Стандартная доставка по Тбилиси занимает примерно 1–2 рабочих дня. При выборе экспресс-доставки и оплате до 12:30 в рабочий день заказ привезут в тот же день. При оплате с 12:30 или в выходные заказ доставят в следующий рабочий день. По субботам и воскресеньям доставки нет. Доставка в регионы занимает 3–5 рабочих дней с момента подтверждения заказа. Подробности указаны на странице доставки."
+        },
+        "editor": {
+          "source_digest": "dfd7d850573f0fee7458d8ad8ebcf718c249a05c9fbcff9578626c48d9860f4b",
+          "en": "<p>FlexDrive delivers orders to the address you provide or through another option offered at checkout. In Tbilisi, delivery time depends on the selected service and payment time. In other regions, it depends on the local delivery schedule.</p><ul><li>Standard delivery in Tbilisi is estimated at 1–2 business days. With express delivery, orders paid before 12:30 on a business day arrive the same day. Orders paid at or after 12:30 or on weekends arrive the next business day. There are no deliveries on Saturdays or Sundays.</li><li>Estimated delivery to other regions takes 3–5 business days from order confirmation.</li><li>Any delivery charge should be shown before order confirmation or determined under the applicable delivery terms.</li></ul><p>Address verification, stock, courier workload, weather, or other logistical conditions can affect timings. See the <a href=\"/delivery\">Delivery Terms</a> for details.</p>",
+          "ru": "<p>FlexDrive доставляет заказы по адресу покупателя или другим способом, предложенным при оформлении. В Тбилиси срок доставки зависит от выбранной услуги и времени оплаты. В регионах срок определяется графиком обслуживания населённого пункта.</p><ul><li>Стандартная доставка по Тбилиси занимает примерно 1–2 рабочих дня. При экспресс-доставке и оплате до 12:30 в рабочий день заказ привезут в тот же день. При оплате с 12:30 или в выходные заказ доставят в следующий рабочий день. По субботам и воскресеньям доставки нет.</li><li>Ориентировочный срок доставки в регионы составляет 3–5 рабочих дней с момента подтверждения заказа.</li><li>Стоимость доставки, если она предусмотрена, отображается до подтверждения заказа или определяется условиями соответствующей страницы доставки.</li></ul><p>На сроки могут влиять уточнение адреса, наличие товара, нагрузка курьера, погода или другие логистические обстоятельства. Подробности приведены в <a href=\"/delivery\">условиях доставки</a>.</p>"
+        }
+      },
+      "გაუქმება, დაბრუნება და დამონტაჟებული ნაწილი": {
+        "title": {
+          "source_digest": "0148e8588aad2c1d3409932135eb38c97043397c8f56823575634d3cef059669",
+          "en": "Cancellations, returns, and fitted parts",
+          "ru": "Отмена, возврат и установленные запчасти"
+        },
+        "description": {
+          "source_digest": "6252afed5803e33c10b63dab4f5505790b5773207bc89b612e89c42fb04cc9c9",
+          "en": "Consumers have a statutory right to return distance purchases. Fitted or used parts are assessed separately.",
+          "ru": "При дистанционной покупке у потребителя есть предусмотренное законом право на возврат. Установленные или использованные детали оцениваются отдельно."
+        },
+        "editor": {
+          "source_digest": "eb733dc62c6e2877a039e5f457f16fe39cd287fc02c3a47c930020b5c821a8e4",
+          "en": "<p>You may withdraw from a distance contract and submit a return request within 14 calendar days of receiving the product, subject to statutory conditions and exceptions. The return process begins with an email request.</p><p>For a standard return, the product must be in a condition that lets us inspect it and assess the reason for return. If the part was fitted or used beyond what was necessary to check condition and compatibility, we assess the request individually. If the item was damaged by the customer, shows clear signs of use, or is incomplete, FlexDrive will tell you whether a standard return is possible and on what terms.</p><p>Fitting or use does not remove consumer rights if you received a damaged product, a product or code that does not match the order, or an item that does not match material information confirmed before purchase. FlexDrive will consider replacement, repair, a price reduction, or a refund, depending on the case.</p><ul><li>Send the request to <a href=\"mailto:return@flexdrive.ge\">return@flexdrive.ge</a>.</li><li>Include the order number, name, phone number, item, and reason for return.</li><li>If the item is damaged or does not match the ordered product or code, we recommend attaching photos or video.</li></ul><p>See <a href=\"/returns\">Returns and Refunds</a> for the full procedure, costs, deadlines, and exceptions.</p>",
+          "ru": "<p>Потребитель может отказаться от дистанционного договора и подать заявку на возврат в течение 14 календарных дней с момента получения товара с учётом предусмотренных законом условий и исключений. Возврат начинается с заявки по электронной почте.</p><p>При обычном возврате состояние товара должно позволять осмотреть его и оценить основание для возврата. Если запчасть установили или использовали сверх необходимого для проверки её состояния и совместимости, заявку рассмотрят индивидуально. Если товар повреждён покупателем, имеет явные следы эксплуатации или неполную комплектацию, FlexDrive сообщит, возможен ли обычный возврат и на каких условиях.</p><p>Установка или использование не отменяют прав потребителя, если товар повреждён, не соответствует товару или коду в заказе либо существенной информации, подтверждённой до покупки. FlexDrive рассмотрит замену, ремонт, снижение цены или возврат денег в зависимости от случая.</p><ul><li>Отправляйте заявки на <a href=\"mailto:return@flexdrive.ge\">return@flexdrive.ge</a>.</li><li>В письме желательно указать номер заказа, имя, телефон, товар и причину возврата.</li><li>Если товар повреждён или не соответствует товару либо коду в заказе, рекомендуем приложить фото или видео.</li></ul><p>Полный порядок, расходы, сроки и исключения описаны на странице <a href=\"/returns\">«Возврат товаров и денег»</a>.</p>"
+        }
+      },
+      "იურიდიული პირები და B2B შეკვეთები": {
+        "title": {
+          "source_digest": "2151b4870b6662f0f388ea5c676dba858b858223c6bf10d6c67e2a65947adcd2",
+          "en": "Business customers and B2B orders",
+          "ru": "Юридические лица и заказы для бизнеса"
+        },
+        "description": {
+          "source_digest": "33fa775eb360038ee671a83ef7a0a76adba5ce6ee2912ec54aeced501b1e2db2",
+          "en": "FlexDrive plans to serve individuals and companies. A separate offer, invoice, or agreement may apply to B2B orders.",
+          "ru": "FlexDrive планирует обслуживать физических лиц и компании. Для заказов B2B может действовать отдельное предложение, счёт или соглашение."
+        },
+        "editor": {
+          "source_digest": "3f8a4aa89af58144574a168758e12381f2870cb6cd60a765deb0f0da6bee0ee3",
+          "en": "<p>FlexDrive's services are intended for individuals, legal entities, and other commercial customers. Ordering on behalf of a legal entity may require the company name, identification number, contact person, address, and other information needed for payment.</p><p>B2B orders may be subject to a separate offer, invoice, payment deadline, delivery terms, or written agreement. The relevant commercial agreement takes precedence for that order to the extent it is consistent with mandatory law.</p><ul><li>This page does not restrict the statutory rights of individuals acting as consumers.</li><li>If company information is incomplete, we may verify B2B order details after receiving the order.</li></ul>",
+          "ru": "<p>Услуги FlexDrive предназначены для физических и юридических лиц, а также других коммерческих покупателей. При оформлении от имени юридического лица могут потребоваться название компании, идентификационный номер, контактное лицо, адрес и другие сведения для расчётов.</p><p>Для заказов B2B могут действовать отдельное предложение, счёт, срок оплаты, условия доставки или письменное соглашение. Для конкретного заказа такое коммерческое соглашение имеет приоритет в той мере, в какой оно не противоречит обязательным нормам закона.</p><ul><li>Эта страница не ограничивает предусмотренные законом права физических лиц как потребителей.</li><li>Если сведений о компании недостаточно, данные заказа B2B могут быть уточнены после его получения.</li></ul>"
+        }
+      },
+      "კონფიდენციალურობა, უსაფრთხოება და ცვლილებები": {
+        "title": {
+          "source_digest": "805b98d635b169e6a837fa1856068536e8f645f060526423912d3e01590c57a0",
+          "en": "Privacy, security, and changes",
+          "ru": "Конфиденциальность, безопасность и изменения"
+        },
+        "description": {
+          "source_digest": "e5c875e95d1a6f93dcd640ea3756ada893f2b7af317eda8173632cfbe3c0c058",
+          "en": "Our Privacy Policy explains how we process personal data. The terms may be updated if business processes or the law change.",
+          "ru": "Обработка персональных данных описана в Политике конфиденциальности. Условия могут обновляться при изменении бизнес-процессов или законодательства."
+        },
+        "editor": {
+          "source_digest": "0181e74bcbe38c54b4e5a2d19431b8b17f5a4f95fec67c188ff7e9262babc9c1",
+          "en": "<p>FlexDrive processes personal data to operate accounts, carts, orders, delivery, support, security, and legally required processes. See our <a href=\"/privacy-policy\">Privacy Policy</a> for details.</p><p>The text, design, logo, structure, photos, and other website materials belong to FlexDrive or are used with the appropriate rights. Unauthorized commercial use, copying, or distribution is prohibited except as permitted by law.</p><p>FlexDrive reserves the right to update these terms in line with changes to business processes, payment methods, delivery practices, return rules, technical features, or legislation. The current version will always appear on this page.</p><ul><li>General support: <a href=\"mailto:support@flexdrive.ge\">support@flexdrive.ge</a>.</li><li>Legal inquiries: <a href=\"mailto:info@flexdrive.ge\">info@flexdrive.ge</a>.</li><li>For questions about a particular order, please include the order number.</li></ul>",
+          "ru": "<p>FlexDrive обрабатывает персональные данные для работы аккаунтов и корзины, оформления заказов, доставки, поддержки, обеспечения безопасности и выполнения требований закона. Подробности приведены в <a href=\"/privacy-policy\">Политике конфиденциальности</a>.</p><p>Тексты, дизайн, логотип, структура, фотографии и другие материалы сайта принадлежат FlexDrive или используются на основании соответствующих прав. Несанкционированное коммерческое использование, копирование и распространение запрещены, кроме случаев, разрешённых законом.</p><p>FlexDrive оставляет за собой право обновлять условия при изменении бизнес-процессов, способов оплаты, практики доставки, правил возврата, технических функций или законодательства. Действующая версия всегда публикуется на этой странице.</p><ul><li>Общие вопросы: <a href=\"mailto:support@flexdrive.ge\">support@flexdrive.ge</a>.</li><li>Юридические вопросы: <a href=\"mailto:info@flexdrive.ge\">info@flexdrive.ge</a>.</li><li>Если вопрос касается конкретного заказа, желательно указать его номер.</li></ul>"
+        }
+      }
+    }
+  }
+}

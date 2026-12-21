@@ -9,13 +9,13 @@ from rest_framework.response import Response
 
 CACHE_STATUS_HEADER = "X-Cache-Status"
 
-CACHE_GROUP_PAGES_MENU = "pages:menu"
-CACHE_GROUP_PAGES_FOOTER = "pages:footer"
+CACHE_GROUP_PAGES_MENU = "pages:menu:localized-v1"
+CACHE_GROUP_PAGES_FOOTER = "pages:footer:localized-v1"
 CACHE_GROUP_PAGES_SITE_SETTINGS = "pages:site-settings"
-CACHE_GROUP_PAGES_CONTENT = "pages:content"
-CACHE_GROUP_VEHICLE_PAGES = "pages:vehicles"
-CACHE_GROUP_PAGES_BLOG_LIST = "pages:blog-list"
-CACHE_GROUP_CATALOG_CATEGORIES = "catalog:categories"
+CACHE_GROUP_PAGES_CONTENT = "pages:content:localized-v3"
+CACHE_GROUP_VEHICLE_PAGES = "pages:vehicles:localized-v1"
+CACHE_GROUP_PAGES_BLOG_LIST = "pages:blog-list:localized-v2"
+CACHE_GROUP_CATALOG_CATEGORIES = "catalog:categories:localized-v2"
 
 
 def _normalize_value(value):

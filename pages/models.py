@@ -9,6 +9,7 @@ from common.image_processing import (
     save_generated_webp_to_field,
 )
 from common.models_mixins import WebPImageMixin
+from .home_copy import validate_home_translations
 
 
 
@@ -20,6 +21,8 @@ class Page(models.Model):
 
     name = models.CharField(max_length=255)
     slug = models.SlugField(unique=True)
+    menu_name_en = models.CharField("მენიუს სახელი (EN)", max_length=255, blank=True, default="")
+    menu_name_ru = models.CharField("მენიუს სახელი (RU)", max_length=255, blank=True, default="")
     seo_title = models.CharField(max_length=255, blank=True, null=True)
     seo_description = models.TextField(blank=True, null=True)
     seo_image = models.ImageField(upload_to="seo/", blank=True, null=True)
@@ -51,6 +54,8 @@ class Page(models.Model):
 
 
 class FooterSettings(models.Model):
+    home_translations = models.JSONField("მთავარი გვერდის თარგმანები", default=dict, blank=True,
+                                         validators=[validate_home_translations])
     brand_name = models.CharField(max_length=255, default="FlexDrive")
     brand_description = models.TextField(blank=True, null=True)
     trust_item_1 = models.CharField(max_length=255, blank=True, null=True)
@@ -163,6 +168,8 @@ class Content(models.Model):
 
 
 class ContentItem(WebPImageMixin,models.Model):
+    home_translations = models.JSONField("მთავარი გვერდის თარგმანები", default=dict, blank=True,
+                                         validators=[validate_home_translations])
     content = models.ForeignKey(Content, related_name='items', on_delete=models.CASCADE)
     title = models.CharField(max_length=255, blank=True, null=True)
     description = models.TextField(blank=True, null=True)
@@ -602,6 +609,8 @@ class BlogPost(models.Model):
 
 
 class Component(WebPImageMixin,models.Model):
+    home_translations = models.JSONField("მთავარი გვერდის თარგმანები", default=dict, blank=True,
+                                         validators=[validate_home_translations])
     page = models.ForeignKey(Page, related_name='components', on_delete=models.CASCADE)
     component_type = models.ForeignKey(ComponentType, on_delete=models.PROTECT)
     content = models.ForeignKey(Content, null=True, blank=True,  related_name="components", on_delete=models.SET_NULL)
@@ -610,6 +619,7 @@ class Component(WebPImageMixin,models.Model):
     title = models.CharField(max_length=255, blank=True, null=True)
     subtitle = models.CharField(max_length=255, blank=True, null=True)
     button_text = models.CharField(max_length=255, blank=True, null=True)
+    hero_translations = models.JSONField(default=dict, blank=True, editable=False)
     
     enabled = models.BooleanField(default=True)
     created_at = models.DateField(auto_now_add=True, blank=True, null=True)
@@ -634,6 +644,7 @@ class HeroSlide(WebPImageMixin, models.Model):
     title = models.CharField("სათაური", max_length=255)
     subtitle = models.CharField("აღწერა", max_length=255, blank=True)
     button_text = models.CharField("ღილაკის ტექსტი", max_length=100, default="მოძებნე ნაწილი")
+    hero_translations = models.JSONField(default=dict, blank=True, editable=False)
     button_url = models.CharField("ღილაკის ბმული", max_length=500, default="/catalog",
                                   help_text="საიტის შიდა ბმული, მაგალითად /catalog")
     position = models.PositiveIntegerField("რიგითობა", default=0)

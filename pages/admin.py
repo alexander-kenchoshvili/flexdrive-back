@@ -1,5 +1,8 @@
+import json
+
 from django import forms
 from django.contrib import admin
+from django.db import models
 from .models import (
     Page,
     ComponentType,
@@ -16,7 +19,27 @@ from .models import (
     VehicleModelImage,
 )
 from .svg_safety import sanitize_editor_html, sanitize_svg_markup
+from .hero_admin import HeroTranslationForm, hero_translation_fields
 from . import launch_admin  # noqa: F401 -- registers the private launch control.
+
+
+class HomeTranslationWidget(forms.Textarea):
+    def format_value(self, value):
+        if not value:
+            return value
+        try:
+            return json.dumps(json.loads(value), ensure_ascii=False, indent=2)
+        except (TypeError, ValueError):
+            return value
+
+
+HOME_TRANSLATION_FIELDS = {
+    models.JSONField: {
+        "widget": HomeTranslationWidget(attrs={"rows": 14, "spellcheck": "false"}),
+        "help_text": "en — ინგლისური, ru — რუსული. შეცვალეთ შესაბამისი ენის ტექსტი. "
+                     "თუ ველის თარგმანი მითითებული არ არის, გამოჩნდება ქართული ტექსტი.",
+    },
+}
 
 
 @admin.register(VehicleModelPage)
@@ -98,6 +121,8 @@ class PageAdmin(admin.ModelAdmin):
         'name',
         'slug',
         'show_in_menu',
+        'menu_name_en',
+        'menu_name_ru',
         'show_in_footer',
         'footer_group',
         'footer_order',
@@ -121,6 +146,7 @@ class ComponentTypeAdmin(admin.ModelAdmin):
 
 @admin.register(FooterSettings)
 class FooterSettingsAdmin(admin.ModelAdmin):
+    formfield_overrides = HOME_TRANSLATION_FIELDS
     fieldsets = (
         (
             "Brand",
@@ -157,6 +183,7 @@ class FooterSettingsAdmin(admin.ModelAdmin):
                 )
             },
         ),
+        ("ქართული გვერდის ინგლისური და რუსული ვერსიები", {"fields": ("home_translations",)}),
     )
 
     def has_add_permission(self, request):
@@ -243,14 +270,20 @@ class ContactInquiryAdmin(admin.ModelAdmin):
 
 class HeroSlideInline(admin.StackedInline):
     model = HeroSlide
+    form = HeroTranslationForm
     extra = 0
     ordering = ("position", "id")
-    fields = ("enabled", "position", "title", "subtitle", "button_text", "button_url",
-              "image_mobile", "image_tablet", "image_desktop")
+    fieldsets = (
+        (None, {"fields": ("enabled", "position", "title", "subtitle", "button_text", "button_url",
+                           "image_mobile", "image_tablet", "image_desktop")}),
+        ("Русский", {"fields": hero_translation_fields("ru"), "classes": ("collapse",)}),
+        ("English", {"fields": hero_translation_fields("en"), "classes": ("collapse",)}),
+    )
 
 
 @admin.register(Component)
 class ComponentAdmin(admin.ModelAdmin):
+    formfield_overrides = HOME_TRANSLATION_FIELDS
     list_display = ('page', 'position', 'component_type', 'title', 'content', 'enabled')
     list_select_related = ("page", "component_type", "content")
     list_filter = ('page', 'component_type', 'enabled')
@@ -258,6 +291,21 @@ class ComponentAdmin(admin.ModelAdmin):
     ordering = ('page', 'position', 'id')
     list_editable = ('position', 'enabled')
     inlines = [HeroSlideInline]
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        if obj and obj.component_type.name == "HeroSection":
+            kwargs.setdefault("form", HeroTranslationForm)
+        return super().get_form(request, obj, change, **kwargs)
+
+    def get_fieldsets(self, request, obj=None):
+        if not obj or obj.component_type.name != "HeroSection":
+            return super().get_fieldsets(request, obj)
+        fields = super().get_form(request, obj, fields=None).base_fields
+        return (
+            (None, {"fields": tuple(field for field in fields if field != "home_translations")}),
+            ("Русский", {"fields": hero_translation_fields("ru")}),
+            ("English", {"fields": hero_translation_fields("en")}),
+        )
 
     def get_inlines(self, request, obj=None):
         if obj and obj.component_type.name == "HeroSection":
@@ -376,6 +424,7 @@ class BlogPostInline(admin.StackedInline):
 
 @admin.register(ContentItem)
 class ContentItemAdmin(admin.ModelAdmin):
+    formfield_overrides = HOME_TRANSLATION_FIELDS
     form = ContentItemAdminForm
     inlines = [BlogPostInline]
     list_display = ("content", "title", "content_type", "catalog_category", "position", "singlePageRoute")
@@ -388,6 +437,7 @@ class ContentItemAdmin(admin.ModelAdmin):
         "content",
         "title",
         "description",
+        "home_translations",
         "content_type",
         "position",
         "icon_svg",
@@ -409,7 +459,7 @@ class ContentItemAdmin(admin.ModelAdmin):
 
     def get_fields(self, request, obj=None):
         if obj and obj.content and (obj.content.name or "").lower() == "faq_questions":
-            return ("content", "title", "description", "position")
+            return ("content", "title", "description", "home_translations", "position")
         if obj and obj.content and (obj.content.name or "").lower() == "bloglist":
             return self.base_fields
         return self.base_fields + self.image_fields

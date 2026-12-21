@@ -150,6 +150,14 @@ class ContentItemSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         data["icon_svg"] = sanitize_svg_markup(data.get("icon_svg")) or None
         data["editor"] = sanitize_editor_html(data.get("editor")) or None
+        if self.context.get("include_home_translations") and instance.home_translations:
+            data["home_translations"] = {
+                locale: {
+                    **copy,
+                    **({"editor": sanitize_editor_html(copy["editor"]) or ""} if "editor" in copy else {}),
+                }
+                for locale, copy in instance.home_translations.items()
+            }
         return data
 
     def validate_icon_svg(self, value):
@@ -303,12 +311,14 @@ class PageSerializer(serializers.ModelSerializer):
 
 class MenuSerializer(serializers.ModelSerializer):
     final_url = serializers.SerializerMethodField()
+    localized_names = serializers.SerializerMethodField()
 
     class Meta:
         model = Page
         fields = [
             "id",
             "name",
+            "localized_names",
             "slug",
             "url",
             "final_url",
@@ -316,6 +326,9 @@ class MenuSerializer(serializers.ModelSerializer):
             "order",
             "show_in_menu",
         ]
+
+    def get_localized_names(self, obj):
+        return {code: name for code, name in (("en", obj.menu_name_en), ("ru", obj.menu_name_ru)) if name}
 
     def get_final_url(self, obj):
         if obj.slug == "main":
@@ -361,6 +374,12 @@ class FooterSettingsSerializer(serializers.ModelSerializer):
             "socials",
             "copyright_text",
         ]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if instance.home_translations:
+            data["home_translations"] = instance.home_translations
+        return data
 
     def get_brand(self, obj):
         return {
@@ -482,6 +501,7 @@ class SmartComponentSerializer(serializers.ModelSerializer):
 
     def get_data(self, obj):
         content_data = None
+        is_home = self.context.get("include_home_translations", False)
         if obj.content:
             content_data = ContentSerializer(obj.content, context=self.context).data
 
@@ -500,6 +520,9 @@ class SmartComponentSerializer(serializers.ModelSerializer):
             "updated_at": obj.updated_at,
         }
         if obj.component_type.name == "HeroSection":
-            from .hero import hero_slide_payloads
-            data["slides"] = hero_slide_payloads(obj, request)
+            from .hero import add_hero_translations, hero_slide_payloads
+            data["slides"] = hero_slide_payloads(obj, request, include_translations=obj.page.slug == "main")
+            add_hero_translations(data, obj)
+        if is_home and obj.home_translations:
+            data["home_translations"] = obj.home_translations
         return data

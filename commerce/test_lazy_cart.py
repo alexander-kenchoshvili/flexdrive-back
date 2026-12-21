@@ -52,6 +52,40 @@ class LazyCartTests(CredoCheckoutFixture):
         for _ in range(5):
             self.assert_virtual_empty(self.client.get(self.url))
 
+    def test_cart_buy_now_and_wishlist_expose_only_published_product_copy(self):
+        category = self.product.category
+        category.catalog_translations = {"en": {"published": True, "name": "Lighting"}}
+        category.save(update_fields=["catalog_translations"])
+        self.product.catalog_translations = {
+            "en": {"published": True, "name": "Reflector", "short_description": "Rear reflector"},
+            "ru": {"published": False, "name": "Черновик"},
+        }
+        self.product.save(update_fields=["catalog_translations"])
+
+        cart = self.add()
+        self.assertEqual(cart.status_code, 200)
+        buy_now = self.client.post(
+            reverse("commerce-buy-now-session"),
+            {"product_id": self.product.pk, "quantity": 1},
+            format="json",
+        )
+        self.assertEqual(buy_now.status_code, 200)
+        self.client.force_authenticate(self.user)
+        wishlist = self.client.post(
+            reverse("commerce-wishlist-item-list"), {"product_id": self.product.pk}, format="json",
+        )
+        self.assertIn(wishlist.status_code, (200, 201))
+
+        expected = {"name": "Reflector", "category": "Lighting", "product_localized": True}
+        for item in (cart.data["items"][0], buy_now.data):
+            self.assertEqual(item["name"], self.product.name)
+            self.assertEqual(item["localized_labels"], {"en": expected})
+        saved = wishlist.data["results"][0]
+        self.assertEqual(saved["name"], self.product.name)
+        self.assertEqual(saved["localized_labels"], {
+            "en": {**expected, "short_description": "Rear reflector"},
+        })
+
     def test_stale_invalid_or_inactive_guest_cookie_cannot_create_or_expose_a_cart(self):
         for token in ("invalid", str(uuid.uuid4())):
             self.client.cookies[CART_TOKEN_COOKIE_NAME] = token

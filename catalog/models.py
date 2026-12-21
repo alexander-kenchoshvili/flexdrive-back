@@ -13,6 +13,8 @@ from django.db.models.functions import Upper
 from django.utils import timezone
 from PIL import Image, ImageOps
 
+from .localization import validate_catalog_translations
+
 from common.image_processing import (
     build_contained_webp_content,
     build_conversion_update_fields,
@@ -55,6 +57,8 @@ class SkuSequence(models.Model):
 
 
 class Category(TimeStampedModel):
+    catalog_translations = models.JSONField("კატეგორიის თარგმანები", blank=True, default=dict,
+                                            validators=[validate_catalog_translations])
     sku_sequence = models.OneToOneField(
         SkuSequence, on_delete=models.PROTECT, null=True, blank=True,
         verbose_name="FlexDrive SKU ჯგუფი",
@@ -451,6 +455,8 @@ def customer_in_stock_q():
 
 
 class Product(TimeStampedModel):
+    catalog_translations = models.JSONField("პროდუქტის თარგმანები", blank=True, default=dict,
+                                            validators=[validate_catalog_translations])
     category = models.ForeignKey(
         Category,
         related_name="products",

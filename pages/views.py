@@ -228,7 +228,9 @@ def _serialize_related_blog_posts(request, content_item, limit=3):
     else:
         related_items = list(base_queryset[:limit])
 
-    return ContentItemSerializer(related_items, many=True, context={"request": request}).data
+    return ContentItemSerializer(
+        related_items, many=True, context={"request": request, "include_home_translations": True}
+    ).data
 
 
 def _get_blog_list_placement(request):
@@ -469,8 +471,16 @@ class BlogPostListAPIView(generics.ListAPIView):
     serializer_class = ContentItemSerializer
     pagination_class = BlogPostPagination
 
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(),
+                "include_home_translations": self._locale() is not None or _get_blog_list_placement(self.request) == "home"}
+
+    def _locale(self):
+        language = self.request.query_params.get("locale")
+        return language if language in ("en", "ru") else None
+
     def _base_queryset(self):
-        return (
+        queryset = (
             ContentItem.objects
             .select_related("content", "blog_post", "catalog_category")
             .filter(
@@ -478,19 +488,36 @@ class BlogPostListAPIView(generics.ListAPIView):
                 blog_post__status=BlogStatus.PUBLISHED,
             )
         )
+        language = self._locale()
+        if language:
+            for field in ("title", "editor", "excerpt"):
+                key = f"home_translations__{language}__{field}"
+                queryset = queryset.filter(**{f"{key}__isnull": False}).exclude(**{key: ""})
+        return queryset
 
     def _apply_search_and_tag_filters(self, queryset):
         search = (self.request.query_params.get("search") or "").strip()
         if search:
-            queryset = queryset.filter(
-                Q(title__icontains=search)
-                | Q(description__icontains=search)
-                | Q(editor__icontains=search)
-                | Q(blog_post__excerpt__icontains=search)
-                | Q(blog_post__author_name__icontains=search)
-                | Q(blog_post__category__icontains=search)
-                | Q(blog_post__tags__icontains=search)
-            )
+            language = self._locale()
+            if language:
+                base = f"home_translations__{language}"
+                queryset = queryset.filter(
+                    Q(**{f"{base}__title__icontains": search})
+                    | Q(**{f"{base}__excerpt__icontains": search})
+                    | Q(**{f"{base}__editor__icontains": search})
+                    | Q(**{f"{base}__category__icontains": search})
+                    | Q(blog_post__author_name__icontains=search)
+                )
+            else:
+                queryset = queryset.filter(
+                    Q(title__icontains=search)
+                    | Q(description__icontains=search)
+                    | Q(editor__icontains=search)
+                    | Q(blog_post__excerpt__icontains=search)
+                    | Q(blog_post__author_name__icontains=search)
+                    | Q(blog_post__category__icontains=search)
+                    | Q(blog_post__tags__icontains=search)
+                )
 
         tag = (self.request.query_params.get("tag") or "").strip()
         if tag:
@@ -654,7 +681,9 @@ class GetCurrentContentAPIView(APIView):
             unic_id = f"{component.component_type.name}_{component.id}"
 
             # Serialize ContentItem
-            content_item_serializer = ContentItemSerializer(content_item, context={"request": request})
+            content_item_serializer = ContentItemSerializer(content_item, context={
+                "request": request, "include_home_translations": _is_blog_item(content_item) or bool(landing),
+            })
 
             # Only the conf payload is used for single views. Serializing the full
             # component here would also query and serialize every sibling item.
@@ -711,9 +740,17 @@ class GetCurrentContentAPIView(APIView):
                 return Response({"error": "Page not found"}, status=status.HTTP_404_NOT_FOUND)
 
             model_landing = get_vehicle_model_page(page)
+            context = {
+                "request": request,
+                "include_home_translations": page.slug in {
+                    "main", "login", "register", "about-us", "delivery", "order-status",
+                    "payment-methods", "installments", "returns", "contact", "privacy-policy", "terms",
+                    "vehicles", "blogs",
+                } or bool(model_landing),
+            }
             for comp in page.enabled_components:
                 unic_id = f"{comp.component_type.name}_{comp.id}"
-                serializer = SmartComponentSerializer(comp, context={"request": request})
+                serializer = SmartComponentSerializer(comp, context=context)
                 secondary_data[unic_id] = serializer.data
                 if model_landing and comp.component_type.name == "ProductCatalog":
                     secondary_data[unic_id]["data"]["vehicle_model"] = vehicle_model_payload(model_landing)

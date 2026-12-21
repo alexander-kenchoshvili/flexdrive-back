@@ -5,13 +5,13 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from django.utils.html import format_html
 from datetime import timedelta
 import uuid
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
 
 from .models import FacebookAccount, GoogleAccount, UserProfile
+from .auth_email_copy import auth_email_payload
 from .email_delivery import EmailDeliveryError, send_auth_email
 from .google_auth import (
     GoogleAuthConfigurationError,
@@ -28,29 +28,9 @@ User = get_user_model()
 TOKEN_TTL = timedelta(hours=1)
 
 
-def _build_link_email_html(*, intro_text, action_label, url, security_note):
-    return format_html(
-        (
-            "<p>{}</p>"
-            "<p><a href=\"{}\">{}</a></p>"
-            "<p>თუ ღილაკი არ მუშაობს, გახსენი ქვემოთ მოცემული ბმული:</p>"
-            "<p>{}</p>"
-            "<p>{}</p>"
-        ),
-        intro_text,
-        url,
-        action_label,
-        url,
-        security_note,
-    )
-
-
-def _build_link_email_text(*, intro_text, url, security_note):
-    return (
-        f"{intro_text}\n\n"
-        f"ბმული: {url}\n\n"
-        f"{security_note}"
-    )
+def _email_locale(context):
+    request = context.get("request")
+    return getattr(request, "data", {}).get("locale")
 
 
 def build_unique_username(email):
@@ -138,36 +118,9 @@ class UserProfileSerializer(serializers.Serializer):
                     "email_change_token_created_at",
                 ]
             )
-            confirmation_link = (
-                f"{settings.FRONTEND_BASE_URL}/confirm-email/"
-                f"{instance.email_change_token}/"
-            )
             send_auth_email(
-                subject="დაადასტურე ახალი ელფოსტა | FlexDrive",
-                text_content=_build_link_email_text(
-                    intro_text=(
-                        "FlexDrive ანგარიშზე ახალი ელფოსტის დასადასტურებლად "
-                        "გახსენი ქვემოთ მოცემული ბმული."
-                    ),
-                    url=confirmation_link,
-                    security_note=(
-                        "თუ ელფოსტის შეცვლა შენ არ მოგითხოვია, "
-                        "ეს წერილი უგულებელყავი."
-                    ),
-                ),
-                html_content=_build_link_email_html(
-                    intro_text=(
-                        "FlexDrive ანგარიშზე ახალი ელფოსტის დასადასტურებლად "
-                        "დააჭირე ღილაკს."
-                    ),
-                    action_label="ელფოსტის დადასტურება",
-                    url=confirmation_link,
-                    security_note=(
-                        "თუ ელფოსტის შეცვლა შენ არ მოგითხოვია, "
-                        "ეს წერილი უგულებელყავი."
-                    ),
-                ),
                 recipients=[requested_email],
+                **auth_email_payload("confirm-email", instance.email_change_token, _email_locale(self.context)),
             )
 
         profile, _ = UserProfile.objects.get_or_create(user=instance)
@@ -258,32 +211,10 @@ class UserCreateSerializer(serializers.ModelSerializer):
                 {"email": "A user with this email already exists."}
             )
 
-        activation_link = f"{settings.FRONTEND_BASE_URL}/activate/{user.activation_token}/"
-        activation_text = _build_link_email_text(
-            intro_text=(
-                "FlexDrive-ზე რეგისტრაციის დასასრულებლად დაადასტურე შენი ელფოსტა."
-            ),
-            url=activation_link,
-            security_note=(
-                "თუ FlexDrive ანგარიში შენ არ შეგიქმნია, ეს წერილი უგულებელყავი."
-            ),
-        )
-        activation_html = _build_link_email_html(
-            intro_text=(
-                "FlexDrive-ზე რეგისტრაციის დასასრულებლად დაადასტურე შენი ელფოსტა."
-            ),
-            action_label="ანგარიშის გააქტიურება",
-            url=activation_link,
-            security_note=(
-                "თუ FlexDrive ანგარიში შენ არ შეგიქმნია, ეს წერილი უგულებელყავი."
-            ),
-        )
         try:
             send_auth_email(
-                subject="გაააქტიურე FlexDrive ანგარიში",
-                text_content=activation_text,
-                html_content=activation_html,
                 recipients=[user.email],
+                **auth_email_payload("activate", user.activation_token, _email_locale(self.context)),
             )
         except EmailDeliveryError:
             User.objects.filter(pk=user.pk).delete()
@@ -331,32 +262,10 @@ class ResendActivationSerializer(serializers.Serializer):
         user.activation_token_created_at = timezone.now()
         user.save(update_fields=["activation_token", "activation_token_created_at"])
 
-        activation_link = f"{settings.FRONTEND_BASE_URL}/activate/{user.activation_token}/"
-        activation_text = _build_link_email_text(
-            intro_text=(
-                "FlexDrive-ზე რეგისტრაციის დასასრულებლად დაადასტურე შენი ელფოსტა."
-            ),
-            url=activation_link,
-            security_note=(
-                "თუ FlexDrive ანგარიში შენ არ შეგიქმნია, ეს წერილი უგულებელყავი."
-            ),
-        )
-        activation_html = _build_link_email_html(
-            intro_text=(
-                "FlexDrive-ზე რეგისტრაციის დასასრულებლად დაადასტურე შენი ელფოსტა."
-            ),
-            action_label="ანგარიშის გააქტიურება",
-            url=activation_link,
-            security_note=(
-                "თუ FlexDrive ანგარიში შენ არ შეგიქმნია, ეს წერილი უგულებელყავი."
-            ),
-        )
         try:
             send_auth_email(
-                subject="გაააქტიურე FlexDrive ანგარიში",
-                text_content=activation_text,
-                html_content=activation_html,
                 recipients=[user.email],
+                **auth_email_payload("activate", user.activation_token, _email_locale(self.context)),
             )
         except EmailDeliveryError:
             return
@@ -639,31 +548,10 @@ class ForgotPasswordSerializer(serializers.Serializer):
         user.reset_password_token_created_at = timezone.now()
         user.save(update_fields=["reset_password_token", "reset_password_token_created_at"])
 
-        reset_link = f"{settings.FRONTEND_BASE_URL}/reset-password/{user.reset_password_token}/"
-
-        reset_text = _build_link_email_text(
-            intro_text=(
-                "FlexDrive ანგარიშის პაროლის შესაცვლელად გახსენი ქვემოთ მოცემული ბმული."
-            ),
-            url=reset_link,
-            security_note=(
-                "თუ პაროლის აღდგენა შენ არ მოგითხოვია, ეს წერილი უგულებელყავი."
-            ),
-        )
-        reset_html = _build_link_email_html(
-            intro_text="FlexDrive ანგარიშის პაროლის შესაცვლელად დააჭირე ღილაკს.",
-            action_label="პაროლის შეცვლა",
-            url=reset_link,
-            security_note=(
-                "თუ პაროლის აღდგენა შენ არ მოგითხოვია, ეს წერილი უგულებელყავი."
-            ),
-        )
         try:
             send_auth_email(
-                subject="აღადგინე FlexDrive ანგარიშის პაროლი",
-                text_content=reset_text,
-                html_content=reset_html,
                 recipients=[user.email],
+                **auth_email_payload("reset-password", user.reset_password_token, _email_locale(self.context)),
             )
         except EmailDeliveryError:
             return

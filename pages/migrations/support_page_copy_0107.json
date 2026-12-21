@@ -1,0 +1,538 @@
+{
+  "about-us": {
+    "component_type": "AboutUs",
+    "component": {
+      "title": {
+        "source_digest": "1035668e77b8bb0f0121bb1b74fde71ef8948b55d1ba615d7438341091627e39",
+        "en": "About Flex[[Drive]]",
+        "ru": "О Flex[[Drive]]"
+      },
+      "subtitle": {
+        "source_digest": "f80e712e1798708b70f18e5ba2b464ee595b3351a96edbb163140c2cf3b07188",
+        "en": "Flex[[Drive]] makes it easier to buy auto parts, with a clear catalog, straightforward checkout, and order tracking in one place. We aim to raise the standard of quality and service for our customers.",
+        "ru": "Flex[[Drive]] упрощает покупку автозапчастей: удобный каталог, понятное оформление заказа и отслеживание в одном месте. Наша цель — предложить покупателям новый уровень качества и обслуживания."
+      },
+      "seo_title": {
+        "source_digest": "8955ed6414946290d9189d5a300287b843f13e678522153689973b99558c2085",
+        "en": "About us",
+        "ru": "О нас"
+      },
+      "seo_description": {
+        "source_digest": "d574a0478bcb1f6aa32012daf770a69d5be4b53562d346639371a2d2bc9b8ee7",
+        "en": "FlexDrive makes buying auto parts easier with a clear catalog, straightforward checkout, and order tracking.",
+        "ru": "FlexDrive упрощает покупку автозапчастей благодаря удобному каталогу, понятному оформлению заказа и отслеживанию."
+      }
+    },
+    "items": {
+      "ავტონაწილების ონლაინ მაღაზია": {
+        "title": {
+          "source_digest": "baaf0887655ca5ee1a075b031c5c9365af05e26a0e7a7512b27848eba0e91b7b",
+          "en": "Online auto parts store",
+          "ru": "Интернет-магазин автозапчастей"
+        }
+      },
+      "რას იღებს მომხმარებელი": {
+        "title": {
+          "source_digest": "068aa7b3543745fff0d74d0b6f3302c028faa4f7d871ec7507b651984b69185f",
+          "en": "What you get",
+          "ru": "Что получают покупатели"
+        },
+        "description": {
+          "source_digest": "6ce0d1d4687b42e987daa0ca73ab33ee0ac6bd083361a8c7e396063d3405b462",
+          "en": "Flex[[Drive]] helps you find and order the right part.",
+          "ru": "Flex[[Drive]] помогает найти и заказать нужную запчасть."
+        }
+      },
+      "კატალოგი": {
+        "title": {
+          "source_digest": "3f5f20a49aa11f8cfbf39b301e5901e4453dcf49b2e707bb23e41752dab95f81",
+          "en": "Catalog",
+          "ru": "Каталог"
+        },
+        "description": {
+          "source_digest": "cadec372fadf3033fd35385a7c89727c95ad9e52dc6eb5f8aa92786782218362",
+          "en": "Browse categories and brands or use quick search.",
+          "ru": "Категории, бренды и быстрый поиск."
+        }
+      },
+      "გადახდა": {
+        "title": {
+          "source_digest": "647b454a59cf425a3e06b0898fcced16b1ee53c665c332b7a4804c45683f3deb",
+          "en": "Payment",
+          "ru": "Оплата"
+        },
+        "description": {
+          "source_digest": "b3ac125ab660ed8533ebad791af68ea7553b687477529310ebc13e8e79d8eb99",
+          "en": "Fast and secure online payment.",
+          "ru": "Быстрая и безопасная онлайн-оплата."
+        }
+      },
+      "სტატუსი": {
+        "title": {
+          "source_digest": "45636aa72d6a38c0554976862b148b22ed4aec2b65b0f98755f771def6459c2a",
+          "en": "Order tracking",
+          "ru": "Отслеживание заказа"
+        },
+        "description": {
+          "source_digest": "ee79c9b26dd1c844c01accff4a62f29a18575574089949ea1855f0c740c60cbe",
+          "en": "Check your order status easily.",
+          "ru": "Проверяйте статус заказа в несколько шагов."
+        }
+      },
+      "კატალოგის ნახვა": {
+        "title": {
+          "source_digest": "c92775a533969a4e0784afffa591c3653444dcc3b322e17242a89181d364e739",
+          "en": "Browse the catalog",
+          "ru": "Открыть каталог"
+        }
+      },
+      "შეკვეთის სტატუსი": {
+        "title": {
+          "source_digest": "b37e294dce9e94a40a121731c6d51cc68063715526a1cae15139616228ff02c0",
+          "en": "Order status",
+          "ru": "Статус заказа"
+        }
+      }
+    }
+  },
+  "order-status": {
+    "component_type": "OrderStatus",
+    "component": {
+      "title": {
+        "source_digest": "b37e294dce9e94a40a121731c6d51cc68063715526a1cae15139616228ff02c0",
+        "en": "Order status",
+        "ru": "Статус заказа"
+      },
+      "subtitle": {
+        "source_digest": "89dcc348c6ba598fcab81e0e133e685f9fa4db5c4c38ddfe3d86cdec230c28e5",
+        "en": "Enter your order number and phone number to check the current status of your order.",
+        "ru": "Введите номер заказа и номер телефона, чтобы узнать текущий статус."
+      },
+      "seo_title": {
+        "source_digest": "cde17ead816e7f6e2e82abea2a0cd1931ee6c9436480bbe40d35ee4851fee304",
+        "en": "Check order status",
+        "ru": "Проверить статус заказа"
+      },
+      "seo_description": {
+        "source_digest": "46e97b9050a436bbdad1457c792d81f96367fcecb26f4c5017c32e82597bf5cf",
+        "en": "Check a FlexDrive guest order using the order number and phone number.",
+        "ru": "Проверьте статус гостевого заказа FlexDrive по номеру заказа и телефону."
+      }
+    },
+    "items": {}
+  },
+  "delivery": {
+    "component_type": "Delivery",
+    "component": {
+      "title": {
+        "source_digest": "e466f718e687a6caf06c15bb596f1217dc25ec5fd12ebb377a2118b9d13bd87c",
+        "en": "Delivery terms",
+        "ru": "Условия доставки"
+      },
+      "subtitle": {
+        "source_digest": "2cf2007cc06a53491b8018fbd7455441fda968d62085e9a46350bed161ca23a4",
+        "en": "Standard delivery in Tbilisi takes 1–2 business days. Express delivery arrives the same or next business day. Delivery to other regions takes 3–5 business days. Delivery charges are shown at checkout.",
+        "ru": "Стандартная доставка по Тбилиси занимает 1–2 рабочих дня. Экспресс-доставка выполняется в тот же или следующий рабочий день. Доставка в регионы занимает 3–5 рабочих дней. Стоимость указана при оформлении заказа."
+      },
+      "seo_title": {
+        "source_digest": "0b744b80238baf1d179f1b53e9b208943319b76111acadcedd2c5091775e9f81",
+        "en": "Delivery terms",
+        "ru": "Условия доставки"
+      },
+      "seo_description": {
+        "source_digest": "3d00be9518a6c505335b6a0547542980b297db86f4266ee9b25f6d05df418dff",
+        "en": "FlexDrive delivery terms, including order confirmation, delivery times in Tbilisi and other regions, address details, and support.",
+        "ru": "Условия доставки FlexDrive: подтверждение заказа, сроки по Тбилиси и регионам, требования к адресу и поддержка."
+      }
+    },
+    "items": {
+      "როდის იწყება მიწოდების ვადა": {
+        "title": {
+          "source_digest": "433efefeafd3fb396c8b6b403e929660cc79cf4bd8c45aa107aab947749c806f",
+          "en": "When the delivery period begins",
+          "ru": "Когда начинается срок доставки"
+        },
+        "description": {
+          "source_digest": "0fe2777d0c0dfac3848c81b7e95efc528406decb2b28d5b42454c75e8bde7be3",
+          "en": "In Tbilisi, delivery time depends on the selected service and when payment is made. In other regions, it depends on the service schedule for the destination.",
+          "ru": "В Тбилиси срок доставки зависит от выбранной услуги и времени оплаты, а в регионах — от графика обслуживания населённого пункта."
+        },
+        "editor": {
+          "source_digest": "616eebd383e9de1a8981f79611600d46ee316ce9d5a882a7ddde4acc8d757e98",
+          "en": "<p>In Tbilisi, delivery time depends on the selected service and when payment is made. In other regions, it depends on the service schedule for the destination.</p><p>After you place an order, FlexDrive checks the order details, stock availability, contact number, and delivery address. Delivery may be delayed if the address, phone number, product, or payment details need clarification. In that case, we will contact you to agree on a delivery time.</p><ul><li>For online payments, order processing also depends on successful payment confirmation.</li><li>Any delivery charge is shown at checkout before you confirm the order.</li></ul>",
+          "ru": "<p>В Тбилиси срок доставки зависит от выбранной услуги и времени оплаты, а в регионах — от графика обслуживания населённого пункта.</p><p>После оформления заказа FlexDrive проверяет данные заказа, наличие товара, контактный номер и адрес доставки. Если потребуется уточнить адрес, телефон, товар или оплату, доставка может задержаться. В этом случае мы свяжемся с вами и согласуем время доставки.</p><ul><li>При онлайн-оплате обработка заказа также зависит от успешного подтверждения платежа.</li><li>Стоимость доставки, если она предусмотрена, отображается до подтверждения заказа.</li></ul>"
+        }
+      },
+      "მიწოდების ვადები": {
+        "title": {
+          "source_digest": "3793874b72bfbfb7b53d88b4bb4745aa1916731c6462a6b54de207dad38dde59",
+          "en": "Delivery times",
+          "ru": "Сроки доставки"
+        },
+        "description": {
+          "source_digest": "1a3c464f05a812095749d7d4ffd3ff7696a529f61d21eb2c7b53f698072e2565",
+          "en": "Standard delivery in Tbilisi is estimated at 1–2 business days. For express delivery, payments made before 12:30 on a business day qualify for same-day delivery. Payments made at or after 12:30 or on weekends are delivered the next business day. Deliveries do not take place on Saturdays or Sundays. Regional delivery takes 3–5 business days from order confirmation.",
+          "ru": "Стандартная доставка по Тбилиси занимает примерно 1–2 рабочих дня. При выборе экспресс-доставки и оплате до 12:30 в рабочий день заказ привезут в тот же день. При оплате с 12:30 или в выходные доставку выполнят в следующий рабочий день. По субботам и воскресеньям доставки нет. Доставка в регионы занимает 3–5 рабочих дней с момента подтверждения заказа."
+        },
+        "editor": {
+          "source_digest": "5b7904bd5ef6d8868c4b56cc730456fe870f6d3e0e3e252c78cb591cc1d7bcf3",
+          "en": "<p><strong>Delivery in Tbilisi</strong></p><p>Standard delivery is estimated at 1–2 business days. For express delivery, orders paid before 12:30 on a business day arrive the same day. Orders paid at or after 12:30 or on a weekend arrive the next business day. Deliveries do not take place on Saturdays or Sundays.</p><p><strong>Delivery to other regions</strong></p><p>Standard delivery to other regions takes 3–5 business days from order confirmation.</p><p>We will contact you if the delivery time needs to change for your order.</p>",
+          "ru": "<p><strong>Доставка по Тбилиси</strong></p><p>Стандартная доставка занимает примерно 1–2 рабочих дня. При выборе экспресс-доставки и оплате до 12:30 в рабочий день заказ привезут в тот же день. При оплате с 12:30 или в выходные доставку выполнят в следующий рабочий день. По субботам и воскресеньям доставки нет.</p><p><strong>Доставка в регионы</strong></p><p>Стандартная доставка в регионы занимает 3–5 рабочих дней с момента подтверждения заказа.</p><p>Если время доставки конкретного заказа потребуется изменить, мы свяжемся с вами.</p>"
+        }
+      },
+      "მისამართი და ჩაბარება": {
+        "title": {
+          "source_digest": "999e9792fe0a983f1363144c5bed8c83b118fb1410168f02251539ba94f7bd61",
+          "en": "Address and handover",
+          "ru": "Адрес и получение заказа"
+        },
+        "description": {
+          "source_digest": "8bf016d3bff58ddc5c2e665e744ee2e404cf0650366260ee1eb09df5919cb5c6",
+          "en": "An accurate address and an active phone number are required for a timely delivery.",
+          "ru": "Для своевременной доставки нужны точный адрес и действующий номер телефона."
+        },
+        "editor": {
+          "source_digest": "ecec62c5d5e3bca7db9078b413159a855b51e9f03aa8614f7704867e868c5f25",
+          "en": "<p>At checkout, enter the full address, an active phone number, and any additional instructions the courier may need. Inaccurate or incomplete details can delay delivery.</p><p>When you receive your order, inspect the parcel for visible damage. If the packaging or item appears damaged, take a photo and contact us as soon as possible.</p><ul><li>If your address changes, contact us before dispatch or as soon as possible.</li><li>If the courier cannot deliver using the details provided, FlexDrive will contact you to agree on how to proceed.</li><li>For a guest order, you need the order number and contact phone number to check its status.</li></ul>",
+          "ru": "<p>При оформлении заказа укажите полный адрес, действующий номер телефона и, при необходимости, дополнительные указания для курьера. Неточные или неполные данные задерживают доставку.</p><p>При получении заказа осмотрите посылку. Если видны повреждения упаковки или товара, сделайте фото и как можно скорее свяжитесь с нами.</p><ul><li>Если адрес изменился, напишите нам до отправки заказа или как можно скорее.</li><li>Если доставить заказ по указанным данным невозможно, FlexDrive свяжется с вами и согласует дальнейшие действия.</li><li>Для проверки гостевого заказа нужны номер заказа и контактный телефон.</li></ul>"
+        }
+      },
+      "შეფერხებები და დახმარება": {
+        "title": {
+          "source_digest": "d18a9705e1b361a6115bc01287c220e4076c0ca3bde0739d24d41e1fbe2f12e1",
+          "en": "Delays and support",
+          "ru": "Задержки и поддержка"
+        },
+        "description": {
+          "source_digest": "703e6d0756b86d2743a792ca9207f755d4cfcb711f8f7b20deea301e6a88760a",
+          "en": "Delivery may be delayed by weather, high demand, courier limitations, or the need to verify order details.",
+          "ru": "Доставка может задержаться из-за погоды, высокой нагрузки, ограничений курьерской службы или необходимости уточнить данные заказа."
+        },
+        "editor": {
+          "source_digest": "4b28c7d87e88426d6594faf3e9cc9a0180c3c7641e92bc50590b127bf43b5795",
+          "en": "<p>FlexDrive aims to meet the stated delivery times. Delays may occur due to weather, high demand, transport restrictions, courier schedules, or the need to verify order details.</p><p>You can check the order status on the Order Status page without registering. Registered customers can also see order history and status in their account.</p><ul><li>Email: <a href=\"mailto:support@flexdrive.ge\">support@flexdrive.ge</a></li><li>Phone: <a href=\"tel:+995557106104\">+995 557 10 61 04</a></li><li>Include your order number so we can find the status quickly.</li></ul>",
+          "ru": "<p>FlexDrive старается соблюдать указанные сроки. Доставка может задержаться из-за погоды, высокой нагрузки, транспортных ограничений, графика курьерской службы или необходимости уточнить данные заказа.</p><p>Проверить заказ можно на странице «Статус заказа» без регистрации. Зарегистрированные покупатели также могут посмотреть историю и статус заказов в личном кабинете.</p><ul><li>Электронная почта: <a href=\"mailto:support@flexdrive.ge\">support@flexdrive.ge</a></li><li>Телефон: <a href=\"tel:+995557106104\">+995 557 10 61 04</a></li><li>Укажите номер заказа, чтобы мы быстрее нашли его статус.</li></ul>"
+        }
+      }
+    }
+  },
+  "payment-methods": {
+    "component_type": "PaymentMethods",
+    "component": {
+      "title": {
+        "source_digest": "a2b3b2c22a96a30b0d0b21ce8b0d6dc7b0317c3b7e46cc0250c9601a58faebdf",
+        "en": "Payment methods",
+        "ru": "Способы оплаты"
+      },
+      "subtitle": {
+        "source_digest": "e0c834bafd168ee16d57fdd7c03b446f91a1bcfcdf6f7b29d912b64707fce197",
+        "en": "Pay by bank card, with a Credo Bank installment plan, or with Split Pay. Choose your payment method at checkout.",
+        "ru": "Оплатите покупку банковской картой, в рассрочку от Credo Bank или частями. Выберите способ оплаты при оформлении заказа."
+      },
+      "seo_title": {
+        "source_digest": "d0e5b16afd27c6f6e26b6afb2e6cc1e79e2c51c3fb1b2c35a014fbc5530c9843",
+        "en": "Payment methods — card, installments and Split Pay",
+        "ru": "Способы оплаты — карта, рассрочка и оплата частями"
+      },
+      "seo_description": {
+        "source_digest": "4e4d8569b6b934685c2080cc71cf74e2ac4f7866602f10fabdae4ff4360d2d13",
+        "en": "FlexDrive accepts online card payments, Credo Bank installments, and Split Pay. Read the purchase terms and conditions.",
+        "ru": "FlexDrive принимает онлайн-оплату картой и предлагает рассрочку Credo Bank и оплату частями. Ознакомьтесь с условиями покупки."
+      }
+    },
+    "items": {
+      "განვადება და თანხის გაყოფა": {
+        "title": {
+          "source_digest": "fb6ab63cc0624e2eb07062018a65a692de1e24fffa7ccd32ba6f6d4596c8a9bf",
+          "en": "Installments and Split Pay",
+          "ru": "Рассрочка и оплата частями"
+        },
+        "description": {
+          "source_digest": "060d961a0970228ac292849818bca3d0a757a95074ca72cbd537be743e2d3ef3",
+          "en": "Choose Credo Bank installments or Split Pay when you place your order.",
+          "ru": "При оформлении заказа выберите рассрочку Credo Bank или оплату частями."
+        },
+        "editor": {
+          "source_digest": "daae27fee815e32869abb30eb24b113ff00a511aad13d1b88b1896220e748ba7",
+          "en": "<p>You can buy auto parts on FlexDrive using a Credo Bank installment plan or Split Pay.</p><p>The total order value, including delivery, must be at least GEL 150.</p><p>Enter your order details, select your preferred option, and follow the bank's instructions. The bank sets the final terms and decides whether to approve the application.</p><p><a href=\"/installments\">Learn how to buy auto parts with installments or Split Pay →</a></p>",
+          "ru": "<p>На FlexDrive можно купить автозапчасти в рассрочку от Credo Bank или оплатить покупку частями.</p><p>Общая стоимость заказа с доставкой должна составлять не менее 150 лари.</p><p>Заполните данные заказа, выберите способ оплаты и следуйте инструкциям банка. Решение по заявке и окончательные условия определяет банк.</p><p><a href=\"/installments\">Как купить автозапчасти в рассрочку или оплатить частями →</a></p>"
+        }
+      },
+      "ბარათით გადახდა": {
+        "title": {
+          "source_digest": "8702a7a9d7342b5afff4a59cadfb278da9e75d02c5954e6a4f5e8be52202205d",
+          "en": "Card payments",
+          "ru": "Оплата картой"
+        },
+        "description": {
+          "source_digest": "4034a22cf35048f9a73c4f325ca1f0104ea90b44adf932dad5a2b209998581c2",
+          "en": "Follow the instructions shown at checkout. Your order is marked as paid once payment is confirmed.",
+          "ru": "Следуйте инструкциям при оформлении заказа. Заказ считается оплаченным после подтверждения платежа."
+        },
+        "editor": {
+          "source_digest": "5e059a26bedc5dc3c983421549bfff22750f5344effd7114859571c2b5834959",
+          "en": "<p>Follow the instructions shown at checkout to complete your payment. Your order is marked as paid once payment is confirmed.</p>",
+          "ru": "<p>Для оплаты следуйте инструкциям при оформлении заказа. Заказ считается оплаченным после подтверждения платежа.</p>"
+        }
+      },
+      "გადახდის სტატუსი": {
+        "title": {
+          "source_digest": "522bd2ce04e811da08bd094f7982102efd80a0ce44881d90110b87e4795b6f39",
+          "en": "Payment status",
+          "ru": "Статус платежа"
+        },
+        "description": {
+          "source_digest": "aa4de4c80894d74461f2780f8475f38776b5bbc4b50a1845b8f88f27855decd9",
+          "en": "If payment failed or its status is unclear, check your bank transaction and order status. If you were charged without payment confirmation on the order, contact us with the order number.",
+          "ru": "Если оплата не прошла или её статус неясен, проверьте операцию в банке и статус заказа. Если деньги списаны, но оплата заказа не подтверждена, свяжитесь с нами и укажите номер заказа."
+        },
+        "editor": {
+          "source_digest": "82255c119605a9d1d5ec42962bb0db8ea5926cb552fb6ae18fef576403f3bee8",
+          "en": "<p>If payment failed or its status is unclear, check your bank transaction and order status. If you were charged without payment confirmation on the order, contact us with the order number.</p>",
+          "ru": "<p>Если оплата не прошла или её статус неясен, проверьте операцию в банке и статус заказа. Если деньги списаны, но оплата заказа не подтверждена, свяжитесь с нами и укажите номер заказа.</p>"
+        }
+      },
+      "გაუქმება და თანხის დაბრუნება": {
+        "title": {
+          "source_digest": "8284bdc9ba7d38d08f00bc5d27fce59ede4d813a9591c837021615d18df4abf0",
+          "en": "Cancellations and refunds",
+          "ru": "Отмена и возврат средств"
+        },
+        "description": {
+          "source_digest": "a0979155e1f056f097e7d19b38b9661683a537aa11155a337b818cb37c690b85",
+          "en": "For an approved return, the refund is issued through the original payment method. Processing time depends on the bank or payment provider. See the Returns and Refunds page for details.",
+          "ru": "При одобренном возврате деньги зачисляются через исходный способ оплаты. Срок зачисления зависит от банка или платёжного провайдера. Подробности приведены на странице «Возврат товаров и денег»."
+        },
+        "editor": {
+          "source_digest": "4e751c73034f1f607d40da02d66f9d9e35330861460de7e377902517f3eaf079",
+          "en": "<p>For an approved return, the refund is issued through the original payment method. Processing time depends on the bank or payment provider. See <a href=\"/returns\">Returns and Refunds</a> for details.</p>",
+          "ru": "<p>При одобренном возврате деньги зачисляются через исходный способ оплаты. Срок зачисления зависит от банка или платёжного провайдера. Подробности приведены на странице <a href=\"/returns\">«Возврат товаров и денег»</a>.</p>"
+        }
+      }
+    }
+  },
+  "installments": {
+    "component_type": "Financing",
+    "component": {
+      "title": {
+        "source_digest": "d273aebef558a87bc84b057b8fafa4e4e8ce82f7d8e72c216566eb874c0286d4",
+        "en": "Auto parts with installments or Split Pay",
+        "ru": "Автозапчасти в рассрочку или с оплатой частями"
+      },
+      "subtitle": {
+        "source_digest": "71ff3377185c3683b70bc554aab8006e556cf891646d5d0303c488bcc5c56fa2",
+        "en": "Choose the parts you need and pay over time with a Credo Bank installment plan or Split Pay. Apply online at checkout.",
+        "ru": "Выберите нужные запчасти и оплачивайте покупку поэтапно с рассрочкой Credo Bank или оплатой частями. Подайте заявку онлайн при оформлении заказа."
+      },
+      "seo_title": {
+        "source_digest": "3732db93c64f8b4a533b91a497471548845e69b07527395ae741d13dde5cac0a",
+        "en": "Auto parts with installments or Split Pay",
+        "ru": "Автозапчасти в рассрочку или с оплатой частями"
+      },
+      "seo_description": {
+        "source_digest": "ade6092fdeec13033cfff4d36da2579790b262cf74b6d652eac2e6ae6bfa10c5",
+        "en": "Apply online for Credo Bank installments or Split Pay on auto parts orders from GEL 150, including delivery. See the terms.",
+        "ru": "Рассрочка Credo Bank или оплата автозапчастей частями. Подайте заявку онлайн для заказа от 150 лари с доставкой. Ознакомьтесь с условиями."
+      }
+    },
+    "items": {
+      "კრედო ბანკის განვადება": {
+        "title": {
+          "source_digest": "6df6a95070d4cc0c5446f76f6f2cbc36252bf40ffe22d709cde64e843297e4bc",
+          "en": "Credo Bank installments",
+          "ru": "Рассрочка Credo Bank"
+        },
+        "description": {
+          "source_digest": "06926a5afffbec5568c38218352e524329ccf7036a3c4c44a7f964d4fcae663e",
+          "en": "Pay for auto parts over time on a schedule agreed with the bank.",
+          "ru": "Оплачивайте автозапчасти поэтапно по графику, согласованному с банком."
+        },
+        "editor": {
+          "source_digest": "34c7a14fea7a104b82014080d6b9af692c8620bca10a8ef07aceb8a021548813",
+          "en": "<p>Select Credo Installments at checkout. Credo's website shows the available term, payment amount, and conditions.</p><p>The bank sets the interest rate and any fees and decides whether to approve the financing. Review the terms before confirming.</p>",
+          "ru": "<p>При оформлении заказа выберите рассрочку Credo. На сайте банка будут указаны доступный срок, сумма платежа и условия.</p><p>Процентную ставку, возможные комиссии и решение по заявке определяет банк. Ознакомьтесь с условиями до подтверждения.</p>"
+        }
+      },
+      "თანხის გაყოფა — „დაყავი“": {
+        "title": {
+          "source_digest": "1b16872d18f7c6af272da74177e4c6d413ae71f3cf9711317d08e7a13d6542fb",
+          "en": "Split Pay",
+          "ru": "Оплата частями"
+        },
+        "description": {
+          "source_digest": "378a906274d836ee7de61b665e65159511fbf76219759f6fde054dfeaa532bb3",
+          "en": "Split the order total into several payments with Credo's Split Pay service.",
+          "ru": "Разделите сумму заказа на несколько платежей с сервисом Credo."
+        },
+        "editor": {
+          "source_digest": "4e6a4ec5a43500fbac69415c43f2fc1a0a879fc8f4bb6ec5c8f470a6b64c0bfc",
+          "en": "<p>Choose Split Pay at checkout and follow the bank's instructions. The number of payments, payment schedule, and applicable terms are shown on Credo's website.</p><p>This is a separate option from installments. The bank sets the final terms and decides whether to approve the application.</p>",
+          "ru": "<p>Выберите оплату частями при оформлении заказа и следуйте инструкциям банка. Количество платежей, график и ваши условия будут указаны на сайте Credo.</p><p>Оплата частями и рассрочка — разные способы оплаты. Окончательные условия и решение по заявке определяет банк.</p>"
+        }
+      },
+      "როგორ შევიძინო?": {
+        "title": {
+          "source_digest": "cbd5900d51ad6ed47ba5413ea007f958aecf4f97dee3bcd06fafe62f5327768a",
+          "en": "How to buy",
+          "ru": "Как оформить покупку"
+        },
+        "description": {
+          "source_digest": "4d2276dd0be02f955ff0f281b56a2073e829d2fe9c11dfeca68597d93cde84f7",
+          "en": "Select your preferred financing option at checkout.",
+          "ru": "Выберите подходящий вариант при оформлении заказа."
+        },
+        "editor": {
+          "source_digest": "c470fe86abdd24de0abfbf147636487d7c106c55b72f71b3245eecb386a5eed8",
+          "en": "<ol><li>Select a part and choose Buy Now or add it to your cart.</li><li>Enter buyer and delivery information. Select Credo Installments or Split Pay as the payment method.</li><li>Continue to the bank's website, review the terms, and complete the application by following the bank's instructions.</li></ol><p>Opening the bank's page or submitting an application does not mean financing has been approved. You can check your order status on the site.</p>",
+          "ru": "<ol><li>Выберите запчасть и нажмите «Купить сейчас» или добавьте её в корзину.</li><li>Заполните данные покупателя и доставки. В способах оплаты выберите рассрочку Credo или оплату частями.</li><li>На сайте банка ознакомьтесь с условиями и заполните заявку, следуя инструкциям.</li></ol><p>Переход на сайт банка или подача заявки ещё не означают одобрения финансирования. Статус заказа можно проверить на сайте магазина.</p>"
+        }
+      },
+      "რა უნდა ვიცოდე წინასწარ?": {
+        "title": {
+          "source_digest": "590d527331010f2e224512080ae836c57e4d84bd2baf481901cb858c3db77f52",
+          "en": "What to know before applying",
+          "ru": "Что нужно знать перед подачей заявки"
+        },
+        "description": {
+          "source_digest": "38e06112e847d113162b366d1923d49cbf88750aa580c13754556673cc52398f",
+          "en": "The total order value, including delivery, must be at least GEL 150.",
+          "ru": "Общая стоимость заказа с доставкой должна составлять не менее 150 лари."
+        },
+        "editor": {
+          "source_digest": "100b745dec0996e4d835600ea309687213821d5fd9eb04c206c2cf8d5b2f31c9",
+          "en": "<p>The total order value, including delivery, must be at least GEL 150. The minimum applies to the entire order, not the price of an individual part.</p><p>The bank determines approval, the term, the interest rate, and any fees. Review the final terms on the bank's page before confirming.</p><p>Use the payment options available at the time of checkout.</p><p>For other options, see <a href=\"/payment-methods\">Payment Methods</a>. See <a href=\"/returns\">Returns and Refunds</a> for cancellations and returns.</p>",
+          "ru": "<p>Общая стоимость заказа с доставкой должна составлять не менее 150 лари. Минимальная сумма относится ко всему заказу, а не к цене отдельной детали.</p><p>Решение по заявке, срок, процентную ставку и возможные комиссии определяет банк. Окончательные условия будут указаны на сайте банка до подтверждения.</p><p>При оформлении заказа выбирайте из способов оплаты, доступных на тот момент.</p><p>Другие варианты указаны на странице <a href=\"/payment-methods\">«Способы оплаты»</a>. Для отмены заказа и возврата ознакомьтесь со страницей <a href=\"/returns\">«Возврат товаров и денег»</a>.</p>"
+        }
+      }
+    }
+  },
+  "returns": {
+    "component_type": "Returns",
+    "component": {
+      "title": {
+        "source_digest": "7db858288de9a8a6625bd155256e4ea738cdad938c96dd9fd8f8dc45f60bc2ee",
+        "en": "Returns and refunds",
+        "ru": "Возврат товаров и денег"
+      },
+      "subtitle": {
+        "source_digest": "e1751749feeccf8d0d04f33f1c31c0c4c81e0d1b9247037dada972a224ccff7f",
+        "en": "Read how to request a return for auto parts purchased from FlexDrive, including deadlines, product condition requirements, and how refunds are handled.",
+        "ru": "Как оформить возврат автозапчастей, купленных на FlexDrive: сроки, требования к состоянию товара и порядок возврата денег."
+      },
+      "seo_title": {
+        "source_digest": "e05e53261a0226b1c6241d864602e5f51baaac9f8aa7592e2193ede948401fa2",
+        "en": "Returns and refunds",
+        "ru": "Возврат товаров и денег"
+      },
+      "seo_description": {
+        "source_digest": "50f4e9bfad82a1cd91abad1d637b2991d06274287c3fb619b7c17383dc57cdcd",
+        "en": "FlexDrive returns policy, including return requests, product condition, incorrect or defective items, return shipping costs, and refunds.",
+        "ru": "Условия возврата FlexDrive: подача заявки, состояние товара, дефектный или неверный товар, расходы на отправку и возврат денег."
+      }
+    },
+    "items": {
+      "დაბრუნების მოთხოვნის გაგზავნა": {
+        "title": {
+          "source_digest": "d103b4c77a519ecf2bcc58a2c124fcc50b16e4ca76f9a728bced9ef388c7f224",
+          "en": "How to request a return",
+          "ru": "Как оформить заявку на возврат"
+        },
+        "description": {
+          "source_digest": "40aa05358d10b91041e85632b4afc276ab303e826d099513e2aee5a4c49a5314",
+          "en": "Start by submitting a written request. We review it after checking the order, the item's condition, and the reason for the return.",
+          "ru": "Возврат начинается с письменной заявки. Мы рассматриваем её после проверки заказа, состояния товара и основания для возврата."
+        },
+        "editor": {
+          "source_digest": "750a668c9c5e3b70642814dfca26089d3b3014867f34aa771fc46c7807bee7ae",
+          "en": "<p>Send your return request to <a href=\"mailto:return@flexdrive.ge\">return@flexdrive.ge</a>. Include the order number, name, contact phone number, item to be returned, and a brief reason for the request.</p><p>Receiving a request does not automatically approve the return. FlexDrive checks the order details, applicable deadlines, item condition, and whether the request meets the return terms.</p><ul><li>Include the order number and accurate contact details to speed up the review.</li><li>For damaged, defective, or incorrect products, attach photos or a video.</li></ul>",
+          "ru": "<p>Отправьте заявку на <a href=\"mailto:return@flexdrive.ge\">return@flexdrive.ge</a>. Укажите номер заказа, имя, контактный телефон, товар и краткую причину возврата.</p><p>Получение заявки не означает, что возврат одобрен. FlexDrive проверяет данные заказа, сроки, состояние товара и соответствие условиям возврата.</p><ul><li>Номер заказа и правильные контактные данные ускорят рассмотрение.</li><li>Если товар повреждён, имеет дефект или отличается от заказанного, приложите фото или видео.</li></ul>"
+        }
+      },
+      "ჩვეულებრივი დაბრუნების ვადა": {
+        "title": {
+          "source_digest": "2fd715aa17bd6f2f1f322347b4855954edbb18f1b4a0790bc5c3ca3538222f60",
+          "en": "Standard return period",
+          "ru": "Срок обычного возврата"
+        },
+        "description": {
+          "source_digest": "60250eca087ce58043961af93852862ca3533c6ff56942be5a5ee1ca38057218",
+          "en": "For distance purchases, you may submit a return request within 14 calendar days of delivery, subject to applicable legal conditions and exceptions.",
+          "ru": "По дистанционному заказу заявку можно подать в течение 14 календарных дней со дня получения товара с учётом условий и исключений, предусмотренных законом."
+        },
+        "editor": {
+          "source_digest": "c4c8fe654fd20cd3496cb10658c0fce49c2f4b021c34c10c7752ebf4b065c56e",
+          "en": "<p>For an online purchase, you may submit a return request within 14 calendar days of receiving the item, subject to the exceptions in law or on this page.</p><p>FlexDrive checks the deadline against the order and delivery records. A standard return may be declined if the request is submitted after the deadline.</p><ul><li>The 14-day period begins when you or your designated recipient receives the item.</li><li>Send your return notice before the deadline expires.</li><li>Damaged items and items that do not match the product or code on the order are reviewed separately and are not limited to the standard return process.</li></ul>",
+          "ru": "<p>Для покупки онлайн заявку на возврат можно подать в течение 14 календарных дней со дня получения товара, с учётом исключений, предусмотренных законом или описанных на этой странице.</p><p>FlexDrive проверяет соблюдение срока по данным заказа и доставки. Если заявка подана после окончания срока, в обычном возврате могут отказать.</p><ul><li>Срок в 14 дней отсчитывается со дня получения товара покупателем или указанным им получателем.</li><li>Сообщите о возврате до истечения срока.</li><li>Если товар повреждён или отличается от указанного в заказе товара или кода, случай рассматривается отдельно и не ограничивается правилами обычного возврата.</li></ul>"
+        }
+      },
+      "პროდუქტის მდგომარეობა": {
+        "title": {
+          "source_digest": "3b6f6058e2a5d79756fc7e3130caa057d0ea4c39367a38e929232c7a221766f4",
+          "en": "Product condition",
+          "ru": "Состояние товара"
+        },
+        "description": {
+          "source_digest": "6c334b7b5dcd4092e3fa0751ec1533ada1baa2722825622a1378c92e6fe9918a",
+          "en": "For a standard return, the item must be available for inspection, undamaged, and complete. Fitted or used auto parts are assessed individually.",
+          "ru": "Для обычного возврата товар должен быть доступен для проверки, без повреждений и в полной комплектации. Установленные и использованные запчасти оцениваются индивидуально."
+        },
+        "editor": {
+          "source_digest": "d8520675b6d158d95b3dfdf0b74d81af7890e163e6f4f0e96f2f42152ec20027",
+          "en": "<p>For a standard return, the condition of the item must allow us to inspect it and review the reason for return. The item must not be damaged by the customer and must include all parts, packaging, fittings, accessories, and documents supplied with the order.</p><p>If an auto part has been fitted or used, shows signs of use or damage, or is incomplete, the request is reviewed individually. FlexDrive will tell you whether a standard return is possible and under what conditions.</p><ul><li>Inspect the item only as far as necessary to check its condition and compatibility.</li><li>Keep small parts, fittings, and packaging until you decide to keep the item.</li><li>If the part has already been fitted to the vehicle, include this information in your request.</li></ul>",
+          "ru": "<p>При обычном возврате состояние товара должно позволять осмотреть его и оценить причину возврата. Товар не должен быть повреждён покупателем. Необходимо вернуть все детали, упаковку, крепления, аксессуары и документы, полученные с заказом.</p><p>Если запчасть установлена, использовалась, имеет следы эксплуатации или повреждения либо поставляется не в полной комплектации, заявка рассматривается индивидуально. FlexDrive сообщит, возможен ли обычный возврат и на каких условиях.</p><ul><li>Осматривайте товар только в пределах, необходимых для оценки его состояния и совместимости.</li><li>Сохраняйте мелкие детали, крепления и упаковку, пока окончательно не решите оставить товар.</li><li>Если запчасть уже установлена на автомобиль, укажите это в заявке.</li></ul>"
+        }
+      },
+      "დაზიანებული ან შეკვეთასთან შეუსაბამო პროდუქტი": {
+        "title": {
+          "source_digest": "a237dd22d9c1f9a258b3369103aa645bb53e1162b4e752de1e9900f579a2c25d",
+          "en": "Damaged or incorrect items",
+          "ru": "Повреждённый или неверный товар"
+        },
+        "description": {
+          "source_digest": "3a60ddd65ca287a1527abbddf293385c6c3090326eb3bd5b5002c77113e52ff5",
+          "en": "Requests for damaged, defective, or incorrect items are reviewed as a priority. Include a description or visual evidence of the problem.",
+          "ru": "Заявки по повреждённым, дефектным или неверным товарам рассматриваются в приоритетном порядке. Приложите описание проблемы или материалы, на которых она видна."
+        },
+        "editor": {
+          "source_digest": "72cff801c19fc37840cfe360d6f883dd624448aa876a8c2af7a8a669d192b648",
+          "en": "<p>If you receive a damaged, defective, or incorrect item, contact us as soon as possible. Include the order number, describe the issue, and attach photos or a video that clearly show it.</p><p>After reviewing the issue, FlexDrive will offer an appropriate solution for the case, such as replacing the item or supplying an alternative. If the issue was caused by our error, FlexDrive covers the necessary direct replacement costs.</p><ul><li>If the part is incorrect or defective, contact us before fitting or repairing it.</li><li>If the damage is visible at delivery, take a photo and contact us as soon as possible.</li><li>Photos or video and a short description help us assess the item and determine whether it can be replaced.</li></ul>",
+          "ru": "<p>Если вы получили повреждённый, дефектный или не соответствующий заказу товар, свяжитесь с нами как можно скорее. Укажите номер заказа, опишите проблему и приложите фото или видео, на которых она хорошо видна.</p><p>После проверки FlexDrive предложит подходящее решение по конкретному случаю: замену или поставку альтернативного товара. Если проблема вызвана нашей ошибкой, FlexDrive покрывает необходимые прямые расходы на замену.</p><ul><li>Если товар неверный или дефектный, свяжитесь с нами до установки или ремонта.</li><li>Если повреждение видно при получении, сделайте фото и как можно скорее напишите нам.</li><li>Фото или видео и краткое описание помогут оценить состояние и возможность замены.</li></ul>"
+        }
+      },
+      "დაბრუნების ხარჯი": {
+        "title": {
+          "source_digest": "f068804e675c5cb709e003c5b2f8b51a51e563e46a90486ba615ebc45f5f2519",
+          "en": "Return shipping costs",
+          "ru": "Стоимость обратной доставки"
+        },
+        "description": {
+          "source_digest": "fabd3d589b9a4007c9ab4878f1533e836fdd5af05f2f866e681b10d83654d109",
+          "en": "For a standard return, the customer pays the direct cost of sending the item back. FlexDrive covers the cost when its error or a defect is confirmed.",
+          "ru": "При обычном возврате прямые расходы на обратную отправку несёт покупатель. При подтверждении нашей ошибки или дефекта расходы покрывает FlexDrive."
+        },
+        "editor": {
+          "source_digest": "48e691f65495ed224e0062a74d2b1d21fbcca11e8e2081323a0954b17b734f10",
+          "en": "<p>For a standard return of an item that is neither defective nor delivered by mistake, the customer pays the direct return shipping cost. The return method and address must be agreed with FlexDrive in advance.</p><p>If it is confirmed that a customer received an incorrect, damaged, or non-matching item for a reason attributable to FlexDrive, FlexDrive covers the relevant return cost or gives the customer separate return instructions.</p><ul><li>Return costs are reimbursed only when confirmed in advance and the issue is attributable to FlexDrive.</li><li>Obtain the return address and instructions before sending the item.</li><li>Pack the item so it is not damaged further in transit.</li></ul>",
+          "ru": "<p>При обычном возврате товара без дефекта и без ошибки при доставке прямые расходы на обратную отправку несёт покупатель. Способ и адрес возврата необходимо заранее согласовать с FlexDrive.</p><p>Если подтверждено, что покупатель получил неверный, повреждённый или не соответствующий заказу товар по причине, за которую отвечает FlexDrive, компания покрывает соответствующие расходы или предоставляет отдельные инструкции по возврату.</p><ul><li>Расходы компенсируются только при предварительном подтверждении и если причина относится к ответственности FlexDrive.</li><li>Перед отправкой получите адрес и инструкции.</li><li>Упакуйте товар так, чтобы он не получил дополнительных повреждений при перевозке.</li></ul>"
+        }
+      },
+      "თანხის დაბრუნება": {
+        "title": {
+          "source_digest": "2e461c52f9141ff672e1abe9f44b4fbe1574b410fc1cc26005ccafab8c08238e",
+          "en": "Refunds",
+          "ru": "Возврат денег"
+        },
+        "description": {
+          "source_digest": "830016067878a4c67a9cc13f29911af1d31c9a73778f4e1857f6dc4d261eddf2",
+          "en": "Refunds are processed after the return is approved and receipt of the item or proof of dispatch is verified.",
+          "ru": "Возврат денег обрабатывается после одобрения возврата и получения товара или проверки подтверждения отправки."
+        },
+        "editor": {
+          "source_digest": "a6d9b7f48af0c3a6217aaebe6188e588faaa3093e903a4ba29d8124e1470b91a",
+          "en": "<p>Refunds are processed once the return request is approved and FlexDrive receives the returned item or proof of dispatch from the customer, unless otherwise agreed for the specific case.</p><p>For approved returns, refunds are issued through the original payment method unless another method is agreed in advance and results in no additional cost to the customer. For online payments, the time it takes to credit your account may depend on the bank or payment provider.</p><ul><li>For questions about returns, contact <a href=\"mailto:return@flexdrive.ge\">return@flexdrive.ge</a>.</li></ul>",
+          "ru": "<p>Деньги возвращаются после одобрения заявки и получения FlexDrive возвращённого товара или подтверждения его отправки, если для конкретного случая не согласован другой порядок.</p><p>При одобренном возврате деньги зачисляются через исходный способ оплаты, если заранее не согласован другой способ без дополнительных расходов для покупателя. При онлайн-оплате срок зачисления может зависеть от банка или платёжного провайдера.</p><ul><li>По вопросам возврата пишите на <a href=\"mailto:return@flexdrive.ge\">return@flexdrive.ge</a>.</li></ul>"
+        }
+      }
+    }
+  }
+}
