@@ -475,6 +475,7 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
 class SitemapEntryItemSerializer(serializers.Serializer):
     loc = serializers.CharField()
     lastmod = serializers.DateTimeField(allow_null=True)
+    locales = serializers.ListField(child=serializers.ChoiceField(choices=("en", "ru")), required=False)
 
 
 class SitemapEntrySerializer(serializers.Serializer):

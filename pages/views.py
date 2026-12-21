@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 from catalog.models import Category, Product, ProductStatus
 from catalog.category_tree import CategoryTree
 from catalog.collection_pages import collection_sitemap_entries, resolve_landing
+from catalog.localization import LANGUAGES, translated_catalog_products
 from common.cache_utils import (
     CACHE_GROUP_PAGES_BLOG_LIST,
     CACHE_GROUP_PAGES_CONTENT,
@@ -41,6 +42,7 @@ from .serializers import (
     SitemapEntrySerializer,
 )
 from .inner_components import INNER_COMPONENT_MAP
+from .hero import add_hero_translations, hero_slide_payloads
 from .vehicle_pages import (
     get_vehicle_make_page, vehicle_make_page_is_public, vehicle_make_path,
     vehicle_make_payload, vehicle_make_lastmod,
@@ -341,6 +343,16 @@ class SiteSettingsAPIView(APIView):
 class SitemapEntriesAPIView(APIView):
     def get(self, request):
         entries = []
+        static_localized_pages = {
+            "catalog", "blogs", "vehicles", "about-us", "contact", "delivery",
+            "payment-methods", "returns", "installments", "privacy-policy", "terms",
+        }
+        home_hero = Component.objects.select_related("page", "component_type").filter(
+            page__slug="main", component_type__name="HeroSection", enabled=True,
+        ).order_by("position", "id").first()
+        home_data = {"slides": hero_slide_payloads(home_hero, request, include_translations=True)} if home_hero else {}
+        if home_hero:
+            add_hero_translations(home_data, home_hero)
 
         page_queryset = (
             Page.objects.filter(seo_noindex=False, components__enabled=True)
@@ -362,17 +374,28 @@ class SitemapEntriesAPIView(APIView):
                 {
                     "loc": loc,
                     "lastmod": max(filter(None, (page.last_component_update, vehicle_model_lastmod(model_landing)))) if model_landing else page.last_component_update,
+                    "locales": list(home_data.get("translations", {})) if page.slug == "main"
+                    else list(LANGUAGES) if model_landing or page.slug in static_localized_pages else [],
                 }
             )
 
         category_tree = CategoryTree()
         category_counts, category_lastmods = category_tree.totals()
+        published = Product.objects.filter(status=ProductStatus.PUBLISHED)
+        localized_counts = {
+            locale: category_tree.totals(translated_catalog_products(published, locale))[0]
+            for locale in LANGUAGES
+        }
         for category in Category.objects.filter(pk__in=category_counts).order_by("slug", "id"):
             if category_tree.noindex(category.pk):
                 continue
             loc = _normalize_sitemap_loc(category.seo_canonical_url or f"/catalog/category/{category.slug}")
             if loc:
-                entries.append({"loc": loc, "lastmod": max(category.updated_at, category_lastmods.get(category.pk, category.updated_at))})
+                entries.append({
+                    "loc": loc, "lastmod": max(category.updated_at, category_lastmods.get(category.pk, category.updated_at)),
+                    "locales": [locale for locale in LANGUAGES if localized_counts[locale].get(category.pk)
+                                and category.catalog_translations.get(locale, {}).get("published")],
+                })
 
         product_queryset = (
             Product.objects.filter(
@@ -394,6 +417,7 @@ class SitemapEntriesAPIView(APIView):
                 {
                     "loc": loc,
                     "lastmod": product.updated_at,
+                    "locales": [locale for locale in LANGUAGES if product.catalog_translations.get(locale, {}).get("published")],
                 }
             )
 
@@ -423,6 +447,9 @@ class SitemapEntriesAPIView(APIView):
                 {
                     "loc": loc,
                     "lastmod": content_item.effective_updated_at,
+                    "locales": [locale for locale in LANGUAGES
+                                if all((content_item.home_translations.get(locale, {}).get(field) or "").strip()
+                                       for field in ("title", "excerpt", "editor"))],
                 }
             )
 
@@ -434,6 +461,7 @@ class SitemapEntriesAPIView(APIView):
                 entries.append({
                     "loc": vehicle_make_path(landing),
                     "lastmod": vehicle_make_lastmod(landing),
+                    "locales": list(LANGUAGES),
                 })
 
         entries.extend(collection_sitemap_entries())

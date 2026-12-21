@@ -12,7 +12,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
 from common.cache_utils import CACHE_GROUP_CATALOG_CATEGORIES, cache_api_response
-from .localization import catalog_locale, translated_catalog_products
+from .localization import LANGUAGES, catalog_locale, translated_catalog_products
 from .models import (
     Brand,
     Category,
@@ -1736,3 +1736,17 @@ class CategoryDetailAPIView(generics.RetrieveAPIView):
         context = super().get_serializer_context()
         context.update(category_tree=self.category_tree, category_counts=self.category_counts)
         return context
+
+    def retrieve(self, request, *args, **kwargs):
+        category = self.get_object()
+        data = self.get_serializer(category).data
+        products = Product.objects.filter(
+            status=ProductStatus.PUBLISHED,
+            category_id__in=self.category_tree.descendants[category.pk],
+        )
+        data["indexable_locales"] = [] if self.category_tree.noindex(category.pk) else [
+            locale for locale in LANGUAGES
+            if category.catalog_translations.get(locale, {}).get("published")
+            and translated_catalog_products(products, locale).exists()
+        ]
+        return Response(data)

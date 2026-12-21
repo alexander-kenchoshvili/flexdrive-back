@@ -224,6 +224,9 @@ def collection_sitemap_entries():
             continue
         for year in [None, *sorted(group["index_years"])]:
             lastmod = group["lastmod"] if year is None else group["year_lastmods"][year]
-            result.append({"loc": landing_path(make, model, part, year), "lastmod": lastmod})
+            matching_ids = group["product_ids"] if year is None else group["years"][year]
+            locales = [locale for locale in LANGUAGES
+                       if any(inventory["translated_labels"][pk].get(locale) for pk in matching_ids)]
+            result.append({"loc": landing_path(make, model, part, year), "lastmod": lastmod, "locales": locales})
     return result
 

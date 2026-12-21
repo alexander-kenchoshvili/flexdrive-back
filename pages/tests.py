@@ -607,6 +607,10 @@ class SitemapEntriesAPITests(APITestCase):
             slug="interior-sitemap",
             is_active=True,
             sort_order=1,
+            catalog_translations={
+                "en": {"name": "Interior", "published": True},
+                "ru": {"name": "Интерьер", "published": True},
+            },
         )
         hidden_category = Category.objects.create(
             name="Hidden Sitemap Category",
@@ -624,6 +628,10 @@ class SitemapEntriesAPITests(APITestCase):
             internal_sku="FD-02-9101",
             short_description="Visible sitemap product",
             description="Visible sitemap product",
+            catalog_translations={
+                "en": {"name": "Visible product", "published": True},
+                "ru": {"name": "Товар", "published": False},
+            },
             price="99.00",
             stock_qty=5,
             status=ProductStatus.PUBLISHED,
@@ -667,6 +675,10 @@ class SitemapEntriesAPITests(APITestCase):
             slug="visible-sitemap-blog",
             content_type="blogs",
             singlePageRoute=blogs_page,
+            home_translations={
+                "en": {"title": "Article", "excerpt": "Summary", "editor": "<p>Article</p>"},
+                "ru": {"title": "Статья", "excerpt": "Обзор"},
+            },
         )
         BlogPost.objects.create(
             content_item=visible_blog_item,
@@ -691,7 +703,8 @@ class SitemapEntriesAPITests(APITestCase):
         response = self.client.get(reverse("sitemap-entries"))
 
         self.assertEqual(response.status_code, 200)
-        locs = {entry["loc"] for entry in response.data["entries"]}
+        entries = {entry["loc"]: entry for entry in response.data["entries"]}
+        locs = set(entries)
 
         self.assertIn("/", locs)
         self.assertIn("/blogs", locs)
@@ -707,6 +720,9 @@ class SitemapEntriesAPITests(APITestCase):
 
         self.assertIn(f"/blogs/{visible_blog_item.id}-visible-sitemap-blog", locs)
         self.assertNotIn(f"/blogs/{hidden_blog_item.id}-hidden-sitemap-blog", locs)
+        self.assertEqual(entries["/catalog/category/interior-sitemap"]["locales"], ["en"])
+        self.assertEqual(entries[f"/catalog/{visible_product.public_slug}"]["locales"], ["en"])
+        self.assertEqual(entries[f"/blogs/{visible_blog_item.id}-visible-sitemap-blog"]["locales"], ["en"])
 
 
 class FooterAPITests(APITestCase):
