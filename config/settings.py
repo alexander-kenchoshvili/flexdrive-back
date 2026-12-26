@@ -585,6 +585,7 @@ CORS_ALLOW_HEADERS = (
     "x-flexdrive-meta-fbp",
     "x-flexdrive-meta-fbc",
     "x-receipt-token",
+    "x-flexdrive-request-id",
 )
 CSRF_TRUSTED_ORIGINS = _dedupe(
     default_frontend_origins + _parse_csv_env("CSRF_TRUSTED_ORIGINS")
@@ -636,6 +637,9 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     
 ]
+
+if IS_PRODUCTION and not DEBUG and not TESTING:
+    MIDDLEWARE.insert(0, "config.sentry_monitoring.ProductRequestDiagnostics")
 
 ROOT_URLCONF = 'config.urls'
 

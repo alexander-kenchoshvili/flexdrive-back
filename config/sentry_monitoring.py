@@ -1,9 +1,35 @@
+import logging
+import re
 from os import getenv
 
-from sentry_sdk import init
+from sentry_sdk import init, new_scope
 from sentry_sdk.integrations.django import DjangoIntegration
 
 DEFAULT_SENTRY_DSN = "https://5c5c41d1c8a3edee01460dd0d1c08350@o4512634650820608.ingest.de.sentry.io/4512634705608784"
+
+
+logger = logging.getLogger("uvicorn.error")
+REQUEST_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
+
+
+class ProductRequestDiagnostics:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        request_id = request.headers.get("X-FlexDrive-Request-Id", "")
+        if (
+            request.method != "GET"
+            or not re.fullmatch(r"/api/catalog/products/[^/]+/?", request.path_info)
+            or not REQUEST_ID.fullmatch(request_id)
+        ):
+            return self.get_response(request)
+
+        with new_scope() as scope:
+            scope.set_tag("product_request_id", request_id)
+            response = self.get_response(request)
+        logger.info("product_detail request_id=%s status=%d", request_id, response.status_code)
+        return response
 
 
 def _error_only(event, _hint):
@@ -16,6 +42,9 @@ def _error_only(event, _hint):
         for key in ("event_id", "timestamp", "platform", "level", "environment", "release", "sdk")
         if key in event
     }
+    request_id = event.get("tags", {}).get("product_request_id")
+    if isinstance(request_id, str) and REQUEST_ID.fullmatch(request_id):
+        clean["tags"] = {"operation": "product_detail", "product_request_id": request_id}
     clean["exception"] = {
         "values": [
             {
