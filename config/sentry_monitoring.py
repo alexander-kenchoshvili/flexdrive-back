@@ -18,17 +18,19 @@ class ProductRequestDiagnostics:
 
     def __call__(self, request):
         request_id = request.headers.get("X-FlexDrive-Request-Id", "")
+        operation = "product_list" if request.path_info == "/api/catalog/products/" else "product_detail"
         if (
             request.method != "GET"
-            or not re.fullmatch(r"/api/catalog/products/[^/]+/?", request.path_info)
+            or not re.fullmatch(r"/api/catalog/products/(?:[^/]+/?)?", request.path_info)
             or not REQUEST_ID.fullmatch(request_id)
         ):
             return self.get_response(request)
 
         with new_scope() as scope:
+            scope.set_tag("operation", operation)
             scope.set_tag("product_request_id", request_id)
             response = self.get_response(request)
-        logger.info("product_detail request_id=%s status=%d", request_id, response.status_code)
+        logger.info("%s request_id=%s status=%d", operation, request_id, response.status_code)
         return response
 
 
@@ -44,7 +46,11 @@ def _error_only(event, _hint):
     }
     request_id = event.get("tags", {}).get("product_request_id")
     if isinstance(request_id, str) and REQUEST_ID.fullmatch(request_id):
-        clean["tags"] = {"operation": "product_detail", "product_request_id": request_id}
+        operation = event["tags"].get("operation")
+        clean["tags"] = {
+            "operation": "product_list" if operation == "product_list" else "product_detail",
+            "product_request_id": request_id,
+        }
     clean["exception"] = {
         "values": [
             {
