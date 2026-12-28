@@ -1071,6 +1071,8 @@ class CredoApplication(TimeStampedModel):
     bank_check_attempted_at = models.DateTimeField(null=True, blank=True)
     bank_check_lock_until = models.DateTimeField(null=True, blank=True)
     bank_check_token = models.UUIDField(null=True, editable=False)
+    status_alert_started_at = models.DateTimeField(null=True, editable=False)
+    daily_status_due_at = models.DateTimeField(null=True, editable=False)
 
     class Meta:
         ordering = ("-created_at", "-id")

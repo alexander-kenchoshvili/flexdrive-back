@@ -17,6 +17,63 @@ from .test_credo_checkout import CredoCheckoutFixture
 
 
 class CredoReconciliationTests(CredoCheckoutFixture):
+    @override_settings(CREDO_STATUS_CHECK_ENABLED=True)
+    def test_scheduled_outage_alerts_twice_then_checks_daily_until_recovery(self):
+        application, client = self.pending()
+        client.get_status.side_effect = CredoResponseError(code="credo_http_error", status_code=403)
+        start = timezone.now() + timedelta(minutes=2)
+
+        def run(delta, alert=False):
+            output = io.StringIO()
+            with patch("django.utils.timezone.now", return_value=start + delta), patch(
+                "commerce.management.commands.reconcile_credo_applications.CredoPaymentsClient", return_value=client,
+            ):
+                def check():
+                    call_command("reconcile_credo_applications", min_age_seconds=1, retry_seconds=30, stdout=output)
+                if alert:
+                    with self.assertRaisesMessage(CommandError, "Credo applications need attention"):
+                        check()
+                else:
+                    check()
+            return output.getvalue()
+
+        run(timedelta(), alert=True)
+        self.assertIn("repeated=1", run(timedelta(minutes=15)))
+        self.assertIn("repeated=1", run(timedelta(hours=23, minutes=45)))
+        run(timedelta(hours=24), alert=True)
+        self.assertIn("No eligible", run(timedelta(hours=25)))
+        self.assertIn("repeated=1", run(timedelta(hours=48)))
+        self.assertIn("No eligible", run(timedelta(hours=49)))
+        self.assertEqual(client.get_status.call_count, 5)
+        application.refresh_from_db()
+        self.assertEqual(application.daily_status_due_at, start + timedelta(hours=72))
+        self.assertFalse(application.needs_review)
+        self.assertIsNone(application.order_id)
+        client.get_status.side_effect = None
+        self.assertIn("pending=1", run(timedelta(hours=72)))
+        application.refresh_from_db()
+        self.assertIsNone(application.status_alert_started_at)
+        self.assertIsNone(application.daily_status_due_at)
+        client.get_status.side_effect = CredoTransportError(code="credo_transport_error")
+        run(timedelta(hours=72, minutes=15), alert=True)
+
+    def test_browser_does_not_consume_alert_or_wait_for_daily_retry(self):
+        application, client = self.pending()
+        client.get_status.side_effect = CredoResponseError(code="credo_http_error", status_code=403)
+        self.assertEqual(self.reconcile(application, client), "failed")
+        self.assertEqual(self.reconcile(application, client, scheduled=True), "failed")
+        CredoApplication.objects.filter(pk=application.pk).update(
+            status_alert_started_at=timezone.now()-timedelta(days=2),
+        )
+        self.assertEqual(self.reconcile(application, client, scheduled=True), "failed")
+        self.assertEqual(self.reconcile(application, client, scheduled=True), "skipped")
+        client.get_status.side_effect = None
+        client.get_status.return_value = CredoStatusResult(CredoStatus.SIGNED)
+        self.assertEqual(self.reconcile(application, client), "ready")
+        application.refresh_from_db()
+        self.assertIsNotNone(application.order_id)
+        self.assertIsNone(application.daily_status_due_at)
+
     def pending(self):
         application = self.prepare().application
         application.submission_state = "unknown"

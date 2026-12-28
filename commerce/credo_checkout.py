@@ -243,6 +243,9 @@ def apply_credo_observation(application_id, observed_status, *, check_token=None
     reservation = StockReservation.objects.select_for_update().get(pk=application.reservation_id)
     now = timezone.now()
     application.bank_checked_at = now
+    # A confirmed bank observation ends the outage, including on manual refresh.
+    application.status_alert_started_at = None
+    application.daily_status_due_at = None
     try:
         observed = parse_credo_status(observed_status)
     except ValueError:

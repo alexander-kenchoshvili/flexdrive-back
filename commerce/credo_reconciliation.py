@@ -20,7 +20,10 @@ from .credo_monitoring import NO_DATA_ISSUE, NO_DATA_WINDOW, paused_credo_query,
 logger = logging.getLogger(__name__)
 
 
-def due_credo_applications(*, created_before, attempted_before, include_paused=False):
+ALERT_INTERVAL = timedelta(hours=24)
+
+
+def due_credo_applications(*, created_before, attempted_before, include_paused=False, scheduled=False):
     applications = CredoApplication.objects.filter(
         Q(submission_state__in=("submitting", "submitted", "unknown")) | Q(bank_status__isnull=False),
         created_at__lte=created_before,
@@ -29,11 +32,35 @@ def due_credo_applications(*, created_before, attempted_before, include_paused=F
     ).exclude(Q(bank_status__in=(5, 6, 7), needs_review=False) & (
         Q(order__isnull=False) | Q(bank_status__in=(6, 7))
     ))
+    if scheduled:
+        applications = applications.exclude(daily_status_due_at__gt=timezone.now(), needs_review=False)
     return applications if include_paused else applications.exclude(paused_credo_query())
+
+
+def _scheduled_read_failure(application, token, issue):
+    # Only the worker holding the read lease can consume a job alert.
+    # A browser refresh must neither consume it nor postpone the daily retry.
+    now = timezone.now()
+    first = application.status_alert_started_at
+    daily = application.daily_status_due_at
+    reminder = first is not None and daily is None and now >= first + ALERT_INTERVAL
+    if reminder or daily is not None:
+        daily = now + ALERT_INTERVAL
+    saved = CredoApplication.objects.filter(
+        pk=application.pk, bank_check_token=token, needs_review=False,
+    ).update(last_issue=issue, updated_at=now, status_alert_started_at=first or now,
+             daily_status_due_at=daily)
+    if not saved:
+        return "skipped"
+    if first is None or reminder:
+        logger.warning("Credo status alert application_id=%s reminder=%s", application.pk, reminder)
+        return "failed"
+    return "repeated"
 
 
 def reconcile_credo_application(
     application_id, *, client, created_before, attempted_before, lock_seconds=120, include_paused=False,
+    scheduled=False,
 ):
     """Claim one read, perform HTTP outside DB locks, reject stale lease results."""
     if type(lock_seconds) is not int or not 1 <= lock_seconds <= 3600:
@@ -41,13 +68,16 @@ def reconcile_credo_application(
     now, token = timezone.now(), uuid4()
     claimed = due_credo_applications(
         created_before=created_before, attempted_before=attempted_before, include_paused=include_paused,
+        scheduled=scheduled,
     ).filter(pk=application_id).filter(
         Q(bank_check_lock_until__isnull=True) | Q(bank_check_lock_until__lte=now),
     ).update(bank_check_token=token, bank_check_lock_until=now+timedelta(seconds=lock_seconds),
              bank_check_attempted_at=now, updated_at=now)
     if not claimed:
         return "skipped"
-    application = CredoApplication.objects.only("merchant_id", "order_code").get(pk=application_id)
+    application = CredoApplication.objects.only(
+        "merchant_id", "order_code", "needs_review", "status_alert_started_at", "daily_status_due_at",
+    ).get(pk=application_id)
     started = monotonic()
     try:
         if client.merchant_id != application.merchant_id:
@@ -65,7 +95,8 @@ def reconcile_credo_application(
                 unobserved_credo_query(), pk=application_id, bank_check_token=token,
                 bank_check_lock_until__gt=recorded_at,
             )
-            if waiting.update(last_issue=NO_DATA_ISSUE, updated_at=recorded_at):
+            if waiting.update(last_issue=NO_DATA_ISSUE, updated_at=recorded_at,
+                              status_alert_started_at=None, daily_status_due_at=None):
                 paused = waiting.filter(created_at__lte=recorded_at-NO_DATA_WINDOW).exists()
                 logger.info("Credo status data not found application_id=%s monitoring=%s",
                             application_id, "paused" if paused else "waiting")
@@ -80,9 +111,15 @@ def reconcile_credo_application(
             application_id, error.code, upstream_http_status,
             round((monotonic() - started) * 1000),
         )
+        if scheduled and not application.needs_review and error.code in {
+            "credo_http_error", "credo_transport_error",
+        }:
+            return _scheduled_read_failure(application, token, error.code)
         updates = {"last_issue": error.code, "updated_at": timezone.now()}
         if error.code in {"credo_unknown_application_status", "credo_duplicate_application", "credo_merchant_mismatch"}:
             updates["needs_review"] = True
+            updates["daily_status_due_at"] = None
+            updates["status_alert_started_at"] = None
         # Keep the original critical incident if this case already needs review.
         CredoApplication.objects.filter(pk=application_id, bank_check_token=token, needs_review=False).update(**updates)
         return "failed"

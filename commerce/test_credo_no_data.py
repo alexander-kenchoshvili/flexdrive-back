@@ -173,7 +173,7 @@ class CredoNoDataTests(CredoCheckoutFixture):
         out = io.StringIO()
         real_command = call_command
         def run(name, **options):
-            if name == "reconcile_bog_payments":
+            if name in ("reconcile_bog_payments", "process_outbound_tasks"):
                 return
             return real_command(name, **options)
         with patch("commerce.management.commands.reconcile_credo_applications.CredoPaymentsClient", return_value=self.bank), patch(
@@ -181,7 +181,9 @@ class CredoNoDataTests(CredoCheckoutFixture):
         ) as children:
             call_command("reconcile_payments", stdout=out)
             self.assertIn("paused=1", out.getvalue())
-            self.assertEqual(children.call_args_list[-1].args[0], "reconcile_bog_payments")
+            self.assertEqual([child.args[0] for child in children.call_args_list], [
+                "reconcile_credo_applications", "reconcile_bog_payments", "process_outbound_tasks",
+            ])
             call_command("reconcile_payments", stdout=out)
         self.bank.get_status.assert_called_once()
 

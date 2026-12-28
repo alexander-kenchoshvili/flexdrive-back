@@ -38,6 +38,8 @@ def credo_bank_state(application):
 def credo_next_action(application):
     if application.needs_review:
         return "საჭიროა გადამოწმება. არ გაგზავნოთ და არ შექმნათ ახალი განაცხადი."
+    if application.daily_status_due_at:
+        return "გადაამოწმეთ კრედოსთან. სტატუსი 24 საათზე მეტია ვერ ახლდება. ავტომატური შემოწმება დღეში ერთხელ გაგრძელდება."
     if credo_monitoring_paused(application):
         return "30-წუთიანი მონიტორინგი დასრულდა. არსებული ბმული და ხელით შემოწმება რჩება; ბანკში გაუქმება არ დასტურდება."
     if application.bank_status in (6, 7) or application.submission_state == "failed":
@@ -84,6 +86,7 @@ class CredoApplicationAdmin(CredoReadOnlyAdmin, admin.ModelAdmin):
     fields = ("order_code", "public_token", "requested_offer", "order_link", "requested_amount", "currency",
               "submission_state", "bank_state", "next_action", "needs_review", "last_issue", "is_test",
               "start_attempted_at", "submitted_at", "signed_at", "funding_completed_at", "bank_checked_at",
+              "status_alert_started_at", "daily_status_due_at",
               "merchant_fee_rate", "fee_overview", "created_at", "updated_at", "workflow_guide")
     readonly_fields = fields
     list_per_page = 50

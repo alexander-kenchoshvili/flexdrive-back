@@ -28,7 +28,9 @@ class Command(BaseCommand):
         now = timezone.now()
         created_before = now-timedelta(seconds=options["min_age_seconds"])
         attempted_before = now-timedelta(seconds=options["retry_seconds"])
-        ids = list(due_credo_applications(created_before=created_before, attempted_before=attempted_before).order_by(
+        ids = list(due_credo_applications(
+            created_before=created_before, attempted_before=attempted_before, scheduled=True,
+        ).order_by(
             F("bank_check_attempted_at").asc(nulls_first=True), "pk",
         ).values_list("pk", flat=True)[:options["limit"]])
         if options["dry_run"]:
@@ -53,7 +55,7 @@ class Command(BaseCommand):
             )
         except CredoPaymentError:
             raise CommandError("Credo status client is not configured correctly.") from None
-        counts = dict.fromkeys(("resolved", "ready", "pending", "not_found", "paused", "review", "failed", "skipped"), 0)
+        counts = dict.fromkeys(("resolved", "ready", "pending", "not_found", "paused", "review", "failed", "skipped", "repeated"), 0)
         started = monotonic()
         for application_id in ids:
             if monotonic()-started >= options["max_seconds"]:
@@ -61,6 +63,7 @@ class Command(BaseCommand):
             try:
                 result = reconcile_credo_application(
                     application_id, client=client, created_before=created_before, attempted_before=attempted_before,
+                    scheduled=True,
                 )
             except Exception:
                 # No bank payload, query hash, borrower data or exception text.
