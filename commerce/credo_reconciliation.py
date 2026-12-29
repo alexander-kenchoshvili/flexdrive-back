@@ -107,9 +107,10 @@ def reconcile_credo_application(
         if type(upstream_http_status) is not int or not 100 <= upstream_http_status <= 599:
             upstream_http_status = None
         logger.warning(
-            "Credo status read failed application_id=%s issue=%s upstream_http_status=%s elapsed_ms=%s",
+            "Credo status read failed application_id=%s issue=%s upstream_http_status=%s elapsed_ms=%s "
+            "method=GET cf_ray=%s response_kind=%s",
             application_id, error.code, upstream_http_status,
-            round((monotonic() - started) * 1000),
+            round((monotonic() - started) * 1000), error.cf_ray, error.response_kind,
         )
         if scheduled and not application.needs_review and error.code in {
             "credo_http_error", "credo_transport_error",

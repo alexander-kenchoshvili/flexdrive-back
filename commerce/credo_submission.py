@@ -4,7 +4,9 @@ No transaction spans HTTP. Claiming 'submitting' is irreversible by checkout:
 even a crash before the request is reconciled or reviewed, never blindly retried.
 """
 
+import logging
 from decimal import Decimal
+from time import monotonic
 
 from django.conf import settings
 from django.db import transaction
@@ -15,6 +17,8 @@ from .credo_checkout import _request_fingerprint
 from .credo_payments import CredoConfigurationError, CredoPaymentError, CredoPaymentsClient, CredoProduct
 from .models import CredoApplication
 from .services import CheckoutIdempotencyConflict, release_stock_reservation
+
+logger = logging.getLogger(__name__)
 
 
 def configured_credo_client(*, browser_status=False):
@@ -95,12 +99,19 @@ def submit_credo_application(application_id, *, client):
         application.start_attempted_at = timezone.now()
         application.save(update_fields=["submission_state", "start_attempted_at", "updated_at"])
 
+    started = monotonic()
     try:
         result = client.create_order(
             order_code=application.order_code, products=products,
             total_amount=total, delivery_amount=delivery, currency=application.currency,
         )
     except CredoPaymentError as error:
+        logger.warning(
+            "Credo create failed application_id=%s method=POST issue=%s upstream_http_status=%s "
+            "cf_ray=%s response_kind=%s redirect=%s elapsed_ms=%s",
+            application_id, error.code, error.status_code, error.cf_ray, error.response_kind,
+            error.redirect_state, round((monotonic() - started) * 1000),
+        )
         with transaction.atomic():
             current = CredoApplication.objects.select_for_update().get(pk=application_id)
             current.submission_state = "unknown" if error.outcome_unknown else "failed"
@@ -121,4 +132,5 @@ def submit_credo_application(application_id, *, client):
         submission_state="submitted", redirect_url=result.redirect_url,
         submitted_at=timezone.now(), updated_at=timezone.now(),
     )
+    logger.info("Credo create succeeded application_id=%s method=POST redirect=accepted", application_id)
     return CredoApplication.objects.select_related("order").get(pk=application_id)

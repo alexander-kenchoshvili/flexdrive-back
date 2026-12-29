@@ -41,6 +41,36 @@ class CredoPaymentsClientTests(SimpleTestCase):
         values.update(overrides)
         return self.client.create_order(**values)
 
+    def test_cloudflare_evidence_is_distinct_from_an_ordinary_403(self):
+        for headers, content, expected in (
+            ({"cf-mitigated": "challenge"}, b"", "cloudflare_challenge"),
+            ({}, b"<html>You have been blocked ... Cloudflare Ray ID</html>", "cloudflare_block_page"),
+            ({"Content-Type": "text/html"}, b"Forbidden", "html"),
+            ({"Content-Type": "application/json"}, b"{}", "json_content_type"),
+        ):
+            response = self.reply({}, http_status=403)
+            response.headers = {**headers, "CF-Ray": "0123456789abcdef-FRA"}
+            response.content = content
+            for call in (self.create, lambda: self.client.get_status(order_code="ORDER_001")):
+                with self.assertRaises(CredoResponseError) as caught:
+                    call()
+                self.assertEqual(caught.exception.response_kind, expected)
+                self.assertEqual(caught.exception.cf_ray, "0123456789abcdef-FRA")
+                self.assertEqual(caught.exception.status_code, 403)
+
+    def test_redirect_diagnostics_do_not_expose_response_or_untrusted_headers(self):
+        for data, state in (({}, "missing"), ({"URL": "https://private.example/token"}, "present")):
+            response = self.reply({"status": 200, "data": data})
+            response.headers = {"CF-Ray": "0123456789abcdef-FRA\nprivate"}
+            with self.assertRaises(CredoResponseError) as caught:
+                self.create()
+            error = caught.exception
+            self.assertEqual(error.code, "credo_invalid_redirect")
+            self.assertEqual(error.status_code, 200)
+            self.assertEqual(error.redirect_state, state)
+            self.assertIsNone(error.cf_ray)
+            self.assertNotIn("private", str(vars(error)))
+
     def test_official_cart_checksum_and_request_match_documentation(self):
         result = self.create()
         self.assertEqual(result.redirect_url, "https://bank.example/installment/1590044")

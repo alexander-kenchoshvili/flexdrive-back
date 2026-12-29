@@ -11,7 +11,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .credo_checkout import apply_credo_observation
-from .credo_payments import CredoCreateOrderResult, CredoTransportError, CredoValidationError
+from .credo_payments import CredoCreateOrderResult, CredoPaymentsClient, CredoTransportError, CredoValidationError
 from .credo_submission import submit_credo_application
 from .models import BuyNowSession, Cart, CartItem, CredoApplication, Order, StockReservation, CheckoutAttempt
 from .services import CART_TOKEN_COOKIE_NAME, BUY_NOW_TOKEN_COOKIE_NAME
@@ -113,6 +113,33 @@ class CredoSubmissionTests(CredoCheckoutFixture):
         self.assertEqual(second["Idempotency-Replayed"], "true")
         self.bank.create_order.assert_called_once()
         self.assertEqual(CredoApplication.objects.count(), 1)
+
+    def test_create_diagnostic_is_private_and_not_repeated_on_replay(self):
+        http = Mock()
+        http.request.return_value = Mock(
+            status_code=403, headers={"CF-Ray": "0123456789abcdef-FRA"},
+            content=b"<html>You have been blocked Cloudflare private-body</html>",
+        )
+        self.bank.create_order.side_effect = CredoPaymentsClient(
+            merchant_id=self.bank.merchant_id, secret_key="private-secret",
+            order_url="https://bank.example/order", status_url="https://bank.example/status",
+            redirect_origin="https://bank.example", http_client=http,
+        ).create_order
+        with self.assertLogs("commerce.credo_submission", level="WARNING") as logs:
+            first = self.post()
+            self.post()
+        application = CredoApplication.objects.get()
+        self.assertEqual(len(logs.output), 1)
+        for value in (f"application_id={application.pk}", "method=POST", "upstream_http_status=403",
+                      "cf_ray=0123456789abcdef-FRA", "response_kind=cloudflare_block_page"):
+            self.assertIn(value, logs.output[0])
+        for value in ("private", "https://", application.order_code, str(application.public_token),
+                      application.merchant_id, http.request.call_args.kwargs["json"]["check"]):
+            self.assertNotIn(value, logs.output[0])
+        self.assertNotIn("0123456789abcdef", str(first.data))
+        self.assertEqual(first.status_code, 201)
+        self.assertIsNone(first.data["redirect_url"])
+        http.request.assert_called_once()
 
     def test_timeout_returns_existing_unknown_state_and_never_retries_post(self):
         self.bank.create_order.side_effect = CredoTransportError(code="credo_transport_error", outcome_unknown=True)

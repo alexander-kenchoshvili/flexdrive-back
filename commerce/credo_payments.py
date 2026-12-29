@@ -32,6 +32,9 @@ class CredoPaymentError(Exception):
         self.status_code = status_code
         self.outcome_unknown = outcome_unknown
         self.retryable = retryable
+        self.cf_ray = None
+        self.response_kind = "none"
+        self.redirect_state = "unknown"
 
 
 class CredoConfigurationError(CredoPaymentError):
@@ -129,7 +132,9 @@ class CredoPaymentsClient:
             "merchantId": self._merchant_id, "orderCode": order_code,
             "check": _md5(signature), "products": basket,
         }
-        body = self._request("POST", self._order_url, json=payload)
+        return self._request("POST", self._order_url, parse=self._parse_create, json=payload)
+
+    def _parse_create(self, body):
         # No undocumented error response is treated as proof that no application
         # exists. A timeout/invalid reply must not trigger a new financing request.
         if type(body.get("status")) is not int or body["status"] != 200:
@@ -146,7 +151,10 @@ class CredoPaymentsClient:
             "merchantId": self._merchant_id, "orderCode": order_code,
             "hash": _md5(self._merchant_id + order_code + self._secret_key),
         }
-        body = self._request("GET", self._status_url, params=query)
+        return self._request("GET", self._status_url, parse=self._parse_status, params=query)
+
+    @staticmethod
+    def _parse_status(body):
         if _is_status_no_data(body):
             raise CredoResponseError(code=NO_DATA_ISSUE)
         code = body.get("status")
@@ -164,7 +172,7 @@ class CredoPaymentsClient:
         # undocumented fields. None enters the return value or error message.
         return CredoStatusResult(application_status=application_status)
 
-    def _request(self, method, url, **kwargs):
+    def _request(self, method, url, *, parse, **kwargs):
         is_create = method == "POST"
         try:
             response = self.http_client.request(
@@ -175,6 +183,28 @@ class CredoPaymentsClient:
             raise CredoTransportError(
                 code="credo_transport_error", outcome_unknown=is_create, retryable=not is_create,
             ) from None
+        body = None
+        try:
+            body = self._response_body(response, is_create)
+            return parse(body)
+        except CredoResponseError as error:
+            # Keep only bounded diagnostics, never raw headers, URLs or bank data.
+            status = response.status_code
+            if type(status) is int and 100 <= status <= 599:
+                error.status_code = status
+            headers = getattr(response, "headers", {}) or {}
+            ray = headers.get("CF-Ray")
+            if isinstance(ray, str) and re.fullmatch(r"[0-9a-fA-F]{16}(?:-[A-Z]{3})?", ray):
+                error.cf_ray = ray
+            error.response_kind = _response_kind(response, headers, body)
+            if is_create and isinstance(body, dict):
+                data = body.get("data")
+                link = data.get("URL") if isinstance(data, dict) else None
+                error.redirect_state = "present" if isinstance(link, str) and link else "missing"
+            raise
+
+    @staticmethod
+    def _response_body(response, is_create):
         http_code = response.status_code
         if type(http_code) is not int or http_code != 200:
             known_code = http_code if type(http_code) is int else None
@@ -201,6 +231,24 @@ class CredoPaymentsClient:
 
     def _valid_redirect(self, value):
         return _redirect_matches_origin(value, self._redirect_origin)
+
+
+def _response_kind(response, headers, body):
+    if headers.get("cf-mitigated") == "challenge":
+        return "cloudflare_challenge"
+    if isinstance(body, dict):
+        return "json"
+    content = getattr(response, "content", None)
+    prefix = content[:16384].lower() if isinstance(content, bytes) else b""
+    if b"cloudflare" in prefix and (b"you have been blocked" in prefix or b"cf-error-details" in prefix):
+        return "cloudflare_block_page" if b"you have been blocked" in prefix else "cloudflare_error_page"
+    mime = headers.get("Content-Type")
+    mime = mime.split(";", 1)[0].strip().lower() if isinstance(mime, str) else ""
+    if mime == "text/html" or b"<html" in prefix:
+        return "html"
+    if mime == "application/json":
+        return "json_content_type"
+    return "other"
 
 
 def _is_status_no_data(body):
