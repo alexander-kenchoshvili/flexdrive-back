@@ -768,8 +768,11 @@ class BogCallbackFlowTests(APITransactionTestCase):
         self.product.refresh_from_db()
         self.assertEqual(self.product.owned_stock_qty, 0)
 
-    def test_duplicate_completed_callback_does_not_duplicate_order_or_stock(self):
+    @override_settings(ORDER_NOTIFICATION_EMAIL="owner@example.test")
+    @patch("commerce.order_notifications._start_delivery")
+    def test_duplicate_completed_callback_does_not_duplicate_order_or_stock(self, notify):
         _, _, payment = self._start_cart_payment(quantity=1)
+        notify.assert_not_called()
         payload = self._callback_payload(payment)
 
         first = self._signed_callback_request(payload)
@@ -779,6 +782,7 @@ class BogCallbackFlowTests(APITransactionTestCase):
         self.assertEqual(first.status_code, status.HTTP_200_OK)
         self.assertEqual(second.status_code, status.HTTP_200_OK)
         self.assertEqual(second.data["result"], "already_completed")
+        notify.assert_called_once()
         self.assertEqual(Order.objects.count(), 1)
         self.assertEqual(Order.objects.get().items.count(), 1)
         self.assertEqual(self.product.stock_qty, 2)

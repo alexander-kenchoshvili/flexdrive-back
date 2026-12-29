@@ -8,6 +8,8 @@ from django.core.validators import validate_email
 from django.db.models import F
 from django.utils import timezone
 
+from config.sentry_monitoring import report_failure
+
 from commerce.payment_reconciliation import due_payments, reconcile_scheduled_payment
 
 
@@ -54,7 +56,8 @@ class Command(BaseCommand):
                     payment_id, created_before=created_before, attempted_before=attempted_before,
                     notify_email=recipient,
                 )
-            except Exception:
+            except Exception as error:
+                report_failure(error, "reconcile_bog")
                 # Including DB/email failures: do not leak exception payloads in cron logs.
                 result = "failed"
             counts[result] += 1

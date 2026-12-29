@@ -6,6 +6,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db.models import F
 from django.utils import timezone
 
+from config.sentry_monitoring import report_failure
+
 from commerce.credo_payments import CredoPaymentError, CredoPaymentsClient
 from commerce.credo_reconciliation import due_credo_applications, reconcile_credo_application
 
@@ -53,7 +55,8 @@ class Command(BaseCommand):
                 connect_timeout=getattr(settings, "CREDO_HTTP_CONNECT_TIMEOUT_SECONDS", 5),
                 read_timeout=getattr(settings, "CREDO_HTTP_READ_TIMEOUT_SECONDS", 15),
             )
-        except CredoPaymentError:
+        except CredoPaymentError as error:
+            report_failure(error, "reconcile_credo")
             raise CommandError("Credo status client is not configured correctly.") from None
         counts = dict.fromkeys(("resolved", "ready", "pending", "not_found", "paused", "review", "failed", "skipped", "repeated"), 0)
         started = monotonic()
@@ -65,7 +68,8 @@ class Command(BaseCommand):
                     application_id, client=client, created_before=created_before, attempted_before=attempted_before,
                     scheduled=True,
                 )
-            except Exception:
+            except Exception as error:
+                report_failure(error, "reconcile_credo")
                 # No bank payload, query hash, borrower data or exception text.
                 result = "failed"
             counts[result] += 1

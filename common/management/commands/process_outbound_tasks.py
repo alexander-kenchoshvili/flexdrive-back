@@ -7,8 +7,11 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
+from config.sentry_monitoring import report_failure
+
 from commerce.meta_conversions import send_meta_purchase_event
 from commerce.models import Order
+from commerce.order_notifications import TASK_TYPE as ORDER_EMAIL, send_order_notification
 from common.models import OutboundTask
 from common.outbox import retry_delay
 
@@ -19,6 +22,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--limit", type=int, default=50)
         parser.add_argument("--credo-only", action="store_true")
+        parser.add_argument("--scheduled-only", action="store_true",
+                            help="Retry order notifications and Credo marketing tasks only.")
         parser.add_argument("--max-seconds", type=int, default=60)
 
     def handle(self, *args, **options):
@@ -27,7 +32,7 @@ class Command(BaseCommand):
         for _ in range(max(options["limit"], 0)):
             if monotonic() - started >= max(options["max_seconds"], 1):
                 break
-            task = self._claim_next_task(credo_only=options["credo_only"])
+            task = self._claim_next_task(credo_only=options["credo_only"], scheduled=options["scheduled_only"])
             if task is None:
                 break
             self._process(task)
@@ -39,8 +44,13 @@ class Command(BaseCommand):
         if task is not None:
             self._process(task)
 
+    def process_order_email(self, task_id):
+        task = self._claim_next_task(task_id=task_id, email_only=True)
+        if task is not None:
+            self._process(task)
+
     @transaction.atomic
-    def _claim_next_task(self, *, task_id=None, credo_only=False):
+    def _claim_next_task(self, *, task_id=None, credo_only=False, scheduled=False, email_only=False):
         due = Q(status__in=[OutboundTask.Status.PENDING, OutboundTask.Status.FAILED])
         tasks = OutboundTask.objects.all()
         capi_enabled = bool(settings.META_CAPI_ENABLED and settings.META_PIXEL_ID and settings.META_CAPI_ACCESS_TOKEN)
@@ -48,11 +58,19 @@ class Command(BaseCommand):
             if credo_only:
                 return None
             tasks = tasks.exclude(unique_key__startswith="credo-purchase:")
+        credo = Q(task_type="meta_purchase", unique_key__startswith="credo-purchase:")
+        email = Q(task_type=ORDER_EMAIL)
+        if not settings.ORDER_NOTIFICATION_EMAIL:
+            tasks = tasks.exclude(email)
         if credo_only:
-            tasks = tasks.filter(task_type="meta_purchase", unique_key__startswith="credo-purchase:")
-            # A worker crash cannot strand this work in processing forever.
-            lease = timedelta(seconds=max(600, settings.META_CAPI_TIMEOUT_SECONDS + 60))
-            due |= Q(status=OutboundTask.Status.PROCESSING, updated_at__lte=timezone.now() - lease)
+            tasks = tasks.filter(credo)
+        elif email_only:
+            tasks = tasks.filter(email)
+        elif scheduled:
+            tasks = tasks.filter(credo | email)
+        # Recover claimed work after a worker crash.
+        lease = timedelta(seconds=max(600, settings.META_CAPI_TIMEOUT_SECONDS + 60))
+        due |= (credo | email) & Q(status=OutboundTask.Status.PROCESSING, updated_at__lte=timezone.now() - lease)
         if task_id is not None:
             tasks = tasks.filter(pk=task_id)
         task = (
@@ -76,8 +94,10 @@ class Command(BaseCommand):
         try:
             self._dispatch(task)
         except Exception as error:
+            is_email = task.task_type == ORDER_EMAIL
+            report_failure(error, "order_notification" if is_email else "outbound_tasks")
             task.status = OutboundTask.Status.FAILED
-            task.last_error = str(error)[:2000]
+            task.last_error = type(error).__name__ if is_email else str(error)[:2000]
             task.available_at = timezone.now() + retry_delay(task.attempts)
             task.save(
                 update_fields=[
@@ -97,6 +117,9 @@ class Command(BaseCommand):
         )
 
     def _dispatch(self, task):
+        if task.task_type == ORDER_EMAIL:
+            send_order_notification(task.payload)
+            return
         if task.task_type == "meta_purchase":
             order = Order.objects.prefetch_related("items").get(
                 pk=task.payload["order_id"]

@@ -7,6 +7,8 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from config.sentry_monitoring import report_failure
+
 from .checkout_snapshots import (
     CHECKOUT_SNAPSHOT_VERSION,
     build_checkout_snapshot as _build_checkout_snapshot,
@@ -454,6 +456,7 @@ def _start_prepared_bog_payment(payment, *, client=None):
         payment = _record_start_failure(payment, error)
         raise CardPaymentStartFailed(payment) from error
     except BogPaymentError as error:
+        report_failure(error, "bog_create")
         payment = _record_start_pending(payment, error)
         raise CardPaymentStartPending(payment) from error
 

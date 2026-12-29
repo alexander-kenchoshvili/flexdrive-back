@@ -8,6 +8,8 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
+from config.sentry_monitoring import report_failure
+
 from accounts.email_delivery import send_transactional_email
 
 from .bog_callbacks import BogCallbackError, reconcile_bog_payment
@@ -117,9 +119,11 @@ def reconcile_scheduled_payment(
                             issue = "pending_overdue"
                 except BogCallbackError:
                     issue, result = "bank_response_conflict", "failed"
-                except BogPaymentError:
+                except BogPaymentError as error:
+                    report_failure(error, "bog_status")
                     issue, result = "bank_request_failed", "failed"
-                except Exception:
+                except Exception as error:
+                    report_failure(error, "reconcile_bog")
                     # Do not persist provider exception text, tokens or customer data.
                     issue, result = "unexpected_error", "failed"
 

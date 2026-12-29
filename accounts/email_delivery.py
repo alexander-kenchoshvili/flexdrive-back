@@ -73,6 +73,7 @@ def _send_via_brevo_api(
     html_content,
     recipients,
     reply_to=None,
+    idempotency_key=None,
 ):
     sender_email = str(settings.DEFAULT_FROM_EMAIL).strip()
     sender_name = str(getattr(settings, "DEFAULT_FROM_NAME", "")).strip()
@@ -88,6 +89,8 @@ def _send_via_brevo_api(
         "subject": subject,
         "textContent": text_content,
     }
+    if idempotency_key:
+        payload["headers"] = {"idempotencyKey": idempotency_key}
     if html_content:
         payload["htmlContent"] = html_content
     if reply_to:
@@ -112,6 +115,14 @@ def _send_via_brevo_api(
             raise error from exc
 
         if response.status_code >= 400:
+            if idempotency_key and response.status_code == 400:
+                try:
+                    body = response.json()
+                except ValueError:
+                    body = None
+                if (isinstance(body, dict) and body.get("code") == "duplicate_parameter"
+                        and "idempoten" in str(body.get("message", "")).lower()):
+                    return
             logger.error(
                 "Brevo API rejected email with status %s: %s",
                 response.status_code,
@@ -166,6 +177,7 @@ def send_transactional_email(
     recipients,
     html_content=None,
     reply_to=None,
+    idempotency_key=None,
 ):
     normalized_recipients = _normalize_recipients(recipients)
     normalized_reply_to = str(reply_to or "").strip() or None
@@ -177,6 +189,7 @@ def send_transactional_email(
             html_content=html_content,
             recipients=normalized_recipients,
             reply_to=normalized_reply_to,
+            idempotency_key=idempotency_key,
         )
         return
 

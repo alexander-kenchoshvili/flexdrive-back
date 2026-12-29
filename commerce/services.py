@@ -46,6 +46,7 @@ from .models import (
 )
 from .payment_providers import get_provider_method_for_action
 from .meta_conversions import send_meta_purchase_event
+from .order_notifications import queue_order_notification
 from .supplier_stock import release_order_supplier_stock_holds
 from .credo_guards import has_unresolved_credo_application, unresolved_credo_applications
 
@@ -1192,6 +1193,8 @@ def create_order_from_cart(
             owner_fingerprint=owner_fingerprint or build_checkout_owner_fingerprint(user=locked_cart.user, guest_token=locked_cart.guest_token),
             started_at=checkout_attempt.created_at if checkout_attempt else order.created_at)
 
+    if order.payment_method == OrderPaymentMethod.CASH_ON_DELIVERY:
+        queue_order_notification(order)
     return OrderCreationResult(order=order, created=True)
 
 
@@ -1338,6 +1341,8 @@ def create_order_from_buy_now_session(
             owner_fingerprint=owner_fingerprint or build_checkout_owner_fingerprint(user=locked_session.user, guest_token=locked_session.guest_token),
             started_at=checkout_attempt.created_at if checkout_attempt else order.created_at)
 
+    if order.payment_method == OrderPaymentMethod.CASH_ON_DELIVERY:
+        queue_order_notification(order)
     return OrderCreationResult(order=order, created=True)
 
 

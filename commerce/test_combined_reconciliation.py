@@ -19,7 +19,7 @@ class CombinedReconciliationTests(SimpleTestCase):
         self.assertEqual(run.call_args_list[0].kwargs["max_seconds"], 120)
         self.assertEqual(run.call_args_list[1].kwargs["limit"], 75)
         self.assertEqual(run.call_args_list[1].kwargs["max_seconds"], 400)
-        self.assertTrue(run.call_args_list[2].kwargs["credo_only"])
+        self.assertTrue(run.call_args_list[2].kwargs["scheduled_only"])
         self.assertEqual(run.call_args_list[2].kwargs["limit"], 10)
         self.assertEqual(run.call_args_list[2].kwargs["max_seconds"], 20)
 

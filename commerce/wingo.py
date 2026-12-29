@@ -7,6 +7,8 @@ from urllib.parse import quote, urlsplit
 import requests
 from django.conf import settings
 
+from config.sentry_monitoring import report_failure
+
 
 MAX_REFERENCE_BYTES = 8 * 1024 * 1024
 MAX_LABEL_BYTES = 20 * 1024 * 1024
@@ -119,6 +121,14 @@ class WingoClient:
         return self._request("GET", path, params=params)
 
     def _request(self, method, path, *, params=None, payload=None, pdf=False):
+        try:
+            return self._send(method, path, params=params, payload=payload, pdf=pdf)
+        except WingoError as error:
+            operation = "wingo_label" if pdf else "wingo_create" if method == "POST" else "wingo_read"
+            report_failure(error, operation)
+            raise
+
+    def _send(self, method, path, *, params, payload, pdf):
         headers = {"X-API-Key": self.api_key, "Accept": "application/pdf" if pdf else "application/json"}
         arguments = {"headers": headers, "params": params, "timeout": self.timeout,
                      "allow_redirects": False, "stream": True}

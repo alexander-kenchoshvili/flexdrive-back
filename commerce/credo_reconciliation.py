@@ -12,6 +12,8 @@ from uuid import uuid4
 from django.db.models import Q
 from django.utils import timezone
 
+from config.sentry_monitoring import report_failure
+
 from .credo_checkout import CredoCheckoutError, apply_credo_observation
 from .credo_payments import CredoConfigurationError, CredoPaymentError
 from .models import CredoApplication
@@ -105,6 +107,8 @@ def reconcile_credo_application(
                 logger.info("Credo status data not found application_id=%s monitoring=%s",
                             application_id, "paused" if paused else "waiting")
                 return "paused" if paused else "not_found"
+        if error.code != NO_DATA_ISSUE:
+            report_failure(error, "credo_status")
         # Diagnostics must never include the signed query, bank response or PII.
         # Keep the upstream HTTP code distinct from our public refresh HTTP 503.
         upstream_http_status = error.status_code

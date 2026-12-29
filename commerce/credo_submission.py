@@ -12,6 +12,8 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from config.sentry_monitoring import report_failure
+
 from .checkout_snapshots import is_checkout_snapshot_intact
 from .credo_checkout import _request_fingerprint
 from .credo_payments import CredoConfigurationError, CredoPaymentError, CredoPaymentsClient, CredoProduct
@@ -106,6 +108,7 @@ def submit_credo_application(application_id, *, client):
             total_amount=total, delivery_amount=delivery, currency=application.currency,
         )
     except CredoPaymentError as error:
+        report_failure(error, "credo_create")
         logger.warning(
             "Credo create failed application_id=%s method=POST issue=%s upstream_http_status=%s "
             "cf_ray=%s response_kind=%s redirect=%s elapsed_ms=%s",

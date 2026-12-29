@@ -811,6 +811,10 @@ EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '91c063001@smtp-brevo.com')
 EMAIL_HOST_PASSWORD = os.getenv("BREVO_SMTP_KEY")
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@flexdrive.ge')
 DEFAULT_FROM_NAME = os.getenv('DEFAULT_FROM_NAME', 'FlexDrive').strip()
+ORDER_NOTIFICATION_EMAIL = (
+    os.getenv("ORDER_NOTIFICATION_EMAIL", "flexdrivestore@gmail.com").strip()
+    if IS_PRODUCTION and not TESTING and not DEBUG else ""
+)
 CONTACT_NOTIFICATION_EMAIL = os.getenv(
     "CONTACT_NOTIFICATION_EMAIL",
     "support@flexdrive.ge",

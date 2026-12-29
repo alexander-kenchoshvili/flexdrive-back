@@ -51,6 +51,7 @@ from .models import (
     StockReservationStatus,
 )
 from .services import build_order_number, transition_order_payment_status
+from .order_notifications import queue_order_notification
 
 
 BOG_CALLBACK_EVENT = "order_payment"
@@ -550,6 +551,7 @@ def _apply_completed_callback(payment, callback):
         ]
     )
     transition_order_payment_status(order, OrderPaymentStatus.PAID)
+    queue_order_notification(order)
     return BogCallbackResult(
         payment=payment,
         order=order,

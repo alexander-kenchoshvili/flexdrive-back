@@ -4,6 +4,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from config.sentry_monitoring import report_failure
+
 from catalog.crossmotors_import import (
     DEFAULT_BASE_URL,
     DEFAULT_MAX_PAGES,
@@ -93,6 +95,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        self._diagnostic_operation = "crossmotors_sync"
         self._started_at = timezone.now()
         self._saved_report = None
         self._phase = "სინქრონიზაციის დაწყება"
@@ -101,6 +104,7 @@ class Command(BaseCommand):
                 self._run_import(options)
         except Exception as exc:
             if options["commit"]:
+                report_failure(exc, self._diagnostic_operation)
                 try:
                     # A cache callback can fail after commit. Do not label a
                     # successfully committed import as rolled back in that case.
@@ -121,6 +125,7 @@ class Command(BaseCommand):
         try:
             self._phase = "მომწოდებლის მონაცემების მიღება"
             resolved_options = _resolve_import_options(options, os.environ)
+            self._diagnostic_operation = "crossmotors_stock"
             items, api_meta = fetch_crossmotors_stock(
                 base_url=resolved_options["base_url"],
                 token=resolved_options["token"],
@@ -129,6 +134,7 @@ class Command(BaseCommand):
                 max_pages=options["max_pages"],
                 in_stock_only=False,
             )
+            self._diagnostic_operation = "crossmotors_sync"
             self._phase = "მონაცემების შემოწმება"
             report = build_crossmotors_report(
                 items,

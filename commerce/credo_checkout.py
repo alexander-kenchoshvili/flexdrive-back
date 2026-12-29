@@ -26,6 +26,7 @@ from .credo_status import CredoStatus, evaluate_credo_observation, parse_credo_s
 from .credo_policy import CREDO_MINIMUM_AMOUNT
 from .delivery_quotes import delivery_order_fields
 from .inventory import consume_order_inventory
+from .order_notifications import queue_order_notification
 from .models import (
     BuyNowSession, Cart, CartItem, CredoApplication, Order, OrderBuyerType,
     OrderCheckoutSource, OrderItem, OrderPaymentMethod, OrderPaymentStatus,
@@ -426,6 +427,8 @@ def _create_order(application, attempt, reservation):
     attempt.order = order
     attempt.save(update_fields=["order", "updated_at"])
     _consume_source(snapshot, items)
+    if not application.is_test:
+        queue_order_notification(order)
     return order
 
 
