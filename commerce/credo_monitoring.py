@@ -24,13 +24,20 @@ def paused_credo_query(*, now=None):
     )
 
 
+OBSERVATION_FIELDS = (
+    "bank_status", "last_observed_status", "bank_checked_at", "signed_at",
+    "funding_completed_at", "order_id",
+)
+
+
+def has_no_credo_observation(application):
+    return all(getattr(application, name) is None for name in OBSERVATION_FIELDS)
+
+
 def is_unobserved_credo(application):
     return (
         application.submission_state == "submitted" and not application.needs_review
-        and all(getattr(application, name) is None for name in (
-            "bank_status", "last_observed_status", "bank_checked_at", "signed_at",
-            "funding_completed_at", "order_id",
-        ))
+        and has_no_credo_observation(application)
     )
 
 

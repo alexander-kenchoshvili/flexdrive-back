@@ -15,7 +15,10 @@ from django.utils import timezone
 from .credo_checkout import CredoCheckoutError, apply_credo_observation
 from .credo_payments import CredoConfigurationError, CredoPaymentError
 from .models import CredoApplication
-from .credo_monitoring import NO_DATA_ISSUE, NO_DATA_WINDOW, paused_credo_query, unobserved_credo_query
+from .credo_monitoring import (
+    NO_DATA_ISSUE, NO_DATA_WINDOW, OBSERVATION_FIELDS, has_no_credo_observation,
+    paused_credo_query, unobserved_credo_query,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +80,7 @@ def reconcile_credo_application(
         return "skipped"
     application = CredoApplication.objects.only(
         "merchant_id", "order_code", "needs_review", "status_alert_started_at", "daily_status_due_at",
+        "submission_state", *OBSERVATION_FIELDS,
     ).get(pk=application_id)
     started = monotonic()
     try:
@@ -87,8 +91,8 @@ def reconcile_credo_application(
     except CredoPaymentError as error:
         if error.code == NO_DATA_ISSUE:
             # Only successful handoffs without ANY bank observation can wait or
-            # pause quietly. Unknown creates, previously seen statuses and review
-            # cases retain the normal failure/alert path. A stale lease cannot
+            # pause quietly. Unconfirmed creates still poll with bounded alerts.
+            # Previously observed and review cases stay actionable. A stale lease cannot
             # replace a newer signature or other trusted observation.
             recorded_at = timezone.now()
             waiting = CredoApplication.objects.filter(
@@ -112,9 +116,14 @@ def reconcile_credo_application(
             application_id, error.code, upstream_http_status,
             round((monotonic() - started) * 1000), error.cf_ray, error.response_kind,
         )
-        if scheduled and not application.needs_review and error.code in {
-            "credo_http_error", "credo_transport_error",
-        }:
+        unconfirmed_no_data = (
+            error.code == NO_DATA_ISSUE
+            and application.submission_state in ("submitting", "unknown")
+            and has_no_credo_observation(application)
+        )
+        if scheduled and not application.needs_review and (
+            error.code in {"credo_http_error", "credo_transport_error"} or unconfirmed_no_data
+        ):
             return _scheduled_read_failure(application, token, error.code)
         updates = {"last_issue": error.code, "updated_at": timezone.now()}
         if error.code in {"credo_unknown_application_status", "credo_duplicate_application", "credo_merchant_mismatch"}:

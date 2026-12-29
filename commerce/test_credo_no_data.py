@@ -123,6 +123,38 @@ class CredoNoDataTests(CredoCheckoutFixture):
             self.assertFalse(credo_monitoring_paused(self.application))
         self.assertEqual(self.application.last_issue, "credo_stock_unavailable")
 
+    def test_unconfirmed_no_data_alerts_once_then_reminds_and_checks_daily(self):
+        self.age()
+        CredoApplication.objects.filter(pk=self.application.pk).update(submission_state="unknown", redirect_url="")
+        start = timezone.now()
+        with patch("commerce.management.commands.reconcile_credo_applications.CredoPaymentsClient", return_value=self.bank):
+            for minutes, expected in ((0, "alert"), (15, "repeated=1"), (1440, "alert"),
+                                      (1455, "No eligible"), (2880, "repeated=1")):
+                with patch("django.utils.timezone.now", return_value=start + timedelta(minutes=minutes)):
+                    output = io.StringIO()
+                    def check():
+                        call_command("reconcile_credo_applications", min_age_seconds=1, retry_seconds=30, stdout=output)
+                    if expected == "alert":
+                        with self.assertRaisesMessage(CommandError, "Credo applications need attention"):
+                            check()
+                    else:
+                        check()
+                        self.assertIn(expected, output.getvalue())
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.submission_state, "unknown")
+        self.assertIsNone(self.application.order_id)
+        self.assertEqual(self.bank.get_status.call_count, 4)
+        self.bank.create_order.assert_not_called()
+
+    def test_no_data_reuses_outage_window_but_keeps_review_and_observed_alerts(self):
+        rows = CredoApplication.objects.filter(pk=self.application.pk)
+        rows.update(submission_state="submitting", status_alert_started_at=timezone.now(), last_issue="credo_http_error")
+        self.assertEqual(self.read(scheduled=True), "repeated")
+        rows.update(needs_review=True)
+        self.assertEqual(self.read(scheduled=True), "failed")
+        rows.update(needs_review=False, bank_checked_at=timezone.now())
+        self.assertEqual(self.read(scheduled=True), "failed")
+
     def test_stale_no_data_cannot_replace_concurrent_signature(self):
         self.age()
         def late_no_data(**kwargs):
