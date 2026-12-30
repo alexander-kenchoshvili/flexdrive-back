@@ -80,7 +80,8 @@ class VehicleMakePageAdmin(admin.ModelAdmin):
     readonly_fields = ("updated_at",)
     fields = (
         "content_item", "vehicle_make", "route_page", "is_published",
-        "seo_title", "seo_description", "seo_noindex", "updated_at",
+        "seo_title", "seo_description", "seo_title_en", "seo_description_en",
+        "seo_title_ru", "seo_description_ru", "seo_noindex", "updated_at",
     )
 
 class ComponentInline(admin.TabularInline):
@@ -132,6 +133,8 @@ class PageAdmin(admin.ModelAdmin):
         'url',
         'seo_title',
         'seo_description',
+        'seo_title_en', 'seo_description_en',
+        'seo_title_ru', 'seo_description_ru',
         'seo_image',
         'seo_noindex',
         'seo_canonical_url',

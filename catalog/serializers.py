@@ -112,6 +112,8 @@ class CategorySerializer(serializers.ModelSerializer):
             "ancestors",
             "image",
             "seo",
+            "catalog_subtitle",
+            "listing_seo",
         )
 
     def get_image(self, obj):
@@ -129,7 +131,9 @@ class CategorySerializer(serializers.ModelSerializer):
         locale = catalog_locale(request)
         if locale:
             copy = catalog_translation(obj.catalog_translations, locale)
-            payload["description"] = copy.get("description", "")
+            localized = obj.listing_seo()[locale]
+            payload["title"] = localized["title"] or copy.get("name", "")
+            payload["description"] = localized["description"] or copy.get("description", "")
         payload["noindex"] = _category_tree(self.context).noindex(obj.pk)
         return payload
 
@@ -147,6 +151,7 @@ class CategorySerializer(serializers.ModelSerializer):
         copy = catalog_translation(obj.catalog_translations, catalog_locale(self.context.get("request")))
         if copy.get("published"):
             data["name"] = copy["name"]
+            data["catalog_subtitle"] = copy.get("description", "")
             data["image"]["alt_text"] = copy["name"]
         localized_names = {language: text["name"] for language, text in obj.catalog_translations.items()
                            if text.get("published")}

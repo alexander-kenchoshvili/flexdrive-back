@@ -14,6 +14,7 @@ from django.utils import timezone
 from PIL import Image, ImageOps
 
 from .localization import validate_catalog_translations
+from common.listing_seo import TranslatedListingSEO
 
 from common.image_processing import (
     build_contained_webp_content,
@@ -56,7 +57,8 @@ class SkuSequence(models.Model):
         return self.code
 
 
-class Category(TimeStampedModel):
+class Category(TimeStampedModel, TranslatedListingSEO):
+    catalog_subtitle = models.TextField("კატეგორიის ხილული აღწერა", null=True, blank=True)
     catalog_translations = models.JSONField("კატეგორიის თარგმანები", blank=True, default=dict,
                                             validators=[validate_catalog_translations])
     sku_sequence = models.OneToOneField(

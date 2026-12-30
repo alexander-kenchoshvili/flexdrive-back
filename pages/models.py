@@ -10,10 +10,11 @@ from common.image_processing import (
 )
 from common.models_mixins import WebPImageMixin
 from .home_copy import validate_home_translations
+from common.listing_seo import TranslatedListingSEO
 
 
 
-class Page(models.Model):
+class Page(TranslatedListingSEO):
     class FooterGroup(models.TextChoices):
         NAVIGATION = "navigation", "Navigation"
         HELP = "help", "Help"
@@ -229,7 +230,7 @@ class BlogStatus(models.TextChoices):
     PUBLISHED = "published", "Published"
 
 
-class VehicleMakePage(models.Model):
+class VehicleMakePage(TranslatedListingSEO):
     """Editorial page attached to a real catalog make and an existing CMS card."""
 
     content_item = models.OneToOneField(

@@ -149,6 +149,11 @@ class CollectionPageTests(APITestCase):
         self.assertEqual(data["vehicle_model"]["localized_part_names"], {"en": "headlight", "ru": "фара"})
         self.assertEqual(data["home_translations"]["en"]["title"], "Subaru Forester 2010 — headlight")
         self.assertEqual(data["home_translations"]["ru"]["title"], "Subaru Forester 2010 — фара")
+        metadata = data["vehicle_model"]["listing_seo"]
+        self.assertEqual(metadata["ka"]["title"], result["seo"]["title"])
+        self.assertIn("ფასი და შერჩევა", metadata["ka"]["title"])
+        self.assertIn("headlight — Prices & Fitment", metadata["en"]["title"])
+        self.assertIn("фара для Subaru Forester 2010", metadata["ru"]["title"])
 
     def test_unknown_empty_cross_make_and_unpublished_combinations_are_404(self):
         for path in [self.path.replace("/2010/", "/2007/"), self.path.replace(self.make.slug, "wrong-make"),

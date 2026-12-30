@@ -466,6 +466,7 @@ class CategoryAdmin(admin.ModelAdmin):
                     "sort_order",
                     "is_active",
                     "sku_sequence",
+                    "catalog_subtitle",
                 )
             },
         ),
@@ -488,6 +489,8 @@ class CategoryAdmin(admin.ModelAdmin):
                 "fields": (
                     "seo_title",
                     "seo_description",
+                    "seo_title_en", "seo_description_en",
+                    "seo_title_ru", "seo_description_ru",
                     "seo_image",
                     "seo_noindex",
                     "seo_canonical_url",

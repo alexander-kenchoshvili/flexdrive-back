@@ -225,6 +225,12 @@ def _build_landing(make, model, part, year):
     matching_ids = group["product_ids"] if year is None else group["years"][year]
     translations = {}
     vehicle_label = " ".join(str(value) for value in (vehicle["make"]["name"], vehicle["model"]["name"], year) if value is not None)
+    # Collection pages are derived, with no database row per year/part pair.
+    # Keep display headings and subtitles independent from search metadata.
+    context["listing_seo"] = {"ka": {
+        "title": f"{heading} — ფასი და შერჩევა | FlexDrive",
+        "description": f"{heading}. შეადარე ფასები, გადაამოწმე ნაწილის კოდი და თავსებადობა FlexDrive-ზე.",
+    }}
     for locale in LANGUAGES:
         labels = defaultdict(int)
         for pk in matching_ids:
@@ -242,11 +248,18 @@ def _build_landing(make, model, part, year):
         )
         translations[locale] = {"title": title, "subtitle": subtitle, "description": subtitle}
         context.setdefault("localized_part_names", {})[locale] = part_name
+        context["listing_seo"][locale] = {
+            "title": f"{vehicle_label} {part_name} — Prices & Fitment | FlexDrive",
+            "description": f"Compare prices for {vehicle_label} {part_name} and check vehicle compatibility and part numbers on FlexDrive.",
+        } if locale == "en" else {
+            "title": f"{part_name} для {vehicle_label} — цены и подбор | FlexDrive",
+            "description": f"{part_name} для {vehicle_label} на FlexDrive. Сравните цены, проверьте номера деталей и совместимость с автомобилем.",
+        }
     return {
         "secondary": {"catalog_landing": {"conf": {"unicId": "catalog_landing", "enabled": "1", "componentName": "ProductCatalog"},
             "data": {"title": heading, "subtitle": description, "vehicle_model": context,
                      **({"home_translations": translations} if translations else {})}}},
-        "seo": {"title": f"{heading} | FlexDrive", "description": description, "canonical": canonical, "noindex": noindex, "image": None},
+        "seo": {**context["listing_seo"]["ka"], "canonical": canonical, "noindex": noindex, "image": None},
     }
 
 

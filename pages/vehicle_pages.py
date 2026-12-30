@@ -107,6 +107,7 @@ def vehicle_make_payload(landing, request=None):
     return {
         "make": {"id": make.id, "name": make.name, "slug": make.slug},
         "url": path,
+        "listing_seo": landing.listing_seo(),
         "catalog_url": "/catalog?" + urlencode({"make": make.slug}),
         "models": models,
         "product_count": count,
@@ -150,6 +151,7 @@ def vehicle_model_payload(landing):
     breadcrumbs.append({"name": f"{make.name} {model.name}", "url": path})
     return {
         "url": path,
+        "listing_seo": landing.page.listing_seo(),
         "make": {"id": make.id, "name": make.name, "slug": make.slug},
         "model": {"id": model.id, "name": model.name, "slug": model.slug},
         "breadcrumbs": breadcrumbs,

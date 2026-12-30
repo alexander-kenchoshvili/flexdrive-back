@@ -53,6 +53,22 @@ class CategoryHierarchyTests(APITestCase):
         suggestions = self.client.get(reverse("catalog-product-suggestions"), {"q": "ბამპერი", "categories": self.root.slug})
         self.assertEqual(suggestions.status_code, 200)
 
+    def test_category_seo_is_independent_of_catalog_subtitle(self):
+        item = self.child
+        item.catalog_subtitle = "Visible"
+        item.seo_description = "Search only"
+        item.seo_title_en = "English SEO"
+        item.catalog_translations = {"en": {"name": "Body", "published": True, "description": "Body parts"}}
+        item.save()
+        path = reverse("catalog-category-detail", args=[item.slug])
+        ka = self.client.get(path).data
+        en = self.client.get(path, {"locale": "en"}).data
+        self.assertEqual(ka["catalog_subtitle"], "Visible")
+        self.assertEqual(ka["listing_seo"]["ka"]["description"], "Search only")
+        self.assertEqual(en["seo"]["title"], "English SEO")
+        self.assertEqual(en["catalog_subtitle"], "Body parts")
+        self.assertEqual(en["name"], "Body")
+
     def test_aggregate_counts_ancestors_facets_and_sitemap(self):
         counts, _ = CategoryTree().totals()
         self.assertEqual(counts[self.root.pk], 3)

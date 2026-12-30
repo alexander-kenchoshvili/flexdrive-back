@@ -1,0 +1,770 @@
+{
+  "amortizatorebi-da-saqrdenebi": {
+    "name": "ამორტიზატორები და საყრდენები",
+    "old": "შეარჩიე ამორტიზატორები, ზედა საყრდენები და მათი საკისრები ავტომობილის მოდელისა და წლის მიხედვით.",
+    "ka": {
+      "title": "წინა და უკანა ამორტიზატორები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე წინა და უკანა ამორტიზატორი, ამორტიზატორის ჩაშკა და ჩაშკის პაჩებნიკი. შეადარე ფასები და შეარჩიე შესაბამისი ნაწილი."
+    },
+    "en": {
+      "title": "Front & Rear Shock Absorbers and Strut Mounts | FlexDrive",
+      "description": "Compare front and rear shocks, upper strut mounts and mount bearings. Check the axle and installation side."
+    },
+    "ru": {
+      "title": "Передние и задние амортизаторы | FlexDrive",
+      "description": "Подберите передний или задний амортизатор, верхнюю опору стойки и опорный подшипник. Сравните цены на FlexDrive."
+    }
+  },
+  "bamperebi": {
+    "name": "ბამპერები",
+    "old": "შეარჩიე წინა და უკანა ბამპერები ავტომობილის მარკის, მოდელისა და წლის მიხედვით.",
+    "ka": {
+      "title": "წინა და უკანა ბამპერები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე წინა და უკანა ბამპერები ავტომობილის მარკის, მოდელისა და წლის მიხედვით."
+    },
+    "en": {
+      "title": "Front & Rear Bumpers — Auto Parts | FlexDrive",
+      "description": "Front & Rear Bumpers at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Передние и задние бамперы — автозапчасти | FlexDrive",
+      "description": "Передние и задние бамперы на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "gverditi-sarkeebi": {
+    "name": "გვერდითი სარკეები",
+    "old": "შეარჩიე გვერდითი სარკე ავტომობილის მოდელის, წლის, მხარისა და პროდუქტის აღწერაში მითითებული ფუნქციების მიხედვით.",
+    "ka": {
+      "title": "მანქანის გვერდითი სარკეები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე მანქანის მარცხენა და მარჯვენა გვერდითი სარკეები. შეადარე ფასები და შეარჩიე სარკე BSD სენსორის, მოხვევის მაჩვენებლისა და სხვა ფუნქციების მიხედვით."
+    },
+    "en": {
+      "title": "Car Side Mirrors — Left & Right | FlexDrive",
+      "description": "Compare left and right side mirrors. Check blind spot monitoring (BSD), turn signals and other features for your vehicle."
+    },
+    "ru": {
+      "title": "Боковые зеркала заднего вида | FlexDrive",
+      "description": "Сравните левые и правые боковые зеркала. Проверьте наличие индикатора слепых зон (BSD), повторителя поворота и других функций."
+    }
+  },
+  "kapotis-anjamebi-da-saketebi": {
+    "name": "კაპოტის ანჯამები და საკეტები",
+    "old": "მოძებნე კაპოტის ანჯამები, საკეტები, ჯოხები და შესაბამისი დეტალები ავტომობილის მოდელისა და წლის მიხედვით.",
+    "ka": {
+      "title": "კაპოტის ანჯამები (პეტლები) და საკეტები | FlexDrive",
+      "description": "შეარჩიე კაპოტის მარცხენა და მარჯვენა ანჯამა (პეტლი), კაპოტის საკეტი, ჩამკეტი და საყრდენი ჯოხი. შეადარე ფასები FlexDrive-ზე."
+    },
+    "en": {
+      "title": "Hood Hinges, Latches & Support Rods | FlexDrive",
+      "description": "Compare left and right hood hinges, hood latches and prop rods. Check the installation side and vehicle model."
+    },
+    "ru": {
+      "title": "Петли, замки и упоры капота | FlexDrive",
+      "description": "Найдите левую или правую петлю капота, замок и упор. Проверьте сторону установки и сравните цены на FlexDrive."
+    }
+  },
+  "radiatorebi": {
+    "name": "რადიატორები",
+    "old": "შეარჩიე წყლისა და კონდიციონერის რადიატორები, ინტერკულერები და სხვა გამაგრილებლები შესაბამისი ავტომობილისთვის.",
+    "ka": {
+      "title": "წყლის და კონდიციონერის რადიატორები | FlexDrive",
+      "description": "შეიძინე მანქანის წყლის რადიატორი, კონდიციონერის რადიატორი ან ინტერკულერი. შეადარე ფასები და შეარჩიე მოდელისა და ძრავის მიხედვით."
+    },
+    "en": {
+      "title": "Car Radiators, AC Condensers & Intercoolers | FlexDrive",
+      "description": "Compare engine cooling radiators, air conditioning condensers and intercoolers. Choose by vehicle model and engine type."
+    },
+    "ru": {
+      "title": "Радиаторы охлаждения и кондиционера | FlexDrive",
+      "description": "Сравните цены на радиаторы двигателя, конденсоры кондиционера и интеркулеры. Подберите деталь по модели и двигателю."
+    }
+  },
+  "ganateba": {
+    "name": "ფარები და განათება",
+    "old": "მოძებნე წინა და უკანა ფარები, სანისლე ფარები, ამრეკლები და განათების სამაგრები შენი ავტომობილისთვის. შერჩევისას გადაამოწმე მოდელი, გამოშვების წელი, მარჯვენა ან მარცხენა მხარე და განათების ტიპი. შესაბამისობის დაზუსტებაში OEM კოდიც დაგეხმარება.",
+    "ka": {
+      "title": "ფარები და განათება — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე წინა და უკანა ფარები, სანისლე ფარები, ამრეკლები და განათების სამაგრები შენი ავტომობილისთვის. შერჩევისას გადაამოწმე მოდელი, გამოშვების წელი, მარჯვენა ან მარცხენა მხარე და განათების ტიპი. შესაბამისობის დაზუსტებაში OEM კოდიც დაგეხმარება."
+    },
+    "en": {
+      "title": "Lights & Lighting — Auto Parts | FlexDrive",
+      "description": "Lights & Lighting at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Фары и освещение — автозапчасти | FlexDrive",
+      "description": "Фары и освещение на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "filtrebi": {
+    "name": "ფილტრები",
+    "old": "შეარჩიე ჰაერისა და სალონის ფილტრები ავტომობილის მოდელისა და გამოშვების წლის მიხედვით.",
+    "ka": {
+      "title": "ჰაერის და სალონის ფილტრები — ავტონაწილები | FlexDrive",
+      "description": "შეიძინე ძრავის ჰაერის ფილტრი და სალონის ფილტრი ონლაინ. შეადარე ფასები და შეარჩიე შენი მანქანის მოდელისა და წლის მიხედვით."
+    },
+    "en": {
+      "title": "Engine Air Filters & Cabin Air Filters | FlexDrive",
+      "description": "Compare engine and cabin air filters for your car. Check compatibility by make, model and year."
+    },
+    "ru": {
+      "title": "Воздушные и салонные фильтры | FlexDrive",
+      "description": "Сравните цены на воздушные фильтры двигателя и салонные фильтры. Подберите фильтр по марке, модели и году выпуска."
+    }
+  },
+  "tsina-farebi": {
+    "name": "წინა ფარები",
+    "old": "შეარჩიე წინა ფარები ავტომობილის მოდელის, წლის, მხარისა და აღწერაში მითითებული ვერსიის მიხედვით.",
+    "ka": {
+      "title": "მანქანის წინა ფარები — ავტონაწილები | FlexDrive",
+      "description": "შეიძინე მანქანის წინა ფარები ონლაინ. მოძებნე მარცხენა ან მარჯვენა ფარი ავტომობილის მოდელის, გამოშვების წლისა და კომპლექტაციის მიხედვით."
+    },
+    "en": {
+      "title": "Car Headlights — Left & Right | FlexDrive",
+      "description": "Shop left and right headlights by make, model and year. Compare prices and check the trim level for a compatible headlamp."
+    },
+    "ru": {
+      "title": "Передние фары для автомобилей | FlexDrive",
+      "description": "Подберите левую или правую переднюю фару по модели, году выпуска и комплектации автомобиля. Сравните цены на FlexDrive."
+    }
+  },
+  "bamperis-detalebi": {
+    "name": "ბამპერის დეტალები",
+    "old": "მოძებნე ბამპერის ხუფები, ჩანართები და სხვა შესაბამისი დეტალები.",
+    "ka": {
+      "title": "ბამპერის (შიტოკის) დეტალები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე წინა და უკანა ბამპერის (შიტოკის) ხუფები, ჩანართები, ზაგლუშკები, ქვედა ტუჩები, სპოილერები და სხვა დეტალები ავტომობილის მოდელის მიხედვით."
+    },
+    "en": {
+      "title": "Front & Rear Bumper Parts | FlexDrive",
+      "description": "Browse bumper caps, inserts, lower lips and spoilers. Match the part to your vehicle trim and bumper position."
+    },
+    "ru": {
+      "title": "Детали переднего и заднего бампера | FlexDrive",
+      "description": "Найдите заглушки, вставки, нижние накладки и спойлеры переднего или заднего бампера с учётом комплектации."
+    }
+  },
+  "gitarebi-da-berketebi": {
+    "name": "გიტარები და ბერკეტები",
+    "old": "მოძებნე საკიდრის გიტარები, ბერკეტები და ნახევარმთვარეები შესაბამისი ავტომობილისთვის.",
+    "ka": {
+      "title": "გიტარები და ნახევარმთვარეები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე მანქანის წინა გიტარა, უკანა ნახევარმთვარე და საკიდრის ბერკეტები. მოძებნე მარცხენა და მარჯვენა დეტალები მოდელისა და წლის მიხედვით."
+    },
+    "en": {
+      "title": "Front & Rear Suspension Control Arms | FlexDrive",
+      "description": "Find front control arms and rear suspension links. Check the left or right side, model and year before ordering."
+    },
+    "ru": {
+      "title": "Передние и задние рычаги подвески | FlexDrive",
+      "description": "Подберите передние рычаги и задние тяги подвески по модели и году выпуска. Проверьте сторону установки."
+    }
+  },
+  "ventilatorebi-da-difuzorebi": {
+    "name": "ვენტილატორები და დიფუზორები",
+    "old": "მოძებნე გაგრილების ვენტილატორები, დიფუზორები, მათი კომპლექტები და ჩარჩოები ავტომობილის მოდელის მიხედვით.",
+    "ka": {
+      "title": "რადიატორის ვენტილატორები და დიფუზორები | FlexDrive",
+      "description": "მოძებნე რადიატორის ვენტილატორი, დიფუზორი და ვენტილატორის კომპლექტი (ზბორი). შეარჩიე ავტომობილის მოდელისა და ძრავის მიხედვით."
+    },
+    "en": {
+      "title": "Radiator Fans, Shrouds & Fan Assemblies | FlexDrive",
+      "description": "Compare cooling fans, radiator fan shrouds and complete fan assemblies. Check the engine and fan configuration."
+    },
+    "ru": {
+      "title": "Вентиляторы и диффузоры радиатора | FlexDrive",
+      "description": "Подберите вентилятор охлаждения, диффузор радиатора или узел в сборе по модели автомобиля и типу двигателя."
+    }
+  },
+  "sarkeebi": {
+    "name": "სარკეები",
+    "old": "შეარჩიე გვერდითი სარკე, სარკის ხუფი ან სხვა შესაბამისი დეტალი ავტომობილის მოდელისა და წლის მიხედვით. ყურადღება მიაქციე მხარესა და ფუნქციებს: გათბობა, ციმციმა, ელექტროდაკეცვა და ბრმა ზონის სენსორი სხვადასხვა ვერსიაში შეიძლება განსხვავდებოდეს.",
+    "ka": {
+      "title": "მანქანის გვერდითი სარკეები და ხუფები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე გვერდითი სარკე, სარკის ხუფი ან სხვა შესაბამისი დეტალი ავტომობილის მოდელისა და წლის მიხედვით. ყურადღება მიაქციე მხარესა და ფუნქციებს: გათბობა, ციმციმა, ელექტროდაკეცვა და ბრმა ზონის სენსორი სხვადასხვა ვერსიაში შეიძლება განსხვავდებოდეს."
+    },
+    "en": {
+      "title": "Side Mirrors & Covers — Auto Parts | FlexDrive",
+      "description": "Side Mirrors & Covers at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Боковые зеркала и крышки — автозапчасти | FlexDrive",
+      "description": "Боковые зеркала и крышки на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "sarkis-khufebi": {
+    "name": "სარკის ხუფები",
+    "old": "მოძებნე სარკის ზედა და ქვედა ხუფები ავტომობილის მოდელის, წლისა და მხარის მიხედვით.",
+    "ka": {
+      "title": "გვერდითი სარკის ხუფები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე გვერდითი სარკის ზედა ან ქვედა ხუფი. მოძებნე მარცხენა და მარჯვენა სარკის ხუფები შენი მანქანის მოდელისა და წლის მიხედვით."
+    },
+    "en": {
+      "title": "Side Mirror Covers & Caps | FlexDrive",
+      "description": "Find upper and lower mirror covers for the left or right side. Check the model year and housing shape before ordering."
+    },
+    "ru": {
+      "title": "Крышки и накладки боковых зеркал | FlexDrive",
+      "description": "Подберите верхнюю или нижнюю крышку левого или правого зеркала по модели и году выпуска автомобиля."
+    }
+  },
+  "ukana-farebi-da-stopebi": {
+    "name": "უკანა ფარები და სტოპები",
+    "old": "მოძებნე უკანა ფარები და სტოპები ფრთაზე ან საბარგულზე დასაყენებლად შესაბამისი მოდელისა და წლისთვის.",
+    "ka": {
+      "title": "უკანა ფარები და სტოპები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე მანქანის უკანა ფარი, ფრთის ან საბარგულის სტოპი. შეადარე მარცხენა და მარჯვენა სტოპების ფასები და თავსებადობა."
+    },
+    "en": {
+      "title": "Tail Lights & Brake Lights | FlexDrive",
+      "description": "Compare left and right tail lights. Check whether the lamp mounts on the trunk lid or the rear quarter panel."
+    },
+    "ru": {
+      "title": "Задние фонари и стоп-сигналы | FlexDrive",
+      "description": "Сравните цены на левые и правые задние фонари. Проверьте место установки на крыле или крышке багажника."
+    }
+  },
+  "padkrilnikebi-da-shida-safarebi": {
+    "name": "ძარის საფარები და დამცავები",
+    "old": "შეარჩიე პადკრილნიკები, ბრიზგავიკები, ფრთისა და საქარე მინის შესაბამისი დამცავი საფარები მოდელისა და წლის მიხედვით.",
+    "ka": {
+      "title": "პადკრილნიკები და ძარის დამცავი საფარები | FlexDrive",
+      "description": "მოძებნე ფრთის შიდა საფარი (პადკრილნიკი), ბრიზგავიკი და ძარის პლასტმასის დამცავები. შეარჩიე მოდელის, წლისა და მხარის მიხედვით."
+    },
+    "en": {
+      "title": "Fender Liners, Mud Flaps & Body Shields | FlexDrive",
+      "description": "Compare wheel arch liners, mud flaps and plastic body shields by model year and mounting side."
+    },
+    "ru": {
+      "title": "Подкрылки, брызговики и защита кузова | FlexDrive",
+      "description": "Подберите подкрылок, брызговик или пластиковую защиту кузова по модели, году выпуска и стороне установки."
+    }
+  },
+  "haeris-filtris-korpusebi-da-khufebi": {
+    "name": "ჰაერის ფილტრის კორპუსები და ხუფები",
+    "old": "მოძებნე ჰაერის ფილტრის ყუთები, კორპუსები და ხუფები შესაბამისი ავტომობილისთვის.",
+    "ka": {
+      "title": "ჰაერის ფილტრის ყუთები, კორპუსები და ხუფები | FlexDrive",
+      "description": "შეარჩიე ჰაერის ფილტრის ყუთი, კორპუსის ზედა და ქვედა ნაწილი ან ხუფი ავტომობილის მოდელის, წლისა და ძრავის მიხედვით."
+    },
+    "en": {
+      "title": "Air Filter Housings & Covers | FlexDrive",
+      "description": "Find an air filter box, upper cover or lower housing. Check the vehicle model, year and engine before ordering."
+    },
+    "ru": {
+      "title": "Корпуса и крышки воздушного фильтра | FlexDrive",
+      "description": "Подберите корпус воздушного фильтра, его верхнюю крышку или нижнюю часть по модели, году выпуска и двигателю."
+    }
+  },
+  "radiatoris-zhaluzebi": {
+    "name": "რადიატორის ჟალუზები",
+    "old": "შეარჩიე რადიატორის ჟალუზები და მოტორიანი კომპლექტები ავტომობილის მოდელისა და წლის მიხედვით.",
+    "ka": {
+      "title": "რადიატორის ჟალუზები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე რადიატორის ჟალუზი და ჟალუზის კომპლექტი ძრავით (მატორჩიკით). შეამოწმე თავსებადობა ავტომობილის მოდელისა და წლის მიხედვით."
+    },
+    "en": {
+      "title": "Active Grille Shutters & Motor Assemblies | FlexDrive",
+      "description": "Find active radiator grille shutters and complete assemblies with motors. Check model year and vehicle compatibility."
+    },
+    "ru": {
+      "title": "Активные жалюзи радиатора | FlexDrive",
+      "description": "Найдите жалюзи радиатора отдельно или в сборе с мотором. Проверьте совместимость с моделью и годом выпуска автомобиля."
+    }
+  },
+  "dzaris-samagrebi-da-breketebi": {
+    "name": "სამაგრები და ბრეკეტები",
+    "old": "მოძებნე ძარის ნაწილების სამაგრები, ბრეკეტები, სალასკები და დამჭერები.",
+    "ka": {
+      "title": "ბამპერის და ფრთის სამაგრები, ბრეკეტები | FlexDrive",
+      "description": "შეარჩიე ბამპერის (შიტოკის), ფრთის (კრილოს) და სხვა ძარის ნაწილების სამაგრები, ბრეკეტები, სალასკები და დამჭერები."
+    },
+    "en": {
+      "title": "Bumper & Fender Brackets and Guides | FlexDrive",
+      "description": "Find bumper guides, fender brackets, retainers and other body mounting hardware. Check the mounting position and side."
+    },
+    "ru": {
+      "title": "Крепления бампера и крыла | FlexDrive",
+      "description": "Выберите кронштейны, направляющие и держатели бампера, крыла и других деталей кузова по месту установки."
+    }
+  },
+  "sanisle-farebi": {
+    "name": "სანისლე ფარები",
+    "old": "შეარჩიე წინა და უკანა სანისლე ფარები ავტომობილის მოდელის, წლისა და შესაბამისი ვერსიის მიხედვით.",
+    "ka": {
+      "title": "სანისლე ფარები (ტუმანიკები) — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე წინა და უკანა სანისლე ფარები (ტუმანიკები), მათ შორის LED სანისლე ფარები. შეარჩიე მოდელის, წლისა და კომპლექტაციის მიხედვით."
+    },
+    "en": {
+      "title": "Front & Rear Fog Lights | FlexDrive",
+      "description": "Find front and rear fog lights, including LED versions. Check the mounting side, model year and trim before ordering."
+    },
+    "ru": {
+      "title": "Передние и задние противотуманные фары | FlexDrive",
+      "description": "Выберите передние или задние противотуманные фары, включая светодиодные. Проверьте сторону установки, год и комплектацию."
+    }
+  },
+  "frtebi": {
+    "name": "ფრთები",
+    "old": "შეარჩიე ავტომობილის ფრთა და გადაამოწმე მოდელი, გამოშვების წელი და მხარე.",
+    "ka": {
+      "title": "მანქანის ფრთები (კრილოები) — ავტონაწილები | FlexDrive",
+      "description": "შეიძინე მანქანის წინა ფრთა (კრილო). მოძებნე მარცხენა და მარჯვენა ფრთები, შეადარე ფასები და გადაამოწმე თავსებადობა შენი ავტომობილისთვის."
+    },
+    "en": {
+      "title": "Front Car Fenders — Left & Right | FlexDrive",
+      "description": "Shop left and right front fenders. Compare prices and check the material and fitment for your vehicle model and year."
+    },
+    "ru": {
+      "title": "Передние крылья автомобиля | FlexDrive",
+      "description": "Подберите левое или правое переднее крыло. Сравните цены, проверьте материал и совместимость с вашей моделью автомобиля."
+    }
+  },
+  "sharavoebi-da-sachis-detalebi": {
+    "name": "შარავოები და საჭის დეტალები",
+    "old": "შეარჩიე შარავოები, საჭის წიაგები და ნაკანეჩნიკები პროდუქტის მოდელისა და მხარის მიხედვით.",
+    "ka": {
+      "title": "შარავოები და ნაკანეჩნიკები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე შარავოი, ნაკანეჩნიკი ან საჭის წიაგი. შეადარე ფასები და შეამოწმე მოდელი და დაყენების მხარე FlexDrive-ზე."
+    },
+    "en": {
+      "title": "Ball Joints & Steering Parts | FlexDrive",
+      "description": "Ball Joints & Steering Parts at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Шаровые опоры и рулевые наконечники — автозапчасти | FlexDrive",
+      "description": "Шаровые опоры и рулевые наконечники на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "dzaris-natsilebi": {
+    "name": "ძარის ნაწილები",
+    "old": "მოძებნე ძარის სამაგრები, საყრდენები, კაპოტის ანჯამები და სხვა დაკავშირებული დეტალები. თავსებადობის შესამოწმებლად შეადარე ნაწილის კოდი, დამაგრების ადგილი და ავტომობილის ვერსია — გარეგნული მსგავსება ყოველთვის საკმარისი არ არის.",
+    "ka": {
+      "title": "ძარის ნაწილები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე ძარის სამაგრები, საყრდენები, კაპოტის ანჯამები და სხვა დაკავშირებული დეტალები. თავსებადობის შესამოწმებლად შეადარე ნაწილის კოდი, დამაგრების ადგილი და ავტომობილის ვერსია — გარეგნული მსგავსება ყოველთვის საკმარისი არ არის."
+    },
+    "en": {
+      "title": "Body Parts | FlexDrive",
+      "description": "Body Parts at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Кузовные детали — автозапчасти | FlexDrive",
+      "description": "Кузовные детали на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "dzravis-detalebi": {
+    "name": "ძრავის დეტალები",
+    "old": "მოძებნე ძრავის კარტერები, კოლექტორები, დროსელები და სხვა დეტალები მოდელისა და პროდუქტის აღწერის მიხედვით.",
+    "ka": {
+      "title": "ძრავის (მატორის) ნაწილები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე ძრავის (მატორის) კარტერი, პადმატორნი, დროსელი, კოლექტორი და სხვა ნაწილები. შეამოწმე ფასი და თავსებადობა FlexDrive-ზე."
+    },
+    "en": {
+      "title": "Engine Parts — Oil Pans, Mounts & Throttle Bodies | FlexDrive",
+      "description": "Browse engine oil pans, motor mounts, throttle bodies and manifolds. Check compatibility with your engine and compare prices."
+    },
+    "ru": {
+      "title": "Детали двигателя — поддоны и опоры | FlexDrive",
+      "description": "Подберите поддон, опору двигателя, дроссельную заслонку или коллектор. Проверьте совместимость и цены на FlexDrive."
+    }
+  },
+  "amreklebi": {
+    "name": "ამრეკლები",
+    "old": "მოძებნე ავტომობილის უკანა ამრეკლები და მათი კომპლექტები მოდელის, წლისა და მხარის მიხედვით.",
+    "ka": {
+      "title": "უკანა ბამპერის ამრეკლები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე უკანა ბამპერის მარცხენა და მარჯვენა ამრეკლები. შეადარე ფასები და მოძებნე თავსებადი ნაწილი შენი ავტომობილისთვის."
+    },
+    "en": {
+      "title": "Rear Bumper Reflectors | FlexDrive",
+      "description": "Compare left and right rear bumper reflectors and reflector sets by vehicle model and year."
+    },
+    "ru": {
+      "title": "Светоотражатели заднего бампера | FlexDrive",
+      "description": "Подберите левый или правый катафот заднего бампера по модели и году выпуска автомобиля. Сравните цены на отражатели и комплекты."
+    }
+  },
+  "gadacemis-kolofis-natsilebi": {
+    "name": "გადაცემათა კოლოფის ნაწილები",
+    "old": "მოძებნე გადაცემათა კოლოფის კარტერები, პრაკლადკები და შესაბამისი დეტალები ავტომობილის მოდელისა და პროდუქტის აღწერის მიხედვით.",
+    "ka": {
+      "title": "გადაცემათა კოლოფის (კარობკის) ნაწილები | FlexDrive",
+      "description": "მოძებნე გადაცემათა კოლოფის (კარობკის) კარტერი, პრაკლადკა და საყრდენი (პადკარობაჩნი) შენი ავტომობილისთვის."
+    },
+    "en": {
+      "title": "Transmission Pans, Gaskets & Mounts | FlexDrive",
+      "description": "Find a transmission oil pan, gasket or gearbox mount. Check the transmission type and part number before ordering."
+    },
+    "ru": {
+      "title": "Поддоны, прокладки и опоры КПП | FlexDrive",
+      "description": "Найдите поддон коробки передач, прокладку и опору КПП. Сверьте тип коробки и номер детали перед заказом."
+    }
+  },
+  "gafartoebis-avzebi": {
+    "name": "გაფართოების ავზები",
+    "old": "მოძებნე ძრავის გამაგრილებელი სითხის გაფართოების ავზები შესაბამისი მოდელისა და გამოშვების წლისთვის.",
+    "ka": {
+      "title": "გაფართოების ავზები (რაშირიწელი) — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე ანტიფრიზის გაფართოების ავზი (რაშირიწელი). მოძებნე შენი ავტომობილის შესაბამისი ავზი და შეადარე ფასები FlexDrive-ზე."
+    },
+    "en": {
+      "title": "Coolant Expansion Tanks & Reservoirs | FlexDrive",
+      "description": "Find a coolant expansion tank for your engine cooling system. Compare prices and check vehicle compatibility on FlexDrive."
+    },
+    "ru": {
+      "title": "Расширительные бачки охлаждающей жидкости | FlexDrive",
+      "description": "Найдите расширительный бачок для антифриза. Сравните цены и проверьте совместимость с системой охлаждения автомобиля."
+    }
+  },
+  "ekranebi-da-mati-detalebi": {
+    "name": "ეკრანები და მათი დეტალები",
+    "old": "შეარჩიე ავტომობილის ეკრანი, მისი ზედა, ქვედა ან გვერდითი ნაწილი და შესაბამისი სამაგრები.",
+    "ka": {
+      "title": "რადიატორის ეკრანები და მათი დეტალები | FlexDrive",
+      "description": "მოძებნე რადიატორის ეკრანი, ეკრანის კომპლექტი (ზბორი), ზედა, ქვედა და გვერდითი დეტალები შენი ავტომობილისთვის."
+    },
+    "en": {
+      "title": "Radiator Support Panels & Parts | FlexDrive",
+      "description": "Find complete radiator support assemblies or individual upper, lower and side panels for your vehicle."
+    },
+    "ru": {
+      "title": "Рамки радиатора и их детали | FlexDrive",
+      "description": "Выберите рамку радиатора в сборе или отдельные верхние, нижние и боковые элементы передней панели под вашу модель."
+    }
+  },
+  "bamperebi-da-tskhaurebi": {
+    "name": "ვიზუალის ნაწილები",
+    "old": "შეარჩიე ბამპერი, კაპოტი, ფრთა, ცხაური ან მოლდინგი ავტომობილის აღსადგენად. გადაამოწმე მოდელი, გამოშვების წელი და ძარის ვერსია. ბამპერის შერჩევისას ყურადღება მიაქციე პარკინგის სენსორებისა და სხვა აღჭურვილობისთვის განკუთვნილ ადგილებს.",
+    "ka": {
+      "title": "ბამპერები და ვიზუალის ნაწილები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე ბამპერი, კაპოტი, ფრთა, ცხაური ან მოლდინგი ავტომობილის აღსადგენად. გადაამოწმე მოდელი, გამოშვების წელი და ძარის ვერსია. ბამპერის შერჩევისას ყურადღება მიაქციე პარკინგის სენსორებისა და სხვა აღჭურვილობისთვის განკუთვნილ ადგილებს."
+    },
+    "en": {
+      "title": "Bumpers & Exterior Parts | FlexDrive",
+      "description": "Bumpers & Exterior Parts at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Бамперы и детали экстерьера — автозапчасти | FlexDrive",
+      "description": "Бамперы и детали экстерьера на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "kapotebi": {
+    "name": "კაპოტები",
+    "old": "შეადარე ავტომობილის კაპოტები მოდელის, წლისა და პროდუქტის აღწერაში მითითებული მასალის მიხედვით.",
+    "ka": {
+      "title": "მანქანის კაპოტები — რკინა და ალუმინი | FlexDrive",
+      "description": "შეადარე რკინისა და ალუმინის კაპოტების ფასები. შეამოწმე მასალა და თავსებადობა მანქანის მოდელისა და გამოშვების წლის მიხედვით."
+    },
+    "en": {
+      "title": "Steel & Aluminum Car Hoods — Auto Parts | FlexDrive",
+      "description": "Steel & Aluminum Car Hoods at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Стальные и алюминиевые капоты — автозапчасти | FlexDrive",
+      "description": "Стальные и алюминиевые капоты на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "stabilizatoris-detalebi": {
+    "name": "სტაბილიზატორის დეტალები",
+    "old": "მოძებნე წინა და უკანა სტაბილიზატორის დამაკავშირებელი დეტალები ავტომობილის მოდელის მიხედვით.",
+    "ka": {
+      "title": "სტერჟინები და სტაბილიზატორის დეტალები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე წინა ან უკანა სტერჟინა ავტომობილის მარკის, მოდელისა და წლის მიხედვით. შეადარე ფასები და გადაამოწმე თავსებადობა FlexDrive-ზე."
+    },
+    "en": {
+      "title": "Sway Bar Links & Stabilizer Parts | FlexDrive",
+      "description": "Sway Bar Links & Stabilizer Parts at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Стойки и детали стабилизатора — автозапчасти | FlexDrive",
+      "description": "Стойки и детали стабилизатора на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "balkebi": {
+    "name": "ბალკები",
+    "old": "მოძებნე ავტომობილის ბალკები და გადაამოწმე პროდუქტის მოდელი, წელი და შესრულების ვერსია.",
+    "ka": {
+      "title": "ბამპერის ბალკები და სამაგრები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე ბამპერის ბალკა და ბალკის ფეხები. შეამოწმე დეტალის მასალა, ფასი და თავსებადობა ავტომობილის მოდელისა და წლის მიხედვით."
+    },
+    "en": {
+      "title": "Bumper Reinforcement Bars & Mounts | FlexDrive",
+      "description": "Find a bumper reinforcement beam and mounting brackets for your vehicle. Compare materials, prices and model years."
+    },
+    "ru": {
+      "title": "Усилители бампера и крепления | FlexDrive",
+      "description": "Подберите балку усилителя бампера и кронштейны. Сравните материалы и цены, проверьте совместимость по модели и году выпуска."
+    }
+  },
+  "tulkebi-da-rezinebi": {
+    "name": "ტულკები და რეზინები",
+    "old": "შეარჩიე საკიდრის ტულკები და სტაბილიზატორის რეზინები შესაბამისი ავტომობილისთვის.",
+    "ka": {
+      "title": "რაზვალნი ტულკები და რეზინები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე რაზვალნი ტულკები, საკიდრის ტულკები და სტაბილიზატორის რეზინები შენი მანქანის მოდელისა და წლის მიხედვით."
+    },
+    "en": {
+      "title": "Suspension Bushings & Rubber Mounts — Auto Parts | FlexDrive",
+      "description": "Suspension Bushings & Rubber Mounts at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Сайлентблоки и втулки подвески — автозапчасти | FlexDrive",
+      "description": "Сайлентблоки и втулки подвески на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "tskhaurebi-da-badeebi": {
+    "name": "ცხაურები და ბადეები",
+    "old": "მოძებნე ავტომობილის ცხაურები და ბადეები შესაბამისი მოდელისა და წლისთვის.",
+    "ka": {
+      "title": "რადიატორის ცხაურები და ბამპერის ბადეები | FlexDrive",
+      "description": "შეარჩიე რადიატორის ცხაურა, ბამპერის ზედა და ქვედა ბადე. მოძებნე კამერისა და სენსორის შესაბამისი ვერსია ავტომობილის კომპლექტაციის მიხედვით."
+    },
+    "en": {
+      "title": "Radiator Grilles & Bumper Grilles | FlexDrive",
+      "description": "Find radiator grilles and upper or lower bumper grilles. Check camera and sensor openings against your vehicle trim."
+    },
+    "ru": {
+      "title": "Решётки радиатора и бампера | FlexDrive",
+      "description": "Выберите решётку радиатора, верхнюю или нижнюю решётку бампера. Проверьте наличие отверстий для камеры и датчиков."
+    }
+  },
+  "dzravi-zetebi-da-filtrebi": {
+    "name": "ძრავები და ფილტრები",
+    "old": "მოძებნე ჰაერის ფილტრები, ტემპერატურის სენსორები და სხვა ტექნიკური დეტალები შენი ავტომობილისთვის. ასეთი ნაწილის შერჩევისას მოდელსა და წელთან ერთად გადაამოწმე ძრავის ან გადაცემათა კოლოფის შესაბამისი ვერსია და ნაწილის კოდი.",
+    "ka": {
+      "title": "ძრავები და ფილტრები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე ჰაერის ფილტრები, ტემპერატურის სენსორები და სხვა ტექნიკური დეტალები შენი ავტომობილისთვის. ასეთი ნაწილის შერჩევისას მოდელსა და წელთან ერთად გადაამოწმე ძრავის ან გადაცემათა კოლოფის შესაბამისი ვერსია და ნაწილის კოდი."
+    },
+    "en": {
+      "title": "Engines & Filters — Auto Parts | FlexDrive",
+      "description": "Engines & Filters at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Двигатели и фильтры — автозапчасти | FlexDrive",
+      "description": "Двигатели и фильтры на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "tsylis-pompebi-da-milebi": {
+    "name": "წყლის პომპები და მილები",
+    "old": "მოძებნე ძრავის გაგრილების წყლის პომპები, მილები და მათი შესაბამისი შეერთებები.",
+    "ka": {
+      "title": "ძრავის წყლის პომპები და მილები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე ძრავის გაგრილების წყლის პომპა, პომპის კომპლექტი და წყლის მილები. გადაამოწმე ძრავის მოცულობა და ნაწილის თავსებადობა."
+    },
+    "en": {
+      "title": "Engine Water Pumps & Coolant Pipes | FlexDrive",
+      "description": "Compare water pumps, pump assemblies and coolant pipes. Check engine displacement and fitment for your vehicle."
+    },
+    "ru": {
+      "title": "Водяные помпы и трубки охлаждения | FlexDrive",
+      "description": "Выберите водяную помпу, насос в сборе или трубку системы охлаждения. Сверьте объём двигателя и совместимость детали."
+    }
+  },
+  "eleqtrooba": {
+    "name": "ელექტროობა",
+    "old": "მოძებნე ავტომობილის ელექტროობის კომპონენტები, მათ შორის მცველების ყუთები და კამერები. შეადარე ნაწილის კოდი, კონექტორი და ავტომობილის კომპლექტაცია — ერთი მოდელის სხვადასხვა ვერსიას განსხვავებული ელექტროაღჭურვილობა შეიძლება ჰქონდეს.",
+    "ka": {
+      "title": "ავტომობილის ელექტროობა — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე ავტომობილის ელექტროობის კომპონენტები, მათ შორის მცველების ყუთები და კამერები. შეადარე ნაწილის კოდი, კონექტორი და ავტომობილის კომპლექტაცია — ერთი მოდელის სხვადასხვა ვერსიას განსხვავებული ელექტროაღჭურვილობა შეიძლება ჰქონდეს."
+    },
+    "en": {
+      "title": "Automotive Electrical Parts | FlexDrive",
+      "description": "Automotive Electrical Parts at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Автоэлектрика — автозапчасти | FlexDrive",
+      "description": "Автоэлектрика на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "minis-saretskhi-sistema": {
+    "name": "მინის სარეცხი სისტემა",
+    "old": "შეარჩიე მინის სარეცხი სითხის ავზები, ტუმბოები და კომპლექტები ავტომობილის მოდელისა და წლის მიხედვით.",
+    "ka": {
+      "title": "მინის სარეცხი სითხის ავზები და ტუმბოები | FlexDrive",
+      "description": "შეარჩიე საქარე მინის სარეცხი წყლის ავზი, ტუმბო ან სრული კომპლექტი (ზბორი). გადაამოწმე ფასი და თავსებადობა ავტომობილის მიხედვით."
+    },
+    "en": {
+      "title": "Windshield Washer Reservoirs & Pumps | FlexDrive",
+      "description": "Find a windshield washer fluid tank, washer pump or complete assembly. Compare prices and check fitment for your car."
+    },
+    "ru": {
+      "title": "Бачки и насосы омывателя стекла | FlexDrive",
+      "description": "Выберите бачок омывателя лобового стекла, насос или комплект в сборе. Проверьте цену и совместимость по модели."
+    }
+  },
+  "moldingebi-da-dekoratiuli-detalebi": {
+    "name": "მოლდინგები და დეკორატიული დეტალები",
+    "old": "მოძებნე ავტომობილის მოლდინგები და გარეთა მოსაპირკეთებელი დეტალები.",
+    "ka": {
+      "title": "მანქანის მოლდინგები — კარისა და ფრთის მოლდინგი | FlexDrive",
+      "description": "შეარჩიე მანქანის კარის, ფრთის (კრილოს), ბამპერის და საბარგულის მოლდინგები. მოძებნე შესაბამისი დეკორატიული დეტალი მოდელისა და წლის მიხედვით."
+    },
+    "en": {
+      "title": "Door, Fender & Exterior Moldings | FlexDrive",
+      "description": "Compare exterior trim and moldings for doors, fenders, bumpers and trunk lids. Check the mounting side and model year."
+    },
+    "ru": {
+      "title": "Молдинги дверей, крыльев и кузова | FlexDrive",
+      "description": "Найдите молдинги двери, крыла, бампера или крышки багажника. Подберите декоративную накладку по модели и году выпуска."
+    }
+  },
+  "tsabkebi-da-borblis-detalebi": {
+    "name": "ცაბკები და ბორბლის დეტალები",
+    "old": "მოძებნე ცაბკები, ბორბლის შპილკები, ბოლტები და შესაბამისი დეტალები.",
+    "ka": {
+      "title": "ცაბკები და ბორბლის დეტალები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე წინა და უკანა ცაბკა, ბორბლის შპილკა, დისკის ბოლტი და სხვა დეტალები ავტომობილის მოდელისა და წლის მიხედვით."
+    },
+    "en": {
+      "title": "Wheel Knuckles, Studs & Bolts | FlexDrive",
+      "description": "Compare front and rear wheel knuckles, wheel studs and bolts. Check mounting position, vehicle model and year."
+    },
+    "ru": {
+      "title": "Цапфы, колёсные шпильки и болты | FlexDrive",
+      "description": "Подберите переднюю или заднюю цапфу, шпильку или колёсный болт по модели и году выпуска автомобиля."
+    }
+  },
+  "dzravis-damtsavebi": {
+    "name": "ძრავის დამცავები",
+    "old": "შეარჩიე ძრავის დამცავი საფარი შესაბამისი მოდელისა და წლის მიხედვით.",
+    "ka": {
+      "title": "ძრავის (მატორის) დამცავები — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე ძრავის (მატორის) დამცავი საფარი. შეადარე პლასტმასის დამცავების ფასები და გადაამოწმე თავსებადობა შენი ავტომობილისთვის."
+    },
+    "en": {
+      "title": "Engine Splash Shields & Undertrays | FlexDrive",
+      "description": "Compare plastic engine splash shields and undertrays. Check panel size and mounting position for your model."
+    },
+    "ru": {
+      "title": "Защита двигателя и пыльники | FlexDrive",
+      "description": "Сравните цены на пластиковую защиту двигателя и пыльники. Уточните размеры и расположение панели для вашей модели."
+    }
+  },
+  "radiatorebi-da-gagrileba": {
+    "name": "რადიატორები და გაგრილება",
+    "old": "შეარჩიე ძრავის გაგრილების ან კონდიციონერის რადიატორი და შესაბამისი დეტალები. გადაამოწმე ზომები, სამაგრები და შეერთებების განლაგება. თავსებადობის დაზუსტებისას გაითვალისწინე ავტომობილის მოდელი, წელი და ძრავის ვერსია.",
+    "ka": {
+      "title": "რადიატორები და გაგრილება — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე ძრავის გაგრილების ან კონდიციონერის რადიატორი და შესაბამისი დეტალები. გადაამოწმე ზომები, სამაგრები და შეერთებების განლაგება. თავსებადობის დაზუსტებისას გაითვალისწინე ავტომობილის მოდელი, წელი და ძრავის ვერსია."
+    },
+    "en": {
+      "title": "Radiators & Cooling — Auto Parts | FlexDrive",
+      "description": "Radiators & Cooling at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Радиаторы и охлаждение — автозапчасти | FlexDrive",
+      "description": "Радиаторы и охлаждение на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  },
+  "sanisle-faris-charchoebi": {
+    "name": "სანისლე ფარის ჩარჩოები",
+    "old": "შეარჩიე სანისლე ფარის ბუდე ან ჩარჩო ავტომობილის ვერსიისა და წლის მიხედვით.",
+    "ka": {
+      "title": "სანისლე ფარის (ტუმანიკის) ბუდეები და ჩარჩოები | FlexDrive",
+      "description": "მოძებნე სანისლე ფარის (ტუმანიკის) მარცხენა და მარჯვენა ბუდეები, ღია, დახურული და ნიკელიანი ჩარჩოები ავტომობილის კომპლექტაციის მიხედვით."
+    },
+    "en": {
+      "title": "Fog Light Bezels & Covers | FlexDrive",
+      "description": "Compare left and right fog light bezels, open surrounds, blank covers and chrome trim for your bumper."
+    },
+    "ru": {
+      "title": "Рамки и заглушки противотуманных фар | FlexDrive",
+      "description": "Подберите левую или правую рамку противотуманной фары, заглушку или хромированную окантовку под комплектацию автомобиля."
+    }
+  },
+  "qumbarebi-da-nakhevargherdzebi": {
+    "name": "ყუმბარები და ნახევარღერძები",
+    "old": "შეარჩიე ყუმბარები და ნახევარღერძის კომპლექტები ავტომობილის მოდელისა და წლის მიხედვით.",
+    "ka": {
+      "title": "ყუმბარები და ნახევარღერძები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე წინა მარცხენა და მარჯვენა ყუმბარა, ყუმბარის კომპლექტი (ზბორი) და ნახევარღერძი. შეამოწმე ფასი და თავსებადობა FlexDrive-ზე."
+    },
+    "en": {
+      "title": "CV Joints & Axle Shafts | FlexDrive",
+      "description": "Compare front left and right CV joints, complete CV axles and half shafts. Check prices and vehicle fitment on FlexDrive."
+    },
+    "ru": {
+      "title": "ШРУСы и полуоси | FlexDrive",
+      "description": "Найдите левый или правый передний ШРУС, привод в сборе или полуось. Сравните цены и проверьте совместимость."
+    }
+  },
+  "haeris-mimmartvelebi-da-shemkrebi": {
+    "name": "ჰაერის მიმმართველები და შემკრებები",
+    "old": "მოძებნე ჰაერის მიმმართველები, შემკრებები და შემშვები დეტალები ავტომობილისთვის.",
+    "ka": {
+      "title": "ჰაერის მიმმართველები და შემკრებები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე ავტომობილის ჰაერის მიმმართველი, ჰაერის შემკრები და შემშვები დეტალები. შეამოწმე ფასები და თავსებადობა მოდელის მიხედვით."
+    },
+    "en": {
+      "title": "Air Guides, Ducts & Intakes | FlexDrive",
+      "description": "Find air guides, intake ducts and air collectors for your vehicle. Check the shape and fitment by model."
+    },
+    "ru": {
+      "title": "Воздуховоды и воздухозаборники | FlexDrive",
+      "description": "Сравните цены на направляющие воздуха, воздуховоды и воздухозаборники. Проверьте совместимость с вашей моделью."
+    }
+  },
+  "karebi-da-sabarguli": {
+    "name": "კარები და საბარგული",
+    "old": "მოძებნე ავტომობილის კარები და საბარგული შესაბამისი მოდელისა და გამოშვების წლის მიხედვით.",
+    "ka": {
+      "title": "მანქანის კარები და საბარგული — ავტონაწილები | FlexDrive",
+      "description": "შეარჩიე მანქანის წინა და უკანა კარი, მარცხენა ან მარჯვენა მხარე და საბარგულის დეტალები. შეამოწმე ფასები და თავსებადობა FlexDrive-ზე."
+    },
+    "en": {
+      "title": "Car Doors & Trunk Parts | FlexDrive",
+      "description": "Find front and rear doors and trunk parts. Compare prices and check the side and model year for your vehicle."
+    },
+    "ru": {
+      "title": "Двери автомобиля и детали багажника | FlexDrive",
+      "description": "Подберите переднюю или заднюю дверь с нужной стороны и детали багажника по модели автомобиля. Сравните цены на FlexDrive."
+    }
+  },
+  "salonisa-da-sabargulis-detalebi": {
+    "name": "სალონისა და საბარგულის დეტალები",
+    "old": "მოძებნე სალონისა და საბარგულის მოსაპირკეთებელი საფარები, ხუფები, ყუთები და შესაბამისი დეტალები.",
+    "ka": {
+      "title": "სალონისა და საბარგულის დეტალები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე ავტომობილის სალონის დეტალები, აირბაგის ხუფი, საბარგულის ყუთი, ხუფი და ჩამკეტი შესაბამისი მოდელისთვის."
+    },
+    "en": {
+      "title": "Interior & Trunk Parts | FlexDrive",
+      "description": "Browse interior and luggage compartment parts, including airbag covers, trunk storage boxes, lids and latches."
+    },
+    "ru": {
+      "title": "Детали салона и багажника | FlexDrive",
+      "description": "Найдите крышку подушки безопасности, вещевой ящик, крышку или замок багажника для вашей модели автомобиля."
+    }
+  },
+  "samukhruche-natsilebi": {
+    "name": "სამუხრუჭე ნაწილები",
+    "old": "შეარჩიე სამუხრუჭე ხუნდები და შესაბამისი ნაწილები ავტომობილის მოდელის, წლისა და პროდუქტის აღწერის მიხედვით.",
+    "ka": {
+      "title": "სამუხრუჭე ხუნდები და ნაწილები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე მანქანის სამუხრუჭე ხუნდები. შეამოწმე ფასი, OEM კოდი და თავსებადობა ავტომობილის მოდელისა და გამოშვების წლის მიხედვით."
+    },
+    "en": {
+      "title": "Brake Pads & Brake Parts | FlexDrive",
+      "description": "Find brake pads for your car. Check the price and OEM number and confirm fitment by vehicle model and year."
+    },
+    "ru": {
+      "title": "Тормозные колодки и детали тормозной системы | FlexDrive",
+      "description": "Найдите тормозные колодки по модели и году выпуска автомобиля. Проверьте цену и оригинальный номер детали."
+    }
+  },
+  "savali-natsilebi": {
+    "name": "სავალი ნაწილები",
+    "old": "მოძებნე საკიდრისა და ბორბლის კვანძის დეტალები, მათ შორის ცაბკები და ამორტიზატორის საყრდენები. შერჩევისას გადაამოწმე წინა ან უკანა მდებარეობა, მარჯვენა ან მარცხენა მხარე და ავტომობილის შესაბამისი ვერსია.",
+    "ka": {
+      "title": "სავალი ნაწილები — ავტონაწილები | FlexDrive",
+      "description": "მოძებნე საკიდრისა და ბორბლის კვანძის დეტალები, მათ შორის ცაბკები და ამორტიზატორის საყრდენები. შერჩევისას გადაამოწმე წინა ან უკანა მდებარეობა, მარჯვენა ან მარცხენა მხარე და ავტომობილის შესაბამისი ვერსია."
+    },
+    "en": {
+      "title": "Suspension & Running Gear — Auto Parts | FlexDrive",
+      "description": "Suspension & Running Gear at FlexDrive. Compare prices and check fitment by vehicle make, model and year."
+    },
+    "ru": {
+      "title": "Подвеска и ходовая часть — автозапчасти | FlexDrive",
+      "description": "Подвеска и ходовая часть на FlexDrive. Сравните цены и проверьте совместимость по марке, модели и году выпуска автомобиля."
+    }
+  }
+}

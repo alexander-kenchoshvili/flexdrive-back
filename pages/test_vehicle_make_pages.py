@@ -15,6 +15,14 @@ from pages.models import Component, ComponentType, ContentItem, Page, VehicleMak
 from pages.vehicle_pages import vehicle_make_models
 
 
+def cached_vehicle(test):
+    backend = "django.core.cache.backends.locmem.LocMemCache"
+    return override_settings(CACHE_ENABLED=True, CACHES={
+        "default": {"BACKEND": backend, "LOCATION": test.__name__},
+        "throttling": {"BACKEND": backend, "LOCATION": "throttle-" + test.__name__},
+    })(test)
+
+
 @override_settings(CACHE_ENABLED=False)
 class VehicleMakePageTests(APITestCase):
     def setUp(self):
@@ -48,6 +56,19 @@ class VehicleMakePageTests(APITestCase):
 
     def data(self, response):
         return next(iter(response.data["secondary"].values()))
+
+    def test_vehicle_editorial_seo_has_separate_locales(self):
+        self.landing.seo_title_en = "Shop Subaru"
+        self.landing.save()
+        make = self.data(self.post())["data"]["vehicle"]
+        self.assertEqual(make["listing_seo"]["en"]["title"], "Shop Subaru")
+        page = self.prepare_model_page().page
+        page.seo_description_ru = "Детали для Forester"
+        page.save()
+        response = self.client.post(self.url, {"slug": page.slug}, format="json")
+        model = self.data(response)["data"]["vehicle_model"]
+        self.assertEqual(model["listing_seo"]["ru"]["description"], page.seo_description_ru)
+        self.assertEqual(model["listing_seo"]["ka"]["title"], page.seo_title)
 
     def test_existing_cms_envelope_inner_component_and_catalog_contract(self):
         response = self.post()
@@ -175,9 +196,7 @@ class VehicleMakePageTests(APITestCase):
             result = self.client.get(url, {**params, "year": year, "q": "mirror", "category": self.category.slug, "ordering": "price_asc"})
             self.assertEqual([p["id"] for p in result.data["results"]], [product.id])
 
-    @override_settings(CACHE_ENABLED=True, CACHES={"default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "vehicle-model-tests",
-    }})
+    @cached_vehicle
     def test_model_draft_empty_and_disabled_guards_precede_cache_and_sitemap(self):
         cache.clear()
         self.addCleanup(cache.clear)
@@ -358,9 +377,7 @@ class VehicleMakePageTests(APITestCase):
             self.assertTrue(url.startswith("http://testserver/"))
             self.assertTrue(url.endswith(".webp"))
 
-    @override_settings(CACHE_ENABLED=True, CACHES={"default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "vehicle-photo-tests",
-    }})
+    @cached_vehicle
     def test_model_photo_metadata_edit_invalidates_landing_cache(self):
         cache.clear()
         self.addCleanup(cache.clear)
@@ -406,9 +423,7 @@ class VehicleMakePageTests(APITestCase):
         with self.assertRaises(CommandError):
             call_command("prepare_vehicle_make_page", "subaru", stdout=StringIO())
 
-    @override_settings(CACHE_ENABLED=True, CACHES={"default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "vehicle-pages-tests",
-    }})
+    @cached_vehicle
     def test_cache_separation_invalidation_bulk_sync_and_draft_revalidation(self):
         cache.clear()
         self.addCleanup(cache.clear)
