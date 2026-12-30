@@ -9,6 +9,7 @@ from common.cache_utils import (
 )
 
 from .models import (
+    Brand,
     Category,
     Product,
     ProductImage,
@@ -48,6 +49,7 @@ def invalidate_vehicle_search_cache(**kwargs):
 @receiver([post_save, post_delete], sender=Category)
 @receiver([post_save, post_delete], sender=Product)
 @receiver([post_save, post_delete], sender=ProductFitment)
+@receiver([post_save, post_delete], sender=Brand)
 @receiver([post_save, post_delete], sender=VehicleMake)
 @receiver([post_save, post_delete], sender=VehicleModel)
 @receiver([post_save, post_delete], sender=VehicleEngine)

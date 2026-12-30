@@ -121,9 +121,32 @@ def collection_inventory():
     return result
 
 
+def _part_inventory(part):
+    # Share a small slice across years, locales and the product list request.
+    if not settings.CACHE_ENABLED:
+        return collection_inventory()
+    key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-slice-v1:" + sha256(part.encode()).hexdigest())
+    saved = cache.get(key)
+    if saved is not None:
+        return saved
+    inventory = collection_inventory()
+    item = inventory["parts"].get(part)
+    if not item:
+        return inventory
+    groups = {k: group for k, group in inventory["groups"].items() if k[2] == part}
+    result = {
+        "parts": {part: item},
+        "groups": groups,
+        "models": {k[:2]: inventory["models"][k[:2]] for k in groups},
+        "translated_labels": {pk: inventory["translated_labels"][pk] for pk in item["product_ids"]},
+    }
+    cache.set(key, result, timeout=min(600, settings.CACHE_TTL_CATALOG_VEHICLES))
+    return result
+
+
 def filter_part(queryset, key):
     from rest_framework.exceptions import ValidationError
-    part = collection_inventory()["parts"].get(key)
+    part = _part_inventory(key)["parts"].get(key)
     if not part:
         raise ValidationError({"part": "Unknown part group."})
     return queryset.filter(pk__in=part["product_ids"])
@@ -135,11 +158,14 @@ def _catalog_page():
                                components__component_type__name="ProductCatalog").distinct().first()
 
 
-def _model_pages():
+def _model_pages(model_id=None):
     from pages.models import Component, VehicleModelPage
     enabled = Component.objects.filter(page_id=OuterRef("page_id"), enabled=True,
                                        component_type__name="ProductCatalog")
-    return {row.vehicle_model_id: row for row in VehicleModelPage.objects.select_related("page").annotate(
+    pages = VehicleModelPage.objects.select_related("page")
+    if model_id is not None:
+        pages = pages.filter(vehicle_model_id=model_id)
+    return {row.vehicle_model_id: row for row in pages.annotate(
         catalog_enabled=Exists(enabled),
     )}
 
@@ -155,7 +181,21 @@ def resolve_landing(path):
             raise Http404
         year = int(tail.pop(0))
     part = tail[0]
-    inventory = collection_inventory()
+    payload = None
+    if settings.CACHE_ENABLED:
+        digest = sha256(repr((make, model, part, year)).encode()).hexdigest()
+        key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-landing-v1:" + digest)
+        payload = cache.get(key)
+    if payload is None:
+        payload = _build_landing(make, model, part, year)
+        if settings.CACHE_ENABLED:
+            cache.set(key, payload, timeout=min(300, settings.CACHE_TTL_CATALOG_VEHICLES))
+    canonical = payload["seo"]["canonical"]
+    return {**payload, "canonical_path": canonical if str(path).rstrip("/") != canonical else None}
+
+
+def _build_landing(make, model, part, year):
+    inventory = _part_inventory(part)
     group = inventory["groups"].get((make, model, part))
     if not group or (year is not None and year not in group["years"]):
         raise Http404
@@ -163,7 +203,7 @@ def resolve_landing(path):
     if catalog is None:
         raise Http404
     vehicle = inventory["models"][(make, model)]
-    model_page = _model_pages().get(vehicle["model"]["id"])
+    model_page = _model_pages(vehicle["model"]["id"]).get(vehicle["model"]["id"])
     if model_page and (not model_page.is_published or not model_page.catalog_enabled):
         raise Http404
     item = inventory["parts"][part]
@@ -207,7 +247,6 @@ def resolve_landing(path):
             "data": {"title": heading, "subtitle": description, "vehicle_model": context,
                      **({"home_translations": translations} if translations else {})}}},
         "seo": {"title": f"{heading} | FlexDrive", "description": description, "canonical": canonical, "noindex": noindex, "image": None},
-        "canonical_path": canonical if str(path).rstrip("/") != canonical else None,
     }
 
 

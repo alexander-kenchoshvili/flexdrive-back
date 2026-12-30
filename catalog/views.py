@@ -1,7 +1,10 @@
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
+from hashlib import sha256
 import re
 import unicodedata
+from django.conf import settings
+from django.core.cache import cache
 from django.http import Http404
 
 from django.db.models import Case, Count, Exists, F, IntegerField, Max, Min, OuterRef, Prefetch, Q, When
@@ -11,7 +14,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
-from common.cache_utils import CACHE_GROUP_CATALOG_CATEGORIES, cache_api_response
+from common.cache_utils import CACHE_GROUP_CATALOG_CATEGORIES, CACHE_GROUP_VEHICLE_PAGES, _cache_key, cache_api_response
 from .localization import LANGUAGES, catalog_locale, translated_catalog_products
 from .models import (
     Brand,
@@ -1000,12 +1003,12 @@ class CatalogPagination(PageNumberPagination):
         )
 
 
-def _filter_product_categories(queryset, params):
+def _filter_product_categories(queryset, params, tree=None):
     category = params.get("category")
     raw_values = params.getlist("categories")
     if not category and not raw_values:
         return queryset
-    tree = CategoryTree()
+    tree = tree if tree is not None else CategoryTree()
     if category:
         queryset = queryset.filter(category_id__in=tree.ids_for(category))
     if not raw_values:
@@ -1052,8 +1055,9 @@ class ProductListAPIView(generics.ListAPIView):
 
     def get_queryset(self):
         self.vehicle_filter = None
+        self.category_tree = CategoryTree()
         queryset = (
-            Product.objects.filter(status=ProductStatus.PUBLISHED, category_id__in=CategoryTree().active_ids)
+            Product.objects.filter(status=ProductStatus.PUBLISHED, category_id__in=self.category_tree.active_ids)
             .select_related("category", "brand")
             .prefetch_related(
                 Prefetch(
@@ -1097,7 +1101,7 @@ class ProductListAPIView(generics.ListAPIView):
                 )
             )
 
-        queryset = _filter_product_categories(queryset, params)
+        queryset = _filter_product_categories(queryset, params, self.category_tree)
         if params.get("part"):
             queryset = filter_part(queryset, params["part"])
 
@@ -1236,9 +1240,30 @@ class ProductListAPIView(generics.ListAPIView):
             in_stock_order=_in_stock_order_annotation(),
         ).order_by("-in_stock_order", *ordering)
 
+    def _facet_cache_key(self, params):
+        # Only cache public, stable choices. Search, stock, time and price
+        # filters (and any future unrecognised filters) always use live counts.
+        filters = {"make", "model", "year", "engine", "category", "categories",
+                   "part", "brand", "placement", "side", "locale"}
+        if not settings.CACHE_ENABLED or set(params) - filters - {"page", "page_size", "ordering"}:
+            return None
+        selection = [(name, params.getlist(name)) for name in sorted(filters.intersection(params))]
+        digest = sha256(repr(selection).encode()).hexdigest()
+        return _cache_key(CACHE_GROUP_VEHICLE_PAGES, "catalog-facets-v1:" + digest)
+
     def list(self, request, *args, **kwargs):
+        key = self._facet_cache_key(request.query_params)
         queryset = self.filter_queryset(self.get_queryset())
-        facets = self._build_facets(queryset)
+        facets = cache.get(key) if key else None
+        if facets is None:
+            facets = self._build_facets(queryset)
+            if key:
+                cache.set(key, facets, timeout=120)
+        price_stats = queryset.aggregate(min_price=Min("price"), max_price=Max("price"))
+        facets = {**facets, "price": {
+            "min": str(price_stats["min_price"]) if price_stats["min_price"] is not None else None,
+            "max": str(price_stats["max_price"]) if price_stats["max_price"] is not None else None,
+        }}
 
         page = self.paginate_queryset(queryset)
         variant_label = self.vehicle_filter["variant_label"] if self.vehicle_filter else None
@@ -1263,8 +1288,15 @@ class ProductListAPIView(generics.ListAPIView):
             key: value for key, value in self.refinement_filters.items() if key != field
         })
 
+    def _refinement_count(self, field):
+        # With no extra constraints every candidate already matches.
+        if self.refinement_choices_queryset is self.refinement_queryset and not self.refinement_filters:
+            return Count("id", distinct=True)
+        matching = self._refinement_facet_queryset(field).order_by().values("pk")
+        return Count("id", distinct=True, filter=Q(id__in=matching))
+
     def _build_facets(self, queryset):
-        tree = CategoryTree()
+        tree = self.category_tree
         counts, _ = tree.totals(queryset)
         locale = catalog_locale(self.request)
         category_facets = []
@@ -1276,9 +1308,7 @@ class ProductListAPIView(generics.ListAPIView):
         brand_rows = (
             self.refinement_choices_queryset.exclude(brand__isnull=True)
             .values("brand_id", "brand__name", "brand__slug")
-            .annotate(count=Count("id", distinct=True, filter=Q(
-                id__in=self._refinement_facet_queryset("brand").order_by().values("pk"),
-            )))
+            .annotate(count=self._refinement_count("brand"))
             .order_by("brand__name")
         )
         brand_facets = [
@@ -1294,9 +1324,7 @@ class ProductListAPIView(generics.ListAPIView):
         placement_rows = (
             self.refinement_choices_queryset.exclude(placement="")
             .values("placement")
-            .annotate(count=Count("id", distinct=True, filter=Q(
-                id__in=self._refinement_facet_queryset("placement").order_by().values("pk"),
-            )))
+            .annotate(count=self._refinement_count("placement"))
             .order_by("placement")
         )
         placement_facets = [
@@ -1311,9 +1339,7 @@ class ProductListAPIView(generics.ListAPIView):
         side_rows = (
             self.refinement_choices_queryset.exclude(side="")
             .values("side")
-            .annotate(count=Count("id", distinct=True, filter=Q(
-                id__in=self._refinement_facet_queryset("side").order_by().values("pk"),
-            )))
+            .annotate(count=self._refinement_count("side"))
             .order_by("side")
         )
         side_facets = [
@@ -1347,16 +1373,11 @@ class ProductListAPIView(generics.ListAPIView):
                 for choice in choices:
                     choice["label"] = labels.get(choice["value"], choice["label"])
 
-        price_stats = queryset.aggregate(min_price=Min("price"), max_price=Max("price"))
         return {
             "categories": category_facets,
             "brands": brand_facets,
             "placements": placement_facets,
             "sides": side_facets,
-            "price": {
-                "min": str(price_stats["min_price"]) if price_stats["min_price"] is not None else None,
-                "max": str(price_stats["max_price"]) if price_stats["max_price"] is not None else None,
-            },
         }
 
 

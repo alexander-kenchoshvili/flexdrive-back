@@ -1,13 +1,27 @@
 from datetime import datetime, timezone
+from decimal import Decimal
+from unittest.mock import patch
+from urllib.parse import unquote
 
 from django.core.cache import cache
+from django.db import connection
+from django.http import Http404
 from django.test import override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from catalog.collection_pages import collection_inventory, collection_sitemap_entries, landing_path, part_key, resolve_landing
 from catalog.models import Category, Product, ProductFitment, VehicleEngine, VehicleMake, VehicleModel
 from pages.models import Component, ComponentType, Page
+
+
+def cached_catalog(test):
+    backend = "django.core.cache.backends.locmem.LocMemCache"
+    return override_settings(CACHE_ENABLED=True, CACHES={
+        "default": {"BACKEND": backend, "LOCATION": test.__name__},
+        "throttling": {"BACKEND": backend, "LOCATION": "throttle-" + test.__name__},
+    })(test)
 
 
 @override_settings(CACHE_ENABLED=False)
@@ -35,6 +49,48 @@ class CollectionPageTests(APITestCase):
                                         name=name, slug=sku.lower(), status="published", price="100.00")
         ProductFitment.objects.create(product=product, vehicle_model=self.model, year_from=start, year_to=end)
         return product
+
+    @cached_catalog
+    def test_landing_cache_keeps_canonical_and_rechecks_publication(self):
+        with self.settings(CACHE_ENABLED=False):
+            expected = resolve_landing(self.path)
+        self.assertEqual(resolve_landing(unquote(self.path))["canonical_path"], self.path)
+        with self.assertNumQueries(0):
+            self.assertEqual(resolve_landing(self.path), expected)
+        with patch("catalog.collection_pages.collection_inventory", side_effect=AssertionError):
+            resolve_landing(self.path.replace("/2010/", "/2013/"))
+            with self.assertRaises(Http404):
+                resolve_landing(self.path.replace("/2010/", "/2025/"))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.category.is_active = False
+            self.category.save()
+        with self.assertRaises(Http404):
+            resolve_landing(self.path)
+
+    @cached_catalog
+    def test_filter_cache_preserves_live_prices_stock_and_fitment_changes(self):
+        url = reverse("catalog-product-list")
+        params = {"make": self.make.slug, "model": self.model.slug, "year": 2010, "part": self.part}
+        with self.settings(CACHE_ENABLED=False):
+            expected = self.client.get(url, params).json()
+        resolve_landing(self.path)
+        with patch("catalog.collection_pages.collection_inventory", side_effect=AssertionError):
+            with CaptureQueriesContext(connection) as cold:
+                self.assertEqual(self.client.get(url, params).json(), expected)
+            with CaptureQueriesContext(connection) as warm:
+                self.assertEqual(self.client.get(url, params).json(), expected)
+        self.assertLessEqual(len(warm), len(cold) - 4)
+        Product.objects.filter(pk=self.old.pk).update(price="75.00", stock_qty=20)
+        fresh = self.client.get(url, params).json()
+        self.assertEqual(Decimal(fresh["facets"]["price"]["min"]), 75)
+        self.assertEqual(Decimal(fresh["results"][0]["price"]), 75)
+        available = {**params, "in_stock": "true"}
+        self.assertEqual(self.client.get(url, available).json()["facets"]["categories"][0]["count"], 1)
+        Product.objects.filter(pk=self.old.pk).update(stock_qty=0)
+        self.assertEqual(self.client.get(url, available).json()["facets"]["categories"], [])
+        with self.captureOnCommitCallbacks(execute=True):
+            self.old.fitments.all().delete()
+        self.assertEqual(self.client.get(url, params).json()["facets"]["categories"][0]["count"], 1)
 
     def test_real_year_and_exact_part_name_filter_with_inclusive_endpoints(self):
         params = {"make": self.make.slug, "model": self.model.slug, "year": 2010, "part": self.part}
