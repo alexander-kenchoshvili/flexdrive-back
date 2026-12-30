@@ -438,25 +438,29 @@ def _start_prepared_bog_payment(payment, *, client=None):
             ttl_minutes=settings.BOG_ORDER_TTL_MINUTES,
         )
     except BogTransportError as error:
+        report_failure(error, "bog_create", record_id=payment.pk)
         payment = _record_start_pending(payment, error)
         raise CardPaymentStartPending(payment) from error
     except BogAuthenticationError as error:
+        report_failure(error, "bog_create", record_id=payment.pk)
         if error.retryable:
             payment = _record_start_pending(payment, error)
             raise CardPaymentStartPending(payment) from error
         payment = _record_start_failure(payment, error)
         raise CardPaymentStartFailed(payment) from error
     except BogResponseError as error:
+        report_failure(error, "bog_create", record_id=payment.pk)
         if error.retryable:
             payment = _record_start_pending(payment, error)
             raise CardPaymentStartPending(payment) from error
         payment = _record_start_failure(payment, error)
         raise CardPaymentStartFailed(payment) from error
     except (BogConfigurationError, BogValidationError) as error:
+        report_failure(error, "bog_create", record_id=payment.pk)
         payment = _record_start_failure(payment, error)
         raise CardPaymentStartFailed(payment) from error
     except BogPaymentError as error:
-        report_failure(error, "bog_create")
+        report_failure(error, "bog_create", record_id=payment.pk)
         payment = _record_start_pending(payment, error)
         raise CardPaymentStartPending(payment) from error
 

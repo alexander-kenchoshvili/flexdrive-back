@@ -6,6 +6,8 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from config.sentry_monitoring import report_failure
+
 from .bog_payments import BogPaymentError, BogPaymentsClient, BogResponseError
 from .models import (
     Order,
@@ -121,6 +123,7 @@ def request_bog_full_refund(
                 outcome_unknown=True,
             )
     except BogPaymentError as error:
+        report_failure(error, "bog_refund", record_id=refund.pk)
         _record_refund_request_error(refund, error)
         raise
     except Exception:

@@ -69,7 +69,7 @@ class Command(BaseCommand):
                     scheduled=True,
                 )
             except Exception as error:
-                report_failure(error, "reconcile_credo")
+                report_failure(error, "reconcile_credo", record_id=application_id)
                 # No bank payload, query hash, borrower data or exception text.
                 result = "failed"
             counts[result] += 1

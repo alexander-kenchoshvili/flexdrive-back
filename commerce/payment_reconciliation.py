@@ -120,10 +120,10 @@ def reconcile_scheduled_payment(
                 except BogCallbackError:
                     issue, result = "bank_response_conflict", "failed"
                 except BogPaymentError as error:
-                    report_failure(error, "bog_status")
+                    report_failure(error, "bog_status", record_id=payment_id)
                     issue, result = "bank_request_failed", "failed"
                 except Exception as error:
-                    report_failure(error, "reconcile_bog")
+                    report_failure(error, "reconcile_bog", record_id=payment_id)
                     # Do not persist provider exception text, tokens or customer data.
                     issue, result = "unexpected_error", "failed"
 

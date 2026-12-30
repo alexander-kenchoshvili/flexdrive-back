@@ -4,7 +4,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from config.sentry_monitoring import report_failure
+from config.sentry_monitoring import record_step, report_failure
 
 from catalog.crossmotors_import import (
     DEFAULT_BASE_URL,
@@ -136,6 +136,7 @@ class Command(BaseCommand):
             )
             self._diagnostic_operation = "crossmotors_sync"
             self._phase = "მონაცემების შემოწმება"
+            record_step("crossmotors_sync", "validate")
             report = build_crossmotors_report(
                 items,
                 synced_at=api_meta.get("synced_at", ""),
@@ -168,6 +169,7 @@ class Command(BaseCommand):
             self._write("Pass --commit to apply this import after reviewing the report.")
             return
 
+        record_step("crossmotors_sync", "import")
         self._phase = "კატალოგის განახლება"
         with transaction.atomic():
             before = supplier_snapshot(lock=True)
@@ -177,6 +179,7 @@ class Command(BaseCommand):
                 report, archive_missing=options["archive_missing"],
                 max_missing_percent=options["max_missing_percent"], **kwargs,
             )
+            record_step("crossmotors_sync", "save_report")
             self._phase = "ანგარიშის შენახვა"
             self._saved_report = create_success_report(
                 started_at=self._started_at, before=before, after=supplier_snapshot(),

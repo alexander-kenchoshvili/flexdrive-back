@@ -12,6 +12,7 @@ from decimal import Decimal, InvalidOperation
 from urllib.parse import urlsplit
 
 import requests
+from config.sentry_monitoring import monitored_http
 
 from .credo_status import CredoStatus, parse_credo_status
 from .credo_monitoring import NO_DATA_ISSUE
@@ -175,7 +176,8 @@ class CredoPaymentsClient:
     def _request(self, method, url, *, parse, **kwargs):
         is_create = method == "POST"
         try:
-            response = self.http_client.request(
+            response = monitored_http(
+                "credo_create" if is_create else "credo_status", self.http_client.request,
                 method, url, headers={"Accept": "application/json", "Content-Type": "application/json"},
                 timeout=self.timeout, allow_redirects=False, **kwargs,
             )

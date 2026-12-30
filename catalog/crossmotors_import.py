@@ -17,6 +17,7 @@ from typing import Any
 from urllib.parse import urljoin
 
 import requests
+from config.sentry_monitoring import monitored_http, record_step
 from django.db import transaction
 from django.db.models import QuerySet
 from django.utils import timezone
@@ -428,8 +429,9 @@ def fetch_crossmotors_stock(
         if in_stock_only is not None:
             params["in_stock_only"] = "true" if in_stock_only else "false"
 
-        response = requests.get(
-            endpoint,
+        record_step("crossmotors_stock", "prepare_page", page=page)
+        response = monitored_http(
+            "crossmotors_stock", requests.get, endpoint,
             headers=headers,
             params=params,
             timeout=timeout,

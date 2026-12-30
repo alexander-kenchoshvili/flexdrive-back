@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from urllib.parse import quote, urlparse
 
 import requests
+from config.sentry_monitoring import monitored_http
 from django.conf import settings
 
 
@@ -372,7 +373,8 @@ class BogPaymentsClient:
                 return self._access_token
 
             try:
-                response = self.http_client.post(
+                response = monitored_http(
+                    "bog_auth", self.http_client.post,
                     self.oauth_url,
                     auth=(self.client_id, self.client_secret),
                     headers={
@@ -445,7 +447,9 @@ class BogPaymentsClient:
         url = f"{self.api_base_url}{path}"
         for attempt in range(2):
             try:
-                response = self.http_client.request(
+                response = monitored_http(
+                    {"create_order": "bog_create", "get_payment_details": "bog_status"}.get(operation, "bog_refund"),
+                    self.http_client.request,
                     method,
                     url,
                     headers=request_headers.copy(),

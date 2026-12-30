@@ -108,7 +108,7 @@ def reconcile_credo_application(
                             application_id, "paused" if paused else "waiting")
                 return "paused" if paused else "not_found"
         if error.code != NO_DATA_ISSUE:
-            report_failure(error, "credo_status")
+            report_failure(error, "credo_status", record_id=application_id)
         # Diagnostics must never include the signed query, bank response or PII.
         # Keep the upstream HTTP code distinct from our public refresh HTTP 503.
         upstream_http_status = error.status_code

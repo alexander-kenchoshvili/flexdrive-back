@@ -108,7 +108,7 @@ def submit_credo_application(application_id, *, client):
             total_amount=total, delivery_amount=delivery, currency=application.currency,
         )
     except CredoPaymentError as error:
-        report_failure(error, "credo_create")
+        report_failure(error, "credo_create", record_id=application_id)
         logger.warning(
             "Credo create failed application_id=%s method=POST issue=%s upstream_http_status=%s "
             "cf_ray=%s response_kind=%s redirect=%s elapsed_ms=%s",

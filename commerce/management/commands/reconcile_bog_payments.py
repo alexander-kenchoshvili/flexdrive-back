@@ -57,7 +57,7 @@ class Command(BaseCommand):
                     notify_email=recipient,
                 )
             except Exception as error:
-                report_failure(error, "reconcile_bog")
+                report_failure(error, "reconcile_bog", record_id=payment_id)
                 # Including DB/email failures: do not leak exception payloads in cron logs.
                 result = "failed"
             counts[result] += 1

@@ -7,7 +7,7 @@ from urllib.parse import quote, urlsplit
 import requests
 from django.conf import settings
 
-from config.sentry_monitoring import report_failure
+from config.sentry_monitoring import monitored_http, report_failure
 
 
 MAX_REFERENCE_BYTES = 8 * 1024 * 1024
@@ -121,22 +121,22 @@ class WingoClient:
         return self._request("GET", path, params=params)
 
     def _request(self, method, path, *, params=None, payload=None, pdf=False):
+        operation = "wingo_label" if pdf else "wingo_create" if method == "POST" else "wingo_read"
         try:
-            return self._send(method, path, params=params, payload=payload, pdf=pdf)
+            return self._send(method, path, params=params, payload=payload, pdf=pdf, operation=operation)
         except WingoError as error:
-            operation = "wingo_label" if pdf else "wingo_create" if method == "POST" else "wingo_read"
             report_failure(error, operation)
             raise
 
-    def _send(self, method, path, *, params, payload, pdf):
+    def _send(self, method, path, *, params, payload, pdf, operation):
         headers = {"X-API-Key": self.api_key, "Accept": "application/pdf" if pdf else "application/json"}
         arguments = {"headers": headers, "params": params, "timeout": self.timeout,
                      "allow_redirects": False, "stream": True}
         if payload is not None:
             arguments["json"] = payload
         try:
-            response = self.http_client.request(
-                method, self.api_base_url + path, **arguments,
+            response = monitored_http(
+                operation, self.http_client.request, method, self.api_base_url + path, **arguments,
             )
         except requests.RequestException:
             raise WingoTransportError() from None
