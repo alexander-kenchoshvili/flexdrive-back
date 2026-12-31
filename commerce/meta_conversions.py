@@ -60,6 +60,10 @@ def build_marketing_context(request):
     }
     if _has_meta_marketing_consent(request):
         context.update(_browser_identifiers(request))
+    from business.tracking import checkout_tracking
+    tracking = checkout_tracking(request)
+    if tracking:
+        context["store"] = tracking
     return context
 
 

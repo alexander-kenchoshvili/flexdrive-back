@@ -2043,6 +2043,9 @@ def transition_order_status(order, next_status):
 
 
 def _send_purchase_event_if_eligible(order):
+    if order.payment_method == OrderPaymentMethod.CARD:
+        from .ga_purchase import enqueue
+        enqueue(order)
     if (
         not order.marketing_consent
         or not settings.META_CAPI_ENABLED

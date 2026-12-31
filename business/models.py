@@ -4,6 +4,17 @@ from django.db import models
 from .checkout_device import DEVICE_CHOICES
 
 
+class StoreActivity(models.Model):
+    event_id = models.UUIDField(primary_key=True)
+    occurred = models.DateTimeField(auto_now_add=True, db_index=True)
+    visitor = models.CharField(max_length=64)
+    visit = models.UUIDField()
+    member = models.BooleanField()
+    stage = models.CharField(max_length=20)
+    source = models.CharField(max_length=24)
+    path_type = models.CharField(max_length=12)
+
+
 class DashboardAccess(models.Model):
     """Permission anchor only; no business table or report data is created."""
 

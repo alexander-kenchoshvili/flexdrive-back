@@ -92,7 +92,7 @@ class DecisionContractTests(SimpleTestCase):
             parse_funnel(same)
 
     def test_cart_and_buy_now_have_distinct_checkout_filters(self):
-        for path, expected in (("cart", r"https://flexdrive\.ge/checkout/?(\?.*)?"), ("buy_now", r"https://flexdrive\.ge/buy-now/checkout/?(\?.*)?")):
+        for path, expected in (("cart", r"https://flexdrive\.ge/(?:en/|ru/)?checkout/?(\?.*)?"), ("buy_now", r"https://flexdrive\.ge/(?:en/|ru/)?buy-now/checkout/?(\?.*)?")):
             request = funnel_request(PERIOD, path)
             checkout = next(step for step in request["funnel"]["steps"] if step["name"] == "begin_checkout")
             self.assertEqual(checkout["filterExpression"]["andGroup"]["expressions"][1]["funnelFieldFilter"]["stringFilter"]["value"], expected)

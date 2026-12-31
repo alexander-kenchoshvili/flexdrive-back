@@ -39,7 +39,7 @@ class SearchContractTests(SimpleTestCase):
         credentials.return_value.with_scopes.assert_called_once_with([SCOPE])
         self.assertEqual(PROPERTY, "sc-domain:flexdrive.ge")
         self.assertIn("sc-domain%3Aflexdrive.ge", URL)
-        for dimensions, aggregation, limit in [((), "byProperty", 1), (("date",), "byProperty", 366), (("query",), "byProperty", 50), (("page",), "byPage", 50)]:
+        for dimensions, aggregation, limit in [((), "byProperty", 1), (("date",), "byProperty", 366), (("query",), "byProperty", 2500), (("page",), "byPage", 2500)]:
             body = query_body(PERIOD, dimensions)
             self.assertEqual((body["dataState"], body["type"], body["aggregationType"], body["rowLimit"]), ("final", "web", aggregation, limit))
 
@@ -81,12 +81,14 @@ class SearchContractTests(SimpleTestCase):
     @patch("business.search_console._query")
     def test_top_tables_do_not_supply_totals_or_weighted_averages(self, query, transport, credentials):
         query.side_effect = [[row(clicks=20, impressions=500, ctr=0.04, position=9.5)], [row(clicks=10)],
-                             [row(("2026-11-01",))], [row(("ფარი",))], [row(("https://flexdrive.ge/",))]]
+                             [row(("2026-11-01",))], [dict(row(), query="ფარი")], [dict(row(position=15), query="ფარი")], [row(("https://flexdrive.ge/",))]]
         result = _read(PERIOD, date(2025, 7, 14))
         self.assertEqual(result["summary"]["clicks"], 20)
         self.assertEqual(result["summary"]["position"], 9.5)
         self.assertEqual(len(result["queries"]["rows"]), 1)
-        self.assertEqual(query.call_count, 5)
+        self.assertEqual(query.call_count, 6)
+        self.assertEqual(result["insights"]["gap"], 18)
+        self.assertEqual(result["queries"]["rows"][0]["change"], 2.5)
 
     @patch("business.search_console._credentials_for_search", return_value=object())
     @patch("business.search_console.AuthorizedSession")

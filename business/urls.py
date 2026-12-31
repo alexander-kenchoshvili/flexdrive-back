@@ -7,7 +7,11 @@ from .views import BusinessAccessView, BusinessLoginView, BusinessLogoutView, Bu
 
 app_name = "business"
 
+from .store_activity import StoreActivityView, StoreReportView
+
 urlpatterns = [
+    path("store-activity/", StoreActivityView.as_view(), name="store-activity"),
+    path("store-report/", StoreReportView.as_view(), name="store-report"),
     path("meta-events/", BusinessMetaEventsView.as_view(), name="meta-events"),
     path("carts/", BusinessCartView.as_view(), name="carts"),
     path("audience/", BusinessAudienceView.as_view(), name="audience"),

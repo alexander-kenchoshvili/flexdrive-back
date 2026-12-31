@@ -1,4 +1,5 @@
 """Read-only, fixed-property Google Search Console performance reports."""
+import re
 from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -20,7 +21,7 @@ PROPERTY = "sc-domain:flexdrive.ge"
 SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
 URL = f"https://www.googleapis.com/webmasters/v3/sites/{quote(PROPERTY, safe='')}/searchAnalytics/query"
 PT = ZoneInfo("America/Los_Angeles")
-ROW_LIMIT = 50
+ROW_LIMIT = 2500
 
 
 def available_period(period):
@@ -123,6 +124,36 @@ def _empty():
     return {"clicks": 0, "impressions": 0, "ctr": 0.0, "position": None}
 
 
+def _all_queries(session, dates):
+    body = query_body(dates, ("query",))
+    output = {}
+    while True:
+        page = _query(session, dict(body))
+        before = len(output)
+        output.update((row["query"], row) for row in page)
+        if len(page) < ROW_LIMIT:
+            return list(output.values())
+        if len(output) == before:
+            raise MetaUnavailable("pagination")
+        body["startRow"] += len(page)
+
+
+def _insights(rows, previous, clicks):
+    positions = {row["query"]: row["position"] for row in previous or []}
+    branded = visible = 0
+    for row in rows:
+        word = re.sub(r"[\W_]+", "", row["query"].casefold())
+        row["brand"] = "flexdrive" in word or "ფლექსდრაივ" in word or "флексдрайв" in word
+        visible += row["clicks"]
+        if row["brand"]:
+            branded += row["clicks"]
+        old = positions.get(row["query"])
+        row["change"] = round(old - row["position"], 2) if old and row["position"] else None
+        row["opportunity"] = row["impressions"] >= 20 and row["ctr"] < 0.02
+    return {"visible": visible, "brand": branded, "other": visible - branded,
+            "gap": clicks - visible, "compared": previous is not None}
+
+
 def _read(period, first_available):
     old = previous_period(period)
     blocks = {}
@@ -137,7 +168,17 @@ def _read(period, first_available):
                     blocks[name] = {"status": "range_limit"}
                     continue
                 try:
-                    rows = _query(session, query_body(dates, dimensions))
+                    if name == "queries":
+                        rows = _all_queries(session, dates)
+                        previous = None
+                        if old.start >= first_available:
+                            try:
+                                previous = _all_queries(session, old)
+                            except MetaUnavailable:
+                                pass
+                        blocks["insights"] = _insights(rows, previous, current["clicks"])
+                    else:
+                        rows = _query(session, query_body(dates, dimensions))
                     blocks[name] = {"status": "ready", **({"summary": rows[0] if rows else _empty()} if not dimensions else {"rows": rows})}
                 except MetaUnavailable:
                     blocks[name] = {"status": "unavailable"}
@@ -145,7 +186,7 @@ def _read(period, first_available):
         raise MetaUnavailable(error.code) from None
     except (RequestException, GoogleAuthError):
         raise MetaUnavailable("unavailable") from None
-    partial = any(block["status"] != "ready" for block in blocks.values())
+    partial = any(block.get("status", "ready") != "ready" for block in blocks.values())
     return {"status": "partial" if partial else "ready" if current["impressions"] or current["clicks"] else "empty",
             "summary": current, **blocks}
 
@@ -166,7 +207,7 @@ def build_search_console_report(requested):
         return {**base, "status": "not_configured", "fetched_at": None,
                 "message": "Search Console-ის წასაკითხი ანგარიშის სერვერული გასაღები ჯერ არ არის მითითებული."}
     identity = sha256(f"{raw}\0{path}".encode()).hexdigest()[:16]
-    key = f"business:gsc:v1:{PROPERTY}:{identity}:{effective.start}:{effective.end}"
+    key = f"business:gsc:v2:{PROPERTY}:{identity}:{effective.start}:{effective.end}"
     payload = _cached(key, lambda: _read(effective, first))
     if payload["status"] == "unavailable":
         payload["message"] = "Search Console-ის წაკითხვა ვერ მოხერხდა. შესამოწმებელია წაკითხვის უფლება, API-ის ჩართვა ან დროებითი შეზღუდვა. ეს ნულოვან აქტივობას არ ნიშნავს."

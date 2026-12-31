@@ -15,11 +15,11 @@ from .marketing import MetaUnavailable, _ads, _cached
 from .reports import previous_period
 
 FUNNEL_URL = f"https://analyticsdata.googleapis.com/v1alpha/properties/{GA4_PROPERTY_ID}:runFunnelReport"
-STEPS = (("view_item", "პროდუქტი ნახა"), ("begin_checkout", "გადახდა დაიწყო"), ("purchase", "იყიდა"))
+STEPS = (("view_item", "პროდუქტი ნახა"), ("begin_checkout", "გაფორმება დაიწყო"), ("purchase", "იყიდა"))
 CART_STEPS = (STEPS[0], ("add_to_cart", "კალათაში დაამატა"), *STEPS[1:])
 FUNNEL_PATHS = {"all": ("ყველა გზა", STEPS, None),
-                "cart": ("კალათით", CART_STEPS, r"https://flexdrive\.ge/checkout/?(\?.*)?"),
-                "buy_now": ("ახლავე ყიდვით", STEPS, r"https://flexdrive\.ge/buy-now/checkout/?(\?.*)?")}
+                "cart": ("კალათით", CART_STEPS, r"https://flexdrive\.ge/(?:en/|ru/)?checkout/?(\?.*)?"),
+                "buy_now": ("ახლავე ყიდვით", STEPS, r"https://flexdrive\.ge/(?:en/|ru/)?buy-now/checkout/?(\?.*)?")}
 METRICS = ("sessions", "totalUsers", "ecommercePurchases", "purchaseRevenue")
 PUBLIC = {"notExpression": _filter("pagePath", r"^/(business|admin|manager-fd)(/|$)", "PARTIAL_REGEXP")}
 

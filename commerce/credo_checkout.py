@@ -287,6 +287,9 @@ def apply_credo_observation(application_id, observed_status, *, check_token=None
                 release_stock_reservation(reservation)
     from .credo_finance import queue_credo_purchase
     application.save()
+    if application.order_id and not application.is_test and not application.needs_review:
+        from .ga_purchase import enqueue
+        enqueue(application.order)
     queued_at = application.purchase_queued_at
     try:
         with transaction.atomic():

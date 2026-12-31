@@ -582,6 +582,7 @@ CORS_ALLOW_HEADERS = (
     *default_headers,
     "idempotency-key",
     "x-flexdrive-marketing-consent",
+    "x-flexdrive-analytics",
     "x-flexdrive-meta-fbp",
     "x-flexdrive-meta-fbc",
     "x-receipt-token",
@@ -870,6 +871,7 @@ REST_FRAMEWORK = {
         'catalog_search': '100000/min' if TESTING else '30/min',
         'vin_lookup': '100000/min' if TESTING else '10/min',
         'vehicle_interest': '100000/min' if TESTING else '30/min',
+        'store_activity': '120/min',
         'checkout_progress': '100000/min' if TESTING else '30/min',
         'business_login': '5/min',
         'business_login_account': '5/min',
@@ -897,6 +899,8 @@ GOOGLE_AUTH_CLOCK_SKEW_SECONDS = _parse_int_env("GOOGLE_AUTH_CLOCK_SKEW_SECONDS"
 
 # Private read-only dashboard identity, separate from customer Google OAuth.
 # Choose one source. No secret is ever included in frontend/runtime config.
+GA4_MEASUREMENT_ID = os.getenv("GA4_MEASUREMENT_ID", "").strip()
+GA4_API_SECRET = os.getenv("GA4_API_SECRET", "").strip()
 BUSINESS_GA4_CREDENTIALS_FILE = os.getenv("BUSINESS_GA4_CREDENTIALS_FILE", "").strip()
 BUSINESS_GA4_CREDENTIALS_JSON = os.getenv("BUSINESS_GA4_CREDENTIALS_JSON", "").strip()
 BUSINESS_META_ACCESS_TOKEN = os.getenv("BUSINESS_META_ACCESS_TOKEN", "").strip()
