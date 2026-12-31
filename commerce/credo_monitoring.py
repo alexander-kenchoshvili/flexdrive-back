@@ -1,5 +1,5 @@
 """Local polling policy; never evidence of bank cancellation or link expiry."""
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from django.db.models import Q
 from django.utils import timezone
@@ -7,6 +7,12 @@ from django.utils import timezone
 
 NO_DATA_ISSUE = "credo_status_no_data"
 NO_DATA_WINDOW = timedelta(minutes=30)
+# Explicit operator stop. Older workers also respect this future due date.
+POLLING_STOPPED = datetime(9999, 1, 1, tzinfo=UTC)
+
+
+def credo_polling_stopped(application):
+    return application.daily_status_due_at == POLLING_STOPPED
 
 
 def unobserved_credo_query():
@@ -46,4 +52,6 @@ def credo_no_data_pending(application):
 
 
 def credo_monitoring_paused(application, *, now=None):
+    if credo_polling_stopped(application):
+        return True
     return credo_no_data_pending(application) and application.created_at <= (now or timezone.now())-NO_DATA_WINDOW

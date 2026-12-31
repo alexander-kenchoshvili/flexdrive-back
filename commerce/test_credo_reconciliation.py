@@ -9,6 +9,7 @@ from django.test import override_settings
 from django.utils import timezone
 
 from .credo_checkout import apply_credo_observation
+from .credo_monitoring import POLLING_STOPPED, credo_monitoring_paused
 from .credo_payments import CredoResponseError, CredoStatusResult, CredoTransportError
 from .credo_reconciliation import due_credo_applications, reconcile_credo_application
 from .credo_status import CredoStatus
@@ -17,6 +18,40 @@ from .test_credo_checkout import CredoCheckoutFixture
 
 
 class CredoReconciliationTests(CredoCheckoutFixture):
+    def test_operator_stop_blocks_even_manual_reads_without_disabling_new_applications(self):
+        application, client = self.pending()
+        row = CredoApplication.objects.filter(pk=application.pk)
+        for state in ("unknown", "submitted"):
+            row.update(daily_status_due_at=POLLING_STOPPED, submission_state=state)
+            application.refresh_from_db()
+            self.assertTrue(credo_monitoring_paused(application))
+            for options in ({}, {"scheduled": True}, {"include_paused": True}):
+                self.assertEqual(self.reconcile(application, client, **options), "skipped")
+        client.get_status.assert_not_called()
+        row.update(daily_status_due_at=None)
+        self.assertEqual(self.reconcile(application, client, scheduled=True), "pending")
+        client.get_status.assert_called_once()
+
+    @patch("commerce.credo_reconciliation.report_failure")
+    def test_unconfirmed_redirect_stops_alerting_but_keeps_polling(self, report):
+        application, client = self.pending()
+        client.get_status.side_effect = CredoResponseError(code="credo_http_error", status_code=302)
+        start = timezone.now()
+        for hours, expected, alerts in [(0, "failed", 1), (1, "repeated", 1), (24, "failed", 2),
+                                        (48, "repeated", 2), (72, "repeated", 2)]:
+            with patch("django.utils.timezone.now", return_value=start + timedelta(hours=hours)):
+                self.assertEqual(self.reconcile(application, client, scheduled=True), expected)
+                self.assertEqual(report.call_count, alerts)
+        self.assertEqual(client.get_status.call_count, 5)
+        application.refresh_from_db()
+        self.assertIsNone(application.order_id)
+        self.assertIsNone(application.bank_status)
+        self.assertEqual(application.daily_status_due_at, start + timedelta(hours=96))
+        client.get_status.side_effect = None
+        client.get_status.return_value = CredoStatusResult(CredoStatus.SIGNED)
+        with patch("django.utils.timezone.now", return_value=start + timedelta(hours=96)):
+            self.assertEqual(self.reconcile(application, client, scheduled=True), "ready")
+
     @override_settings(CREDO_STATUS_CHECK_ENABLED=True)
     def test_scheduled_outage_alerts_twice_then_checks_daily_until_recovery(self):
         application, client = self.pending()

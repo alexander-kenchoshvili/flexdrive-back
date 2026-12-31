@@ -12,7 +12,7 @@ from django.utils.html import format_html
 
 from .credo_status import describe_credo_status
 from .models import CredoApplication, CredoStatementSettlement
-from .credo_monitoring import credo_monitoring_paused, credo_no_data_pending
+from .credo_monitoring import credo_monitoring_paused, credo_no_data_pending, credo_polling_stopped
 from .credo_finance import expected_credo_amounts, confirm_credo_statement
 
 
@@ -26,6 +26,8 @@ class CredoStatementForm(forms.Form):
 
 
 def credo_bank_state(application):
+    if credo_polling_stopped(application):
+        return "სტატუსის შემოწმება შეჩერებულია"
     if credo_monitoring_paused(application):
         return "ბანკის ჩანაწერი ვერ მოიძებნა — ავტომატური შემოწმება შეჩერებულია"
     if credo_no_data_pending(application):
@@ -36,6 +38,8 @@ def credo_bank_state(application):
 
 
 def credo_next_action(application):
+    if credo_polling_stopped(application):
+        return "შემოწმება ხელით შეჩერდა. ბანკში გაუქმება არ დასტურდება."
     if application.needs_review:
         return "საჭიროა გადამოწმება. არ გაგზავნოთ და არ შექმნათ ახალი განაცხადი."
     if application.daily_status_due_at:
@@ -86,10 +90,14 @@ class CredoApplicationAdmin(CredoReadOnlyAdmin, admin.ModelAdmin):
     fields = ("order_code", "public_token", "requested_offer", "order_link", "requested_amount", "currency",
               "submission_state", "bank_state", "next_action", "needs_review", "last_issue", "is_test",
               "start_attempted_at", "submitted_at", "signed_at", "funding_completed_at", "bank_checked_at",
-              "status_alert_started_at", "daily_status_due_at",
+              "status_alert_started_at", "next_status_check",
               "merchant_fee_rate", "fee_overview", "created_at", "updated_at", "workflow_guide")
     readonly_fields = fields
     list_per_page = 50
+
+    @admin.display(description="შემდეგი გეგმური შემოწმება")
+    def next_status_check(self, obj):
+        return "შეჩერებულია" if credo_polling_stopped(obj) else obj.daily_status_due_at
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related("order", "statement_settlement")

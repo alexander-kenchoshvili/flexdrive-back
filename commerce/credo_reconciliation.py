@@ -18,7 +18,7 @@ from .credo_checkout import CredoCheckoutError, apply_credo_observation
 from .credo_payments import CredoConfigurationError, CredoPaymentError
 from .models import CredoApplication
 from .credo_monitoring import (
-    NO_DATA_ISSUE, NO_DATA_WINDOW, OBSERVATION_FIELDS, has_no_credo_observation,
+    NO_DATA_ISSUE, NO_DATA_WINDOW, OBSERVATION_FIELDS, POLLING_STOPPED, has_no_credo_observation,
     paused_credo_query, unobserved_credo_query,
 )
 
@@ -37,6 +37,8 @@ def due_credo_applications(*, created_before, attempted_before, include_paused=F
     ).exclude(Q(bank_status__in=(5, 6, 7), needs_review=False) & (
         Q(order__isnull=False) | Q(bank_status__in=(6, 7))
     ))
+    # An explicit stop also applies to a refresh from an old browser tab.
+    applications = applications.exclude(daily_status_due_at=POLLING_STOPPED)
     if scheduled:
         applications = applications.exclude(daily_status_due_at__gt=timezone.now(), needs_review=False)
     return applications if include_paused else applications.exclude(paused_credo_query())
@@ -107,8 +109,6 @@ def reconcile_credo_application(
                 logger.info("Credo status data not found application_id=%s monitoring=%s",
                             application_id, "paused" if paused else "waiting")
                 return "paused" if paused else "not_found"
-        if error.code != NO_DATA_ISSUE:
-            report_failure(error, "credo_status", record_id=application_id)
         # Diagnostics must never include the signed query, bank response or PII.
         # Keep the upstream HTTP code distinct from our public refresh HTTP 503.
         upstream_http_status = error.status_code
@@ -128,7 +128,17 @@ def reconcile_credo_application(
         if scheduled and not application.needs_review and (
             error.code in {"credo_http_error", "credo_transport_error"} or unconfirmed_no_data
         ):
-            return _scheduled_read_failure(application, token, error.code)
+            outcome = _scheduled_read_failure(application, token, error.code)
+            # The Sentry cache expires before the next daily poll. Respect the
+            # durable alert window for attempts with no bank observation, but
+            # keep reporting failures for applications with financial activity.
+            if error.code != NO_DATA_ISSUE and outcome != "skipped" and (
+                outcome == "failed" or not has_no_credo_observation(application)
+            ):
+                report_failure(error, "credo_status", record_id=application_id)
+            return outcome
+        if error.code != NO_DATA_ISSUE:
+            report_failure(error, "credo_status", record_id=application_id)
         updates = {"last_issue": error.code, "updated_at": timezone.now()}
         if error.code in {"credo_unknown_application_status", "credo_duplicate_application", "credo_merchant_mismatch"}:
             updates["needs_review"] = True
