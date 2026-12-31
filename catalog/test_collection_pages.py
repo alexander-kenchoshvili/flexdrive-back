@@ -12,7 +12,7 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from catalog.collection_pages import collection_inventory, collection_sitemap_entries, landing_path, part_key, resolve_landing
-from catalog.models import Category, Product, ProductFitment, VehicleEngine, VehicleMake, VehicleModel
+from catalog.models import Category, CollectionAlias, Product, ProductFitment, VehicleEngine, VehicleMake, VehicleModel
 from pages.models import Component, ComponentType, Page
 
 
@@ -130,6 +130,19 @@ class CollectionPageTests(APITestCase):
         self.assertEqual(context["breadcrumbs"][-1]["url"], self.path)
         self.assertEqual(Page.objects.count(), count)
 
+    def test_georgian_part_description_keeps_year_and_material_out_of_route_logic(self):
+        self.product("COLLECTION-HOOD", "კაპოტი (რკინა)", 2019, 2021)
+        part = part_key(self.category.slug, "კაპოტი (რკინა)")
+        for year, prefix in ((None, ""), (2019, "2019 წლის ")):
+            path = landing_path(self.make.slug, self.model.slug, part, year)
+            result = resolve_landing(path)
+            data = result["secondary"]["catalog_landing"]["data"]
+            description = result["seo"]["description"]
+            self.assertIn(f"{prefix}ფორესტერის კაპოტი (რკინა)", description)
+            self.assertEqual(description, data["vehicle_model"]["listing_seo"]["ka"]["description"])
+            self.assertEqual(result["seo"]["canonical"], path)
+            self.assertNotIn("ფორესტერის", data["title"] + data["subtitle"] + result["seo"]["title"])
+
     def test_translated_heading_uses_parts_for_the_selected_year_without_changing_identity(self):
         Product.objects.filter(pk=self.old.pk).update(catalog_translations={
             "en": {"name": "Left headlight", "published": True},
@@ -223,6 +236,65 @@ class CollectionPageTests(APITestCase):
     def test_grouping_only_removes_side_and_preserves_trim_information(self):
         self.assertEqual(part_key("lights", "წინა ფარი (მარცხენა)"), part_key("lights", "წინა ფარი (RH)"))
         self.assertNotEqual(part_key("lights", "წინა ფარი LED"), part_key("lights", "წინა ფარი"))
+
+    @cached_catalog
+    def test_rename_redirects_only_complete_groups_and_skips_intermediate_names(self):
+        base = landing_path(self.make.slug, self.model.slug, self.part)
+        self.assertIsNone(resolve_landing(self.path)["canonical_path"])
+        for name in ("ახალი ფარი", "ბოლო ფარი"):
+            with self.captureOnCommitCallbacks(execute=True):
+                self.old.name = name + " (LH)"
+                self.old.save(update_fields=["name"])
+            if name == "ახალი ფარი":
+                self.assertIsNone(resolve_landing(self.path)["canonical_path"])
+            else:
+                with self.assertRaises(Http404):
+                    resolve_landing(self.path)
+            with self.captureOnCommitCallbacks(execute=True):
+                self.right.name = name + " (RH)"
+                self.right.save()
+            target = landing_path(self.make.slug, self.model.slug, part_key(self.category.slug, name), 2010)
+            payload = resolve_landing(self.path)
+            self.assertEqual(payload["canonical_path"], target)
+            self.assertEqual(payload["seo"]["canonical"], target)
+            self.assertIsNone(resolve_landing(target)["canonical_path"])
+            self.assertIsNone(resolve_landing(base)["canonical_path"])
+        with self.captureOnCommitCallbacks(execute=True):
+            self.old.status = "archived"
+            self.old.save()
+        with self.assertRaises(Http404):
+            resolve_landing(self.path)
+
+    def test_historical_alias_is_scoped_to_model_year_and_exact_skus(self):
+        old = landing_path(self.make.slug, self.model.slug, "legacy-0123456789ab", 2010)
+        alias = CollectionAlias.objects.create(path=unquote(old), skus=[self.old.internal_sku, self.right.internal_sku])
+        response = self.client.post(reverse("get-current-content"), {"catalog_path": old}, format="json")
+        self.assertEqual(response.data["canonical_path"], self.path)
+        self.assertNotIn(old, {row["loc"] for row in collection_sitemap_entries()})
+        for wrong in (old.replace("2010", "2011"), old.replace("forester", "outback")):
+            with self.assertRaises(Http404):
+                resolve_landing(wrong)
+        self.category.seo_noindex = True
+        self.category.save()
+        with self.assertRaises(Http404):
+            resolve_landing(old)
+        self.category.seo_noindex = False
+        self.category.save()
+        alias.skus = [self.old.internal_sku]
+        alias.save()
+        with self.assertRaises(Http404):
+            resolve_landing(old)
+
+    def test_model_level_alias_and_unchanged_side_label(self):
+        old = part_key(self.category.slug, self.bracket.name)
+        path = landing_path(self.make.slug, self.model.slug, old)
+        self.bracket.name = "წინა ფარის სალასკა მარცხენა"
+        self.bracket.save()
+        self.assertFalse(CollectionAlias.objects.filter(path=unquote(path)).exists())
+        self.bracket.name = "ფარის სამაგრი"
+        self.bracket.save()
+        self.assertEqual(resolve_landing(path)["canonical_path"], landing_path(
+            self.make.slug, self.model.slug, part_key(self.category.slug, self.bracket.name)))
 
     def test_configured_model_publication_and_component_gates_remain_authoritative(self):
         from pages.models import VehicleModelPage

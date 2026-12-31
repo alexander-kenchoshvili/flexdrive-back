@@ -15,13 +15,44 @@ from django.http import Http404
 from django.utils.text import slugify
 
 from common.cache_utils import CACHE_GROUP_VEHICLE_PAGES, _cache_key
-from .models import Product, ProductFitment, ProductStatus
+from .models import CollectionAlias, Product, ProductFitment, ProductStatus
 from .category_tree import CategoryTree
 from .localization import LANGUAGES, catalog_translation
 
 
 _SIDE = re.compile(r"\(?\b(?:LH|RH|LEFT|RIGHT)\b\)?|\b(?:მარცხენა|მარჯვენა)\b", re.I)
 _RUSSIAN_SIDE = re.compile(r"\(?\b(?:левый|левое|левая|левые|правый|правое|правая|правые)\b\)?", re.I)
+
+
+# Natural Georgian possessives for search copy only. Keep model codes recognizable.
+_KA_MODEL_GENITIVE = {
+    "accord": "აკორდის", "ascent": "ასენტის", "camry": "ქამრის",
+    "corolla": "კოროლას", "corolla cross": "კოროლა კროსის",
+    "crosstrek": "კროსტრეკის", "escape": "ესკეიპის", "forester": "ფორესტერის",
+    "highlander": "ჰაილენდერის", "impreza": "იმპრეზას", "insight": "ინსაიტის",
+    "jetta": "ჯეტას", "legacy": "ლეგასის", "outback": "აუთბექის",
+    "outlander": "აუთლენდერის", "passat": "პასატის", "tiguan": "ტიგუანის",
+    "venza": "ვენზას", "c-class": "C კლასის", "e-class": "E კლასის",
+    "3 series": "მესამე სერიის BMW-ს", "5 series": "მეხუთე სერიის BMW-ს",
+    "model 3": "ტესლა მოდელ 3-ის", "model y": "ტესლა მოდელ Y-ის",
+}
+_KA_MAKES = {
+    "audi": "აუდი", "bmw": "BMW", "ford": "ფორდი", "honda": "ჰონდა",
+    "lexus": "ლექსუსი", "mazda": "მაზდა", "mercedes": "მერსედესი",
+    "mercedes-benz": "მერსედეს-ბენცი", "mitsubishi": "მიცუბიში",
+    "subaru": "სუბარუ", "tesla": "ტესლა", "toyota": "ტოიოტა",
+    "volkswagen": "ფოლკსვაგენი",
+}
+
+
+def _ka_part_description(make, model, year, part):
+    owner = _KA_MODEL_GENITIVE.get(model.strip().casefold())
+    if not owner:
+        brand = _KA_MAKES.get(make.strip().casefold(), make)
+        owner = f"{brand} {model}-ის"
+    prefix = f"{year} წლის " if year is not None else ""
+    return (f"შეარჩიე {prefix}{owner} {part} FlexDrive-ზე. "
+            "შეადარე ფასები, გადაამოწმე OEM კოდი და შეუკვეთე ონლაინ.")
 
 
 def part_label(name):
@@ -51,8 +82,45 @@ def landing_path(make, model, part, year=None):
     return "/" + "/".join(quote(segment, safe="-") for segment in segments)
 
 
+def remember_collection_rename(product, old_name):
+    """Snapshot affected groups before Product.save, in its existing transaction."""
+    tree = CategoryTree()
+    if product.category_id not in tree.active_ids:
+        return
+    namespace = product.collection_namespace or tree.paths[product.category_id][0]["slug"]
+    old = part_key(namespace, old_name)
+    if old == part_key(namespace, product.name) or not part_label(old_name):
+        return
+    # Read the transaction's current state, not the shared cache. Include both
+    # sides, even when an editor renames them in separate saves.
+    models = ProductFitment.objects.filter(product_id=product.pk).values("vehicle_model_id")
+    rows = ProductFitment.objects.filter(
+        vehicle_model_id__in=models, vehicle_model__is_active=True, vehicle_model__make__is_active=True,
+        product__category_id__in=tree.active_ids, product__status=ProductStatus.PUBLISHED,
+        product__collection_namespace__in=[namespace, ""],
+    ).filter(Q(engine__isnull=True) | Q(engine__is_active=True)).values_list(
+        "product_id", "product__internal_sku", "product__name", "product__collection_namespace",
+        "product__category_id", "vehicle_model__make__slug", "vehicle_model__slug", "year_from", "year_to",
+    )
+    groups = defaultdict(set)
+    affected = set()
+    for pk, sku, name, ns, category, make, model, start, end in rows:
+        if part_key(ns or tree.paths[category][0]["slug"], name) != old:
+            continue
+        for year in (None, *range(max(1900, start), min(2100, end) + 1)):
+            path = unquote(landing_path(make, model, old, year))
+            groups[path].add(sku)
+            if pk == product.pk:
+                affected.add(path)
+    # The first snapshot is complete. Never shrink it during a partial rename.
+    CollectionAlias.objects.bulk_create([
+        CollectionAlias(path=path, skus=sorted(groups[path]))
+        for path in sorted(affected) if all(groups[path])
+    ], ignore_conflicts=True)
+
+
 def collection_inventory():
-    key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-collections-v4")
+    key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-collections-v5")
     if settings.CACHE_ENABLED:
         saved = cache.get(key)
         if saved is not None:
@@ -60,7 +128,7 @@ def collection_inventory():
     products, parts = {}, {}
     tree = CategoryTree()
     for row in Product.objects.filter(status=ProductStatus.PUBLISHED, category_id__in=tree.active_ids).values(
-        "id", "name", "collection_namespace", "category_id", "category__slug", "category__name", "category__seo_noindex",
+        "id", "internal_sku", "name", "collection_namespace", "category_id", "category__slug", "category__name", "category__seo_noindex",
         "seo_noindex", "updated_at", "category__updated_at", "catalog_translations",
     ).iterator():
         label = part_label(row["name"])
@@ -115,6 +183,7 @@ def collection_inventory():
                 group["index_years"].add(year)
         group["lastmod"] = max(group["lastmod"], changed) if group["lastmod"] else changed
     result = {"parts": parts, "groups": groups, "models": models,
+              "by_sku": {row["internal_sku"]: (pk, row["part"]) for pk, row in products.items()},
               "translated_labels": {pk: row["translated_labels"] for pk, row in products.items()}}
     if settings.CACHE_ENABLED:
         cache.set(key, result, timeout=settings.CACHE_TTL_CATALOG_VEHICLES)
@@ -184,7 +253,7 @@ def resolve_landing(path):
     payload = None
     if settings.CACHE_ENABLED:
         digest = sha256(repr((make, model, part, year)).encode()).hexdigest()
-        key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-landing-v1:" + digest)
+        key = _cache_key(CACHE_GROUP_VEHICLE_PAGES, "part-landing-v2:" + digest)
         payload = cache.get(key)
     if payload is None:
         payload = _build_landing(make, model, part, year)
@@ -194,11 +263,33 @@ def resolve_landing(path):
     return {**payload, "canonical_path": canonical if str(path).rstrip("/") != canonical else None}
 
 
+def _renamed_group(inventory, make, model, part, year):
+    path = unquote(landing_path(make, model, part, year))
+    skus = CollectionAlias.objects.filter(path=path).values_list("skus", flat=True).first()
+    if not skus:
+        raise Http404
+    if "by_sku" not in inventory:
+        inventory = collection_inventory()
+    # Resolve directly to today's group, never through another alias.
+    members = [inventory["by_sku"].get(sku) for sku in skus]
+    if not all(members) or len({key for _, key in members}) != 1:
+        raise Http404
+    target = members[0][1]
+    group = inventory["groups"].get((make, model, target))
+    if not group or target == part:
+        raise Http404
+    actual = group["product_ids"] if year is None else group["years"].get(year)
+    if actual != {pk for pk, _ in members}:
+        raise Http404
+    return inventory, target, group
+
+
 def _build_landing(make, model, part, year):
     inventory = _part_inventory(part)
     group = inventory["groups"].get((make, model, part))
-    if not group or (year is not None and year not in group["years"]):
-        raise Http404
+    renamed = not group or (year is not None and year not in group["years"])
+    if renamed:
+        inventory, part, group = _renamed_group(inventory, make, model, part, year)
     catalog = _catalog_page()
     if catalog is None:
         raise Http404
@@ -213,6 +304,8 @@ def _build_landing(make, model, part, year):
     noindex = bool(catalog.seo_noindex or item["noindex"] or not group["index_years"]
                    or (year is not None and year not in group["index_years"])
                    or (model_page and model_page.page.seo_noindex))
+    if renamed and noindex:
+        raise Http404
     breadcrumbs = [{"name": "მთავარი", "url": "/"}, {"name": "კატალოგი", "url": "/catalog"}]
     if model_page:
         breadcrumbs.append({"name": f"{vehicle['make']['name']} {vehicle['model']['name']}", "url": f"/{model_page.page.slug}"})
@@ -229,7 +322,7 @@ def _build_landing(make, model, part, year):
     # Keep display headings and subtitles independent from search metadata.
     context["listing_seo"] = {"ka": {
         "title": f"{heading} — ფასი და შერჩევა | FlexDrive",
-        "description": f"{heading}. შეადარე ფასები, გადაამოწმე ნაწილის კოდი და თავსებადობა FlexDrive-ზე.",
+        "description": _ka_part_description(vehicle["make"]["name"], vehicle["model"]["name"], year, item["name"]),
     }}
     for locale in LANGUAGES:
         labels = defaultdict(int)

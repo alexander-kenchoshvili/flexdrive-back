@@ -145,6 +145,9 @@ def _build_page_seo_payload(request, page):
 
     return {
         "title": _normalize_text(page.seo_title) or page.name,
+        **({"listing_seo": page.listing_seo()} if page.slug in {
+            "main", "catalog", "installments", "payment-methods",
+        } else {}),
         "description": _normalize_text(page.seo_description),
         "image": _to_absolute_url(request, page.seo_image),
         "noindex": bool(page.seo_noindex),
@@ -791,6 +794,8 @@ class GetCurrentContentAPIView(APIView):
                 unic_id = f"{comp.component_type.name}_{comp.id}"
                 serializer = SmartComponentSerializer(comp, context=context)
                 secondary_data[unic_id] = serializer.data
+                if page.slug == "catalog" and comp.component_type.name == "ProductCatalog":
+                    secondary_data[unic_id]["data"]["listing_seo"] = page.listing_seo()
                 if model_landing and comp.component_type.name == "ProductCatalog":
                     secondary_data[unic_id]["data"]["vehicle_model"] = vehicle_model_payload(model_landing)
 

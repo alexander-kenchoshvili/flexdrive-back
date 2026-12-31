@@ -375,6 +375,12 @@ class VehicleEngine(TimeStampedModel):
         return f"{self.model} {self.name}"
 
 
+class CollectionAlias(models.Model):
+    """Former decoded /parts/ path and its original set of public SKUs."""
+    path = models.CharField(max_length=512, primary_key=True)
+    skus = models.JSONField()
+
+
 class ProductStatus(models.TextChoices):
     DRAFT = "draft", "Draft"
     PUBLISHED = "published", "Published"
@@ -714,9 +720,15 @@ class Product(TimeStampedModel):
             if existing_code:
                 # A stale importer/admin instance must never clear or replace a code.
                 self.internal_sku = existing_code
-            namespace = type(self).objects.filter(pk=self.pk).values_list("collection_namespace", flat=True).get()
+            namespace, old_name, old_status = type(self).objects.filter(pk=self.pk).values_list(
+                "collection_namespace", "name", "status",
+            ).get()
             if namespace:
                 self.collection_namespace = namespace
+            if (old_status == self.status == ProductStatus.PUBLISHED and old_name != self.name
+                    and (kwargs.get("update_fields") is None or "name" in kwargs["update_fields"])):
+                from .collection_pages import remember_collection_rename
+                remember_collection_rename(self, old_name)
         if not self.collection_namespace and self.status == ProductStatus.PUBLISHED:
             from .category_tree import category_namespace
             self.collection_namespace = category_namespace(self.category)
